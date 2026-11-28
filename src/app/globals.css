@@ -7,7 +7,22 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  /* Figma: Pretendard (--font-pretendard 는 app/layout.tsx 의 next/font) */
+  --font-sans: var(--font-pretendard, "Pretendard Variable"), Pretendard,
+    -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+  /* Figma 로그인 화면 색상 */
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-body: var(--body);
+  --color-subtle: var(--subtle);
+  --color-link: var(--link);
+  --color-canvas: var(--canvas);
+  --color-card-line: var(--card-line);
+  --color-note: var(--note);
+  --color-nav-line: var(--nav-line);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -81,6 +96,19 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Figma 변수 bg/inverse · text/primary · text/on-inverse */
+  --inverse: #16181d;
+  --on-inverse: #ffffff;
+  /* Figma 로그인 화면 (다크 모드 디자인은 아직 없음) */
+  --ink: #16161a;
+  --ink-soft: #1b1917;
+  --body: #3a3a40;
+  --subtle: #55555c;
+  --link: #2f5bd8;
+  --canvas: #f4f4f6;
+  --card-line: #ecebe6;
+  --note: #f6f5f1;
+  --nav-line: #e0e0e0;
 }
 
 .dark {
