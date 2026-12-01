@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getLoginUrl } from "@/lib/api/user";
 
 const FOCUS_RING =
@@ -10,12 +10,25 @@ const FOCUS_RING =
 export function LoginButtons() {
   const [redirecting, setRedirecting] = useState(false);
 
+  // GitHub에서 뒤로 가기로 돌아오면 브라우저가 이전 화면(스피너 상태)을 그대로 복원하므로 풀어 준다
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setRedirecting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   return (
     <div className="flex flex-col gap-[18px]">
       <a
         href={getLoginUrl("github")}
         aria-busy={redirecting}
-        onClick={() => setRedirecting(true)}
+        onClick={(e) => {
+          // 새 탭으로 여는 클릭(Cmd/Ctrl/Shift/휠)은 지금 탭이 이동하지 않는다
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          setRedirecting(true);
+        }}
         className={`flex h-14 items-center justify-center gap-1.5 rounded-[10px] bg-ink text-base font-bold text-on-inverse transition-colors hover:bg-ink/85 ${FOCUS_RING}`}
       >
         {redirecting ? (
