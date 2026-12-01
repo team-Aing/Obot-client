@@ -27,16 +27,31 @@ afterEach(() => {
 });
 
 describe("Reveal", () => {
-  it("화면에 들어오기 전에는 숨겨 두고, 들어오면 보여준다", () => {
+  it("처음(JS 실행 전)에는 보이는 상태로 그린다", () => {
+    render(<Reveal>안녕</Reveal>);
+
+    expect(screen.getByText("안녕")).toHaveAttribute("data-state", "visible");
+  });
+
+  it("화면 밖에 있으면 숨겨 두고, 들어오면 보여준다", () => {
     render(<Reveal>안녕</Reveal>);
     const el = screen.getByText("안녕");
 
-    expect(el).toHaveAttribute("data-revealed", "false");
+    act(() => trigger([{ isIntersecting: false, target: el }]));
+    expect(el).toHaveAttribute("data-state", "hidden");
+
+    act(() => trigger([{ isIntersecting: true, target: el }]));
+    expect(el).toHaveAttribute("data-state", "visible");
+    expect(unobserve).toHaveBeenCalledWith(el);
+  });
+
+  it("처음부터 화면 안에 있으면 숨기지 않는다", () => {
+    render(<Reveal>안녕</Reveal>);
+    const el = screen.getByText("안녕");
 
     act(() => trigger([{ isIntersecting: true, target: el }]));
 
-    expect(el).toHaveAttribute("data-revealed", "true");
-    expect(unobserve).toHaveBeenCalledWith(el);
+    expect(el).toHaveAttribute("data-state", "visible");
   });
 
   it("delay 만큼 늦게 나타난다", () => {

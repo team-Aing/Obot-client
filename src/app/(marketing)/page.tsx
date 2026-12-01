@@ -77,19 +77,15 @@ export default function LandingPage() {
       {/* Hero */}
       <section className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-16 px-4 pt-24 pb-[88px] sm:px-10 lg:px-20 xl:min-h-[851px] xl:flex-row xl:items-center xl:justify-between">
         <div className="flex w-full max-w-[560px] flex-col items-start gap-6">
-          <Reveal>
-            <p className="w-fit rounded-full bg-mint-soft px-3 py-1.5 text-sm leading-[1.4] font-semibold text-mint">
-              파일 하나로 만드는 데이터 챗봇
-            </p>
-          </Reveal>
-          <Reveal delay={100}>
-            <h1 className="text-[48px] leading-[1.2] font-black tracking-[-1.2px] text-fg-1">
-              데이터 파일 하나로,
-              <br />
-              레포에 챗봇을.
-            </h1>
-          </Reveal>
-          <Reveal delay={200} className="flex w-full flex-col items-start gap-9">
+          <p className="w-fit rounded-full bg-mint-soft px-3 py-1.5 text-sm leading-[1.4] font-semibold text-mint">
+            파일 하나로 만드는 데이터 챗봇
+          </p>
+          <h1 className="text-[48px] leading-[1.2] font-black tracking-[-1.2px] text-fg-1">
+            데이터 파일 하나로,
+            <br />
+            레포에 챗봇을.
+          </h1>
+          <div className="flex w-full flex-col items-start gap-9">
             <p className="max-w-[520px] text-lg leading-[1.7] text-fg-2">
               FastAPI 프로젝트에 맞춰 챗봇을 구성하고, PR 생성까지 한 번에.
             </p>
@@ -108,11 +104,12 @@ export default function LandingPage() {
                 어떻게 작동하나요?
               </a>
             </div>
-          </Reveal>
+          </div>
         </div>
-        <Reveal delay={300} className="hidden xl:block">
+        {/* 첫 화면은 JS 없이도 바로 보이도록 Reveal을 쓰지 않는다 */}
+        <div className="hidden xl:block">
           <PrCard />
-        </Reveal>
+        </div>
       </section>
 
       {/* Features */}

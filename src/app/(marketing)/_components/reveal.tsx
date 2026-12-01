@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 // 스크롤해서 화면에 들어오면 아래에서 위로 떠오르며 나타난다 (한 번만).
+// 서버 렌더와 JS 실행 전에는 보이는 상태로 그리고, 브라우저에서 화면 밖에 있는 것만 숨겼다가 띄운다.
+// 그래서 JS가 늦거나 실패해도 내용이 사라지지 않는다.
 // 움직임 줄이기 설정을 켠 사용자에게는 바로 보여준다.
 export function Reveal({
   children,
@@ -17,22 +19,21 @@ export function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [revealed, setRevealed] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      // 지원하지 않는 환경에서는 그냥 보여준다
-      const id = requestAnimationFrame(() => setRevealed(true));
-      return () => cancelAnimationFrame(id);
-    }
+    // 지원하지 않는 환경에서는 그냥 보이는 상태로 둔다
+    if (!el || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          setRevealed(true);
+          if (!entry.isIntersecting) {
+            setHidden(true);
+            continue;
+          }
+          setHidden(false);
           observer.unobserve(entry.target);
         }
       },
@@ -45,9 +46,9 @@ export function Reveal({
   return (
     <Tag
       ref={ref as React.Ref<never>}
-      data-revealed={revealed}
+      data-state={hidden ? "hidden" : "visible"}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-[opacity,translate] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${revealed ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
+      className={`transition-[opacity,translate] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${hidden ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100"} ${className}`}
     >
       {children}
     </Tag>
