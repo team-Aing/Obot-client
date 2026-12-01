@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { Logo } from "@/components/logo";
 
-export function SiteHeader() {
+// Figma "Nav": 높이 80, 좌우 120, 오른쪽 액션은 화면마다 다르게 넣는다
+export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="font-semibold">
-          Obot
+    <header className="border-b border-nav-line">
+      <div className="mx-auto flex h-[79px] max-w-[1440px] items-center justify-between px-4 sm:px-10 lg:px-[120px]">
+        <Link href="/" aria-label="Obot 홈">
+          <Logo />
         </Link>
-        <Link href="/login" className={buttonVariants({ size: "sm" })}>
-          로그인
-        </Link>
+        {children}
       </div>
     </header>
   );

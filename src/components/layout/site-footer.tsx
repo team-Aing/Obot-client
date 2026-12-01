@@ -1,8 +1,9 @@
+// Figma "Footer" (node 4:220)
 export function SiteFooter() {
   return (
-    <footer className="border-t">
-      <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
-        © 2026 Obot
+    <footer>
+      <div className="mx-auto max-w-[1440px] px-4 pt-[39px] pb-[43px] text-sm leading-[1.6] text-fg-3 sm:px-10 lg:px-[120px]">
+        © OBot · MIT License
       </div>
     </footer>
   );

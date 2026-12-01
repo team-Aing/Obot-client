@@ -7,7 +7,44 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  /* Figma: Pretendard (--font-pretendard 는 app/layout.tsx 의 next/font) */
+  --font-sans: var(--font-pretendard, "Pretendard Variable"), Pretendard,
+    -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+  /* Figma 로그인 화면 색상 */
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-body: var(--body);
+  --color-subtle: var(--subtle);
+  --color-link: var(--link);
+  --color-canvas: var(--canvas);
+  --color-card-line: var(--card-line);
+  --color-note: var(--note);
+  --color-nav-line: var(--nav-line);
+  /* Figma 메인 화면 색상 */
+  --color-fg-1: var(--fg-1);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-nav: var(--fg-nav);
+  --color-fg-on-inverse-muted: var(--fg-on-inverse-muted);
+  --color-line: var(--line);
+  --color-tile: var(--tile);
+  --color-brand: var(--brand);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-pr-bg: var(--pr-bg);
+  --color-pr-open-bg: var(--pr-open-bg);
+  --color-pr-green: var(--pr-green);
+  --color-pr-red: var(--pr-red);
+  --color-pr-purple: var(--pr-purple);
+  --color-pr-title: var(--pr-title);
+  --color-pr-muted: var(--pr-muted);
+  --color-pr-meta: var(--pr-meta);
+  --color-pr-file: var(--pr-file);
+  --color-pr-table: var(--pr-table);
+  --color-pr-divider: var(--pr-divider);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -81,6 +118,42 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Figma 변수 bg/inverse · text/primary · text/on-inverse */
+  --inverse: #16181d;
+  --on-inverse: #ffffff;
+  /* Figma 로그인 화면 (다크 모드 디자인은 아직 없음) */
+  --ink: #16161a;
+  --ink-soft: #1b1917;
+  --body: #3a3a40;
+  --subtle: #55555c;
+  --link: #2f5bd8;
+  --canvas: #f4f4f6;
+  --card-line: #ecebe6;
+  --note: #f6f5f1;
+  --nav-line: #e0e0e0;
+  /* Figma 메인 화면: text/primary · secondary · tertiary · nav, border/default, bg/canvas */
+  --fg-1: #16181d;
+  --fg-2: #4b4e57;
+  --fg-3: #5b5f6a;
+  --fg-nav: #3f424b;
+  --fg-on-inverse-muted: #c9cbd1;
+  --line: #e6e6e1;
+  --tile: #f6f6f3;
+  --brand: #3a3a40;
+  --mint: #14a980;
+  --mint-soft: #e0f5e8;
+  /* 메인 히어로의 PR 카드 그림 */
+  --pr-bg: #fafaf8;
+  --pr-open-bg: #e6f3e8;
+  --pr-green: #2e7d44;
+  --pr-red: #b03a2e;
+  --pr-purple: #4b45d6;
+  --pr-title: #111111;
+  --pr-muted: #777777;
+  --pr-meta: #666666;
+  --pr-file: #222222;
+  --pr-table: #ededeb;
+  --pr-divider: #f6f6f4;
 }
 
 .dark {
