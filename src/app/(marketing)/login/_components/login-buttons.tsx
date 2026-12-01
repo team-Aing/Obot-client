@@ -32,7 +32,14 @@ export function LoginButtons() {
           </>
         ) : (
           <>
-            <Image src="/icons/github.svg" alt="" width={19} height={18.5313} unoptimized />
+            <Image
+              src="/icons/github.svg"
+              alt=""
+              width={19}
+              height={18.5313}
+              unoptimized
+              className="h-[18.53px] w-[19px]"
+            />
             GitHub로 계속하기
           </>
         )}
