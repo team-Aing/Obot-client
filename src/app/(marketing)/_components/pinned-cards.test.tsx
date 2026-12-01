@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PinnedCards, activeIndex, cardMotion, scrollProgress } from "./pinned-cards";
 
 describe("scrollProgress", () => {
@@ -53,5 +53,38 @@ describe("PinnedCards", () => {
     expect(screen.getByRole("heading", { name: "세 단계면 충분해요" })).toBeInTheDocument();
     expect(screen.getByText("카드 1")).toBeInTheDocument();
     expect(screen.getByText("카드 2")).toBeInTheDocument();
+  });
+
+  it("넓은 화면용 높이를 CSS 변수로 미리 잡아 둔다 (로드 후 높이 튐 방지)", () => {
+    const { container } = render(
+      <PinnedCards heading={<h2>제목</h2>} cards={[<p key="a">1</p>, <p key="b">2</p>]} />,
+    );
+
+    expect((container.firstChild as HTMLElement).style.getPropertyValue("--pinned-h")).toBe(
+      "170vh",
+    );
+  });
+
+  describe("고정 배치", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("가운데가 아닌 카드도 스크린리더가 읽을 수 있다", () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+
+      render(
+        <PinnedCards
+          heading={<h2>제목</h2>}
+          cards={[]}
+          slides={[<h3 key="a">카드 1</h3>, <h3 key="b">카드 2</h3>, <h3 key="c">카드 3</h3>]}
+        />,
+      );
+
+      expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    });
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Reveal } from "./reveal";
 
 // 섹션을 화면에 고정해 두고, 스크롤하는 만큼 가운데 카드를 하나씩 넘긴다.
@@ -54,6 +54,8 @@ export function PinnedCards({
   gridClassName?: string;
 }) {
   const pinned = useMediaQuery(PINNED_QUERY);
+  // 고정 배치 높이. 서버 렌더 때부터 CSS(lg + 움직임 허용)로 잡아 두어 로드 후 페이지 길이가 튀지 않게 한다
+  const pinnedHeight = `${100 + (slides.length - 1) * SCROLL_PER_CARD}vh`;
   const outerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -82,14 +84,19 @@ export function PinnedCards({
 
   if (!pinned) {
     return (
-      <div className={`${containerClassName} ${staticClassName}`}>
-        <Reveal>{heading}</Reveal>
-        <div className={gridClassName}>
-          {cards.map((card, i) => (
-            <Reveal key={i} delay={i * 100}>
-              {card}
-            </Reveal>
-          ))}
+      <div
+        style={{ "--pinned-h": pinnedHeight } as React.CSSProperties}
+        className="lg:motion-safe:h-(--pinned-h)"
+      >
+        <div className={`${containerClassName} ${staticClassName}`}>
+          <Reveal>{heading}</Reveal>
+          <div className={gridClassName}>
+            {cards.map((card, i) => (
+              <Reveal key={i} delay={i * 100}>
+                {card}
+              </Reveal>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -98,7 +105,7 @@ export function PinnedCards({
   return (
     <div
       ref={outerRef}
-      style={{ height: `${100 + (slides.length - 1) * SCROLL_PER_CARD}vh` }}
+      style={{ height: pinnedHeight }}
     >
       <div className="sticky top-0 flex h-screen flex-col justify-center gap-14 overflow-hidden">
         <div className={containerClassName}>
@@ -112,7 +119,6 @@ export function PinnedCards({
             return (
               <div
                 key={i}
-                aria-hidden={!current}
                 className="[grid-area:1/1] will-change-transform"
                 style={{
                   transform: `translateX(${x}px) scale(${scale})`,
@@ -132,13 +138,18 @@ export function PinnedCards({
 
 // 서버 렌더와 첫 화면은 기본 배치(false)로 그리고, 브라우저에서 조건이 맞으면 고정 배치로 바꾼다
 function useMediaQuery(query: string) {
-  return useSyncExternalStore(
-    (onChange) => {
+  // subscribe가 렌더마다 새로 만들어지면 스크롤할 때마다 리스너를 뗐다 붙인다
+  const subscribe = useCallback(
+    (onChange: () => void) => {
       if (typeof window.matchMedia !== "function") return () => {};
       const mql = window.matchMedia(query);
       mql.addEventListener("change", onChange);
       return () => mql.removeEventListener("change", onChange);
     },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
     () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
     () => false,
   );
