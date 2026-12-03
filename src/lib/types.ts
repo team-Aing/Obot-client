@@ -17,16 +17,56 @@ export interface UserSettings {
   tone: Tone;
 }
 
-export type RagStatus = "open" | "replaced" | "merged";
+// PR 열림 · 변경 PR 대기 · 머지됨 (Figma 나의 RAG 배지)
+export type RagStatus = "open" | "pending" | "merged";
+// OBot 임베딩(무료) · 내 임베딩 API
+export type EmbeddingKind = "obot" | "custom";
+
+export interface RagDocument {
+  id: string;
+  name: string; // 문서 이름 (예: 상품 목록)
+  slug: string; // 챗봇 API 주소에 쓰임: /obot/rag/{slug}/chat
+  fileName: string;
+  recordCount: number;
+  replaced?: boolean; // 교체됐지만 아직 PR로 안 보낸 문서
+}
 
 export interface Rag {
   id: string;
   name: string;
   repo: string; // PR 대상 저장소 (owner/name)
-  embeddingModel: string;
-  documentCount: number;
+  branch: string;
+  embedding: EmbeddingKind;
+  documents: RagDocument[];
   status: RagStatus;
+  prNumber: number;
+  embedKeyMasked: string;
   createdAt: string;
+}
+
+export type EmbeddingProvider = "voyage" | "openai" | "custom";
+
+// RAG 만들기 3단계: PR 을 받을 내 GitHub 레포
+export interface Repo {
+  fullName: string; // owner/name
+  language: string;
+  hasApp: boolean; // FastAPI 앱을 찾았는지 (라우터 자동 연결 가능 여부)
+  pushedAt: string;
+  defaultBranch: string;
+}
+
+export type PrFileTag = "고정 템플릿" | "자동 생성" | "키 이름만" | "라우터 2줄";
+
+export interface PullRequestSummary {
+  number: number;
+  title: string;
+  url: string;
+  head: string;
+  base: string;
+  files: { path: string; tag: PrFileTag }[];
+  additions: number;
+  deletions: number;
+  mergeable: boolean;
 }
 
 export interface Bot {

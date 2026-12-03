@@ -1,5 +1,5 @@
 // API 나오기 전 가짜 데이터. lib/api/* 함수 안에서만 사용.
-import type { AdminStats, Bot, Rag, User, UserSettings } from "./types";
+import type { AdminStats, Bot, Rag, Repo, User, UserSettings } from "./types";
 
 export const mockUser: User = {
   id: "u_1",
@@ -13,23 +13,65 @@ export const mockSettings: UserSettings = { theme: "system", tone: "formal" };
 export const mockRags: Rag[] = [
   {
     id: "rag_1",
-    name: "사내 위키",
-    repo: "obot/wiki",
-    embeddingModel: "text-embedding-3-small",
-    documentCount: 42,
+    name: "상품 안내",
+    repo: "acme/shop-api",
+    branch: "main",
+    embedding: "obot",
+    documents: [
+      { id: "doc_1", name: "상품 목록", slug: "products", fileName: "products.csv", recordCount: 128 },
+      { id: "doc_2", name: "자주 묻는 질문", slug: "faq", fileName: "faq_v2.json", recordCount: 31, replaced: true },
+      { id: "doc_3", name: "배송 정책", slug: "shipping", fileName: "shipping.jsonl", recordCount: 12 },
+    ],
     status: "open",
+    prNumber: 12,
+    embedKeyMasked: "obk_live_8f2c••••••••a91f",
     createdAt: "2026-11-20T09:00:00Z",
   },
   {
     id: "rag_2",
-    name: "API 문서",
-    repo: "obot/api-docs",
-    embeddingModel: "text-embedding-3-small",
-    documentCount: 17,
+    name: "침수 정보",
+    repo: "acme/Flooding-AI-V2",
+    branch: "main",
+    embedding: "custom",
+    documents: [
+      { id: "doc_4", name: "침수 기록", slug: "flood", fileName: "flood.csv", recordCount: 54 },
+    ],
     status: "merged",
+    prNumber: 3,
+    embedKeyMasked: "obk_live_1b7e••••••••c03d",
     createdAt: "2026-11-12T09:00:00Z",
   },
+  {
+    id: "rag_3",
+    name: "사내 규정",
+    repo: "acme/hr-api",
+    branch: "main",
+    embedding: "obot",
+    documents: [
+      { id: "doc_5", name: "휴가 규정", slug: "leave", fileName: "leave.json", recordCount: 20 },
+      { id: "doc_6", name: "복지 안내", slug: "welfare", fileName: "welfare.csv", recordCount: 15 },
+    ],
+    status: "pending",
+    prNumber: 7,
+    embedKeyMasked: "obk_live_5d91••••••••7e22",
+    createdAt: "2026-11-05T09:00:00Z",
+  },
 ];
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+
+export const mockRepos: Repo[] = [
+  { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: hoursAgo(2), defaultBranch: "main" },
+  { fullName: "acme/Flooding-AI-V2", language: "Python", hasApp: true, pushedAt: hoursAgo(72), defaultBranch: "main" },
+  { fullName: "obot-user/side-project", language: "Python", hasApp: false, pushedAt: hoursAgo(24 * 7), defaultBranch: "main" },
+];
+
+// 레포마다 이미 있는 브랜치 (PR 실패 화면 확인용)
+export const mockRepoBranches: Record<string, string[]> = {
+  "acme/shop-api": ["main", "develop"],
+  "acme/Flooding-AI-V2": ["main", "obot/sangpum-annae"],
+  "obot-user/side-project": ["main"],
+};
 
 export const mockBots: Bot[] = [
   {
