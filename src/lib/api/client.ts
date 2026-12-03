@@ -6,10 +6,11 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const USE_MOCK = !BASE_URL;
 
 /**
- * 목업에서 "방금 가입한 사용자"(RAG · 봇 · 연결한 레포 없음) 화면을 볼 때:
- * NEXT_PUBLIC_MOCK_SCENARIO=new npm run dev
+ * 목업은 기본으로 "방금 가입한 사용자"(RAG · 봇 · 연결한 레포 없음)를 보여 준다.
+ * 채워진 화면(목록 · 상세 · PR 실패)을 확인할 때만 예시 데이터를 켠다:
+ * NEXT_PUBLIC_MOCK_SCENARIO=sample npm run dev
  */
-export const MOCK_NEW_USER = USE_MOCK && process.env.NEXT_PUBLIC_MOCK_SCENARIO === "new";
+export const MOCK_SAMPLE = USE_MOCK && process.env.NEXT_PUBLIC_MOCK_SCENARIO === "sample";
 
 export class ApiError extends Error {
   constructor(

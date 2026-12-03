@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { mockRags } from "../mocks";
 import {
   BranchExistsError,
   addRagDocument,
@@ -10,14 +9,14 @@ import {
   sendRagChanges,
 } from "./rag";
 
-// NEXT_PUBLIC_API_BASE_URL 미설정 → mocks.ts 데이터 사용
+// NEXT_PUBLIC_API_BASE_URL 미설정 → 목업. 기본은 방금 가입한 사용자(데이터 없음)
 describe("rag api (mock)", () => {
-  it("getRags 는 목 데이터를 반환한다", async () => {
-    expect(await getRags()).toEqual(mockRags);
+  it("getRags 는 기본으로 빈 목록을 반환한다", async () => {
+    expect(await getRags()).toEqual([]);
   });
 
-  it("getRag 는 없는 id 에 null 을 반환한다", async () => {
-    expect(await getRag("nope")).toBeNull();
+  it("getRag 는 기본으로 예시 RAG 도 찾지 않는다", async () => {
+    expect(await getRag("rag_1")).toBeNull();
   });
 
   it("createRag 는 PR 이 열린 RAG 와 PR 요약을 돌려준다", async () => {
@@ -59,8 +58,8 @@ describe("rag api (mock)", () => {
     expect(doc).toMatchObject({ name: "반품 정책", slug: "returns", recordCount: 18 });
   });
 
-  it("sendRagChanges 는 다음 PR 번호를 돌려준다", async () => {
-    expect(await sendRagChanges("rag_1")).toEqual({ prNumber: 13 });
+  it("sendRagChanges 는 PR 번호를 돌려준다", async () => {
+    expect(await sendRagChanges("rag_1")).toEqual({ prNumber: 1 });
   });
 
   it("reissueEmbedKey 는 전체 키와 가린 키를 돌려준다", async () => {

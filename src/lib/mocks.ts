@@ -1,4 +1,5 @@
 // API 나오기 전 가짜 데이터. lib/api/* 함수 안에서만 사용.
+// RAG · 레포 · 봇 예시는 NEXT_PUBLIC_MOCK_SCENARIO=sample 일 때만 보인다 (api/client.ts).
 import type { AdminStats, Bot, Rag, Repo, User, UserSettings } from "./types";
 
 export const mockUser: User = {

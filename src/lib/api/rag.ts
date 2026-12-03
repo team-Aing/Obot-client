@@ -1,7 +1,7 @@
 import { slugFromFileName } from "../data-file";
 import { mockRags } from "../mocks";
 import type { EmbeddingKind, EmbeddingProvider, PullRequestSummary, Rag, RagDocument } from "../types";
-import { ApiError, MOCK_NEW_USER, USE_MOCK, apiFetch } from "./client";
+import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 import { isBranchAvailable } from "./repo";
 
 export interface NewRagDocument {
@@ -50,12 +50,12 @@ function maskKey(key: string) {
 }
 
 export async function getRags(): Promise<Rag[]> {
-  if (USE_MOCK) return MOCK_NEW_USER ? [] : mockRags;
+  if (USE_MOCK) return MOCK_SAMPLE ? mockRags : [];
   return apiFetch<Rag[]>("/rags");
 }
 
 export async function getRag(id: string): Promise<Rag | null> {
-  if (USE_MOCK) return mockRags.find((r) => r.id === id) ?? null;
+  if (USE_MOCK) return (MOCK_SAMPLE ? mockRags : []).find((r) => r.id === id) ?? null;
   return apiFetch<Rag>(`/rags/${id}`);
 }
 
@@ -142,7 +142,7 @@ export async function deleteRagDocument(ragId: string, docId: string): Promise<v
 
 export async function sendRagChanges(ragId: string): Promise<{ prNumber: number }> {
   if (USE_MOCK) {
-    const rag = mockRags.find((r) => r.id === ragId);
+    const rag = MOCK_SAMPLE ? mockRags.find((r) => r.id === ragId) : undefined;
     return { prNumber: (rag?.prNumber ?? 0) + 1 };
   }
   return apiFetch(`/rags/${ragId}/pulls`, { method: "POST" });

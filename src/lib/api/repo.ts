@@ -1,10 +1,10 @@
 import { mockRepoBranches, mockRepos } from "../mocks";
 import type { Repo } from "../types";
-import { MOCK_NEW_USER, USE_MOCK, apiFetch } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 // GitHub App 에 연결한 내 레포 (최근 푸시 순)
 export async function getRepos(): Promise<Repo[]> {
-  if (USE_MOCK) return MOCK_NEW_USER ? [] : mockRepos;
+  if (USE_MOCK) return MOCK_SAMPLE ? mockRepos : [];
   return apiFetch<Repo[]>("/github/repos");
 }
 
