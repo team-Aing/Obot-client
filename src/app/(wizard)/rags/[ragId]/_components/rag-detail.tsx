@@ -1,0 +1,306 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useRef, useState } from "react";
+import { cn } from "cn";
+import { Toast } from "@/components/ui/toast";
+import {
+  deleteRagDocument,
+  replaceRagDocument,
+  reissueEmbedKey,
+  sendRagChanges,
+} from "@/lib/api/rag";
+import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
+import { josa } from "@/lib/text";
+import type { Rag, RagDocument } from "@/lib/types";
+import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, ReissueKeyModal } from "./rag-modals";
+
+type DocState = RagDocument & { added?: boolean };
+
+const EMBEDDING_LABEL = { obot: "OBot 임베딩", custom: "내 임베딩" } as const;
+
+export function RagDetail({ rag }: { rag: Rag }) {
+  const [docs, setDocs] = useState<DocState[]>(rag.documents);
+  const [deletedCount, setDeletedCount] = useState(0);
+  const [sentPr, setSentPr] = useState<number | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [keyMasked, setKeyMasked] = useState(rag.embedKeyMasked);
+  const [copied, setCopied] = useState(false);
+
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<DocState | null>(null);
+  const [reissuing, setReissuing] = useState(false);
+  const [newKey, setNewKey] = useState<string | null>(null);
+
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<string | null>(null);
+
+  const changed = docs.filter((d) => d.replaced || d.added);
+  const changeCount = changed.length + deletedCount;
+  const prUrl = (n: number) => `https://github.com/${rag.repo}/pull/${n}`;
+  const closeToast = useCallback(() => setToast(null), []);
+
+  function markChanged(next: DocState[]) {
+    setDocs(next);
+    setSentPr(null);
+  }
+
+  async function handleReplaceFile(file: File | undefined) {
+    const docId = replaceTarget.current;
+    if (!file || !docId) return;
+    const info = await inspectDataFile(file);
+    const result = await replaceRagDocument(rag.id, docId, info);
+    markChanged(docs.map((d) => (d.id === docId ? { ...d, ...result, replaced: true } : d)));
+  }
+
+  async function handleDelete(doc: DocState) {
+    await deleteRagDocument(rag.id, doc.id);
+    markChanged(docs.filter((d) => d.id !== doc.id));
+    if (!doc.added) setDeletedCount((n) => n + 1);
+    setDeleting(null);
+  }
+
+  async function handleSend() {
+    const { prNumber } = await sendRagChanges(rag.id);
+    setSentPr(prNumber);
+    setToast(`변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요`);
+  }
+
+  async function handleReissue() {
+    const { key, masked } = await reissueEmbedKey(rag.id);
+    setKeyMasked(masked);
+    setReissuing(false);
+    setNewKey(key);
+  }
+
+  async function handleCopyKey() {
+    await navigator.clipboard?.writeText(keyMasked);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  function sentSummary() {
+    if (changed.length === 1 && changed[0].replaced && deletedCount === 0) {
+      const d = changed[0];
+      return `머지하면 ${d.name}${josa(d.name, "이", "가")} ${d.fileName}${josa(d.fileName, "으로", "로")} 바뀌어요.`;
+    }
+    return `머지하면 바뀐 문서 ${changeCount}개가 레포에 반영돼요.`;
+  }
+
+  return (
+    <div className="min-h-dvh flex-1 bg-canvas pb-[103px] leading-[1.2]">
+      <Toast
+        message={toast}
+        action={sentPr ? { label: "보기", href: prUrl(sentPr) } : undefined}
+        onClose={closeToast}
+      />
+
+      <div className="px-4 pt-[44px] sm:px-[54px]">
+        <Link href="/rags" className="inline-flex items-center gap-2.5 text-[15.77px] text-app-back">
+          <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
+          나의 RAG
+        </Link>
+      </div>
+
+      <div className="mx-auto mt-[88px] w-full max-w-[885.4px] px-4">
+        <h1 className="text-[45.41px] font-bold text-app-title">{rag.name}</h1>
+        <div className="mt-[22px] flex flex-wrap gap-[9.4px]">
+          <Chip>
+            {rag.repo} · {rag.branch}
+          </Chip>
+          <Chip>{EMBEDDING_LABEL[rag.embedding]}</Chip>
+          {rag.status === "open" ? (
+            <PrPill number={rag.prNumber} />
+          ) : (
+            <Chip className="bg-app-chip-green text-app-green">PR #{rag.prNumber} 머지됨</Chip>
+          )}
+          {sentPr && <PrPill number={sentPr} />}
+        </div>
+
+        <div className="mt-[47.6px] mb-4 flex items-center justify-between text-[13.25px]">
+          <p className="text-app-muted">문서 {docs.length}개</p>
+          <button type="button" onClick={() => setAdding(true)} className="mr-[22.7px] text-app-accent">
+            + 문서 추가
+          </button>
+        </div>
+
+        <ul className="rounded-[19px] bg-white">
+          {docs.map((doc) => (
+            <li
+              key={doc.id}
+              className="flex items-center gap-4 border-b border-app-divider py-[25px] pr-[30px] pl-[22.7px] last:border-b-0"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 text-[18.92px] text-app-text">
+                  <span className="truncate">{doc.name}</span>
+                  {(doc.replaced || doc.added) && (
+                    <span className="flex h-[18.92px] shrink-0 items-center rounded-full bg-app-purple-soft px-[9.5px] text-[10.41px] font-bold text-app-purple">
+                      {doc.added ? "추가됨" : "교체됨"}
+                    </span>
+                  )}
+                </p>
+                <p className="mt-[9px] text-[13.25px] text-app-muted">
+                  {doc.fileName} · 레코드 {doc.recordCount}건
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  replaceTarget.current = doc.id;
+                  replaceInput.current?.click();
+                }}
+                className="flex h-[34.06px] w-[54.88px] shrink-0 items-center justify-center rounded-full bg-app-soft text-xs font-semibold text-app-strong"
+              >
+                교체
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleting(doc)}
+                className="ml-[6px] shrink-0 text-[13.25px] text-app-danger"
+              >
+                삭제
+              </button>
+            </li>
+          ))}
+        </ul>
+        <input
+          ref={replaceInput}
+          type="file"
+          accept={ACCEPT_DATA_FILES}
+          className="hidden"
+          onChange={(e) => {
+            handleReplaceFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+
+        {changeCount > 0 && (
+          <div
+            className={cn(
+              "mt-[17px] flex flex-wrap items-center justify-between gap-3 rounded-[19px] py-[15px] pr-[15px] pl-[22.7px]",
+              sentPr ? "bg-app-purple-soft" : "bg-app-soft",
+            )}
+          >
+            <div>
+              <p className="text-[17.03px] font-bold text-app-text">
+                {sentPr ? `변경사항 PR #${sentPr}을 보냈어요` : `바뀐 문서 ${changeCount}개`}
+              </p>
+              <p className="mt-[7px] text-[13.25px] text-app-muted">
+                {sentPr ? sentSummary() : "머지만 하면 반영돼요. .env는 그대로 둬도 돼요."}
+              </p>
+            </div>
+            {sentPr ? (
+              <a
+                href={prUrl(sentPr)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-[45.41px] w-[174.09px] items-center justify-center gap-[6px] rounded-[13.25px] bg-white text-[15.14px] text-app-title"
+              >
+                GitHub에서 보기
+                <Image unoptimized src="/icons/external.svg" alt="" width={12.5} height={12.5} />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSend}
+                className="h-[45.41px] w-[174.09px] rounded-[13.25px] bg-app-btn text-[15.14px] text-white"
+              >
+                변경사항 PR 보내기
+              </button>
+            )}
+          </div>
+        )}
+
+        {rag.embedding === "obot" && (
+          <>
+            <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 임베딩 키</p>
+            <div className="rounded-[19px] bg-white">
+              <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[17.03px] text-app-text">OBOT_EMBED_KEY</p>
+                  <p className="mt-[5px] truncate text-[13.25px] text-app-muted">{keyMasked}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyKey}
+                  className="flex h-[35.95px] min-w-[56.77px] shrink-0 items-center justify-center rounded-full bg-app-mint-soft px-3 text-sm font-semibold text-app-purple"
+                >
+                  {copied ? "복사됨" : "복사"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReissuing(true)}
+                  className="flex h-[35.95px] w-[68.12px] shrink-0 items-center justify-center rounded-full bg-app-soft text-[13.25px] font-semibold text-app-strong"
+                >
+                  재발급
+                </button>
+              </div>
+              <div className="flex items-center justify-between px-[22.7px] py-[23px]">
+                <p className="text-[17.03px] text-app-text">사용량</p>
+                <p className="text-[13.25px] text-app-faint">곧 볼 수 있어요</p>
+              </div>
+            </div>
+            <p className="mt-[11.7px] pl-[22.7px] text-[13.25px] text-app-muted">
+              이 RAG 전용 키예요. 키가 없거나 틀리면 OBot 서버가 요청을 거부해요.
+            </p>
+          </>
+        )}
+
+        <p className="mt-[31px] mb-3 text-[13.25px] text-app-muted">챗봇 API · 문서별</p>
+        <div className="flex flex-col gap-[10.9px] overflow-x-auto rounded-[19px] bg-app-btn px-[22.7px] py-[26px]">
+          {docs.map((doc) => (
+            <p key={doc.id} className="text-[14.19px] whitespace-nowrap text-app-code-text">
+              POST /obot/rag/{doc.slug}/chat
+            </p>
+          ))}
+        </div>
+      </div>
+
+      <AddDocumentModal
+        open={adding}
+        onOpenChange={setAdding}
+        ragId={rag.id}
+        ragName={rag.name}
+        onAdded={(doc) => {
+          markChanged([...docs, { ...doc, added: true }]);
+          setAdding(false);
+        }}
+      />
+      <DeleteDocumentModal
+        doc={deleting}
+        onCancel={() => setDeleting(null)}
+        onConfirm={handleDelete}
+      />
+      <ReissueKeyModal
+        open={reissuing}
+        onOpenChange={setReissuing}
+        keyMasked={keyMasked}
+        onConfirm={handleReissue}
+      />
+      <NewKeyModal newKey={newKey} onClose={() => setNewKey(null)} />
+    </div>
+  );
+}
+
+function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "flex h-[26.49px] items-center rounded-full bg-app-chip px-[15px] text-[13.25px] text-app-soft-text",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function PrPill({ number }: { number: number }) {
+  return (
+    <span className="flex h-[26px] items-center gap-[5px] rounded-full bg-app-purple-soft px-3 text-[13.3px] leading-[1.4] text-app-purple">
+      <Image unoptimized src="/icons/pr-purple.svg" alt="" width={10.2} height={10.2} className="m-[0.9px]" />
+      PR #{number} 열림
+    </span>
+  );
+}
