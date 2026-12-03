@@ -1,0 +1,35 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { EnvKeyList } from "./env-key-list";
+
+describe("EnvKeyList", () => {
+  it("OBot 임베딩이면 가린 키 값과 복사 버튼, 답변 LLM 키 목록을 보여 준다", async () => {
+    const onCopyEmbedKey = vi.fn();
+    render(
+      <EnvKeyList
+        embedKey={{ name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: "obk_live_8f2c••••a91f" }}
+        onCopyEmbedKey={onCopyEmbedKey}
+      />,
+    );
+
+    expect(screen.getByText("OBOT_EMBED_KEY")).toBeInTheDocument();
+    expect(screen.getByText("obk_live_8f2c••••a91f")).toBeInTheDocument();
+    expect(screen.getByText("답변 LLM")).toBeInTheDocument();
+    expect(screen.getByText("쓰는 것 하나만 채워요")).toBeInTheDocument();
+    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OLLAMA_BASE_URL"]) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Ollama 쓸 때 · 무료")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" }));
+    expect(onCopyEmbedKey).toHaveBeenCalledOnce();
+  });
+
+  it("값이 없는 임베딩 키면 복사 버튼을 보이지 않는다", () => {
+    render(<EnvKeyList embedKey={{ name: "VOYAGE_API_KEY", hint: "Voyage AI 임베딩 키 · 직접 채워요" }} />);
+
+    expect(screen.getByText("VOYAGE_API_KEY")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
