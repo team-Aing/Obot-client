@@ -51,6 +51,7 @@ export interface Repo {
   hasApp: boolean; // FastAPI 앱을 찾았는지 (라우터 자동 연결 가능 여부)
   pushedAt: string;
   defaultBranch: string;
+  lastUsed?: boolean; // 지난번 RAG 를 이 레포로 만들었으면 true (다시 방문 때 미리 고름)
 }
 
 export type PrFileTag = "고정 템플릿" | "자동 생성" | "키 이름만" | "라우터 2줄";

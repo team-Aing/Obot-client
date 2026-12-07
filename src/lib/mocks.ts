@@ -62,7 +62,7 @@ export const mockRags: Rag[] = [
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 
 export const mockRepos: Repo[] = [
-  { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: hoursAgo(2), defaultBranch: "main" },
+  { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: hoursAgo(2), defaultBranch: "main", lastUsed: true },
   { fullName: "acme/Flooding-AI-V2", language: "Python", hasApp: true, pushedAt: hoursAgo(72), defaultBranch: "main" },
   { fullName: "obot-user/side-project", language: "Python", hasApp: false, pushedAt: hoursAgo(24 * 7), defaultBranch: "main" },
 ];

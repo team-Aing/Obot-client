@@ -2,21 +2,28 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { cn } from "cn";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { GITHUB_APP_INSTALL_URL } from "@/lib/api/repo";
 import { TimeAgo } from "@/components/time-ago";
+import { Toast } from "@/components/ui/toast";
 import { branchNameFor } from "@/lib/text";
 import type { Repo } from "@/lib/types";
 import type { RagDraft } from "../../draft";
 
 const ROUTER_LINES = ["# app/main.py", "+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
 
-export function RepoStep({ repos }: { repos: Repo[] }) {
+// justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
+export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; justConnected?: boolean }) {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<RagDraft>();
   const [query, setQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(
+    justConnected ? `GitHub 레포 ${repos.length}개가 연결됐어요. PR 받을 레포를 골라 주세요` : null,
+  );
+  const closeToast = useCallback(() => setToast(null), []);
+  const recent = justConnected ? undefined : repos.find((r) => r.lastUsed);
 
   const selected = repos.find((r) => r.fullName === draft.repo);
   const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
@@ -30,8 +37,21 @@ export function RepoStep({ repos }: { repos: Repo[] }) {
     setDraft({ repo: repo.fullName, baseBranch: repo.defaultBranch, autoRouter: repo.hasApp });
   }
 
+  // 다시 방문: 아직 고른 레포가 없으면 최근에 쓴 레포를 미리 고른다
+  useEffect(() => {
+    if (recent && !draft.repo) {
+      setDraft({ repo: recent.fullName, baseBranch: recent.defaultBranch, autoRouter: recent.hasApp });
+    }
+  }, [recent, draft.repo, setDraft]);
+
+  // 연결하고 돌아온 표시는 주소에서 지운다 (새로고침해도 알림이 다시 뜨지 않게)
+  useEffect(() => {
+    if (justConnected) router.replace("/rags/new/repo", { scroll: false });
+  }, [justConnected, router]);
+
   return (
     <div className="mx-auto max-w-[642.4px] pt-7">
+      <Toast message={toast} onClose={closeToast} />
       <WizardHeading title="어디로 PR을 보낼까요?">내 GitHub 레포와 PR을 받을 브랜치를 골라요.</WizardHeading>
 
       {repos.length === 0 ? (
@@ -86,7 +106,14 @@ export function RepoStep({ repos }: { repos: Repo[] }) {
                   className="flex min-h-[63.4px] w-full items-center gap-3 px-5 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15.84px] text-app-text">{repo.fullName}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[15.84px] text-app-text">{repo.fullName}</span>
+                      {repo === recent && (
+                        <span className="shrink-0 rounded-[5px] bg-app-chip-green px-[7px] py-[3px] text-[10.5px] font-bold text-app-green">
+                          최근 사용
+                        </span>
+                      )}
+                    </span>
                     <span className="mt-[3.8px] block text-[12.32px] text-app-muted">
                       {[repo.language, repo.hasApp && "FastAPI 앱 찾음"].filter(Boolean).join(" · ")} ·{" "}
                       <TimeAgo date={repo.pushedAt} /> 푸시
