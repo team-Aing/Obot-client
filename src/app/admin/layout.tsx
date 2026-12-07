@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { Badge } from "@/components/ui/badge";
 import { getMe } from "@/lib/api/user";
 
@@ -16,8 +17,8 @@ export default async function AdminLayout({
     <>
       <header className="border-b">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
-          <Link href="/admin" className="font-semibold">
-            Obot
+          <Link href="/admin" aria-label="OBot 관리자 홈">
+            <Logo />
           </Link>
           <Badge variant="admin">관리자</Badge>
           <Link href="/rags" className="ml-auto text-sm text-muted-foreground">

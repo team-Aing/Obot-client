@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "cn";
+import { Logo } from "@/components/logo";
 import { logout } from "@/lib/api/user";
 import type { User } from "@/lib/types";
 
@@ -26,8 +27,8 @@ export function Header({ user }: { user: User }) {
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
-        <Link href="/rags" className="font-semibold">
-          Obot
+        <Link href="/rags" aria-label="OBot 홈">
+          <Logo />
         </Link>
         <nav className="flex gap-1 text-sm">
           {NAV.map((item) => (
