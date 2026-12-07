@@ -6,7 +6,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
     <header className="border-b border-nav-line">
       <div className="mx-auto flex h-[79px] max-w-[1440px] items-center justify-between px-4 sm:px-10 lg:px-[120px]">
-        <Link href="/" aria-label="Obot 홈">
+        <Link href="/" aria-label="OBot 홈">
           <Logo />
         </Link>
         {children}
