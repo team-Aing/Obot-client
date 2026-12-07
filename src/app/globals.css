@@ -15,6 +15,7 @@
   --color-inverse: var(--inverse);
   --color-on-inverse: var(--on-inverse);
   --color-ink: var(--ink);
+  --color-logo-ink: var(--logo-ink);
   --color-ink-soft: var(--ink-soft);
   --color-body: var(--body);
   --color-subtle: var(--subtle);
@@ -121,6 +122,8 @@
   /* Figma 변수 bg/inverse · text/primary · text/on-inverse */
   --inverse: #16181d;
   --on-inverse: #ffffff;
+  /* Figma 로고 가이드: 워드마크 차콜 (다크는 흰색) */
+  --logo-ink: #2b2b2f;
   /* Figma 로그인 화면 (다크 모드 디자인은 아직 없음) */
   --ink: #16161a;
   --ink-soft: #1b1917;
@@ -157,6 +160,7 @@
 }
 
 .dark {
+  --logo-ink: #ffffff;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
