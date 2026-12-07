@@ -11,7 +11,7 @@ import { PrCreation } from "./_components/pr-creation";
 
 const LLM_LINES = ["# 답변 LLM — 쓰는 것 하나만 채워요", ...LLM_KEYS.map((k) => `${k.name}=`)];
 
-// Figma "pr생성 · 키 영역 대안 A (목록형)" · "pr생성 · 키 복사됨"
+// Figma "pr생성" (356:179, 옛 키 영역 대안 A) · "pr생성 · 키 복사됨"
 export default function RagConfirmStep() {
   const { draft } = useWizardDraft<RagDraft>();
   const [embedKey, setEmbedKey] = useState<{ key: string; masked: string } | null>(null);
@@ -41,7 +41,7 @@ export default function RagConfirmStep() {
   }
 
   const rows: { label: string; value: React.ReactNode }[] = [
-    { label: "RAG 이름", value: draft.name },
+    { label: "데이터 이름", value: draft.name },
     {
       label: "문서",
       value: (

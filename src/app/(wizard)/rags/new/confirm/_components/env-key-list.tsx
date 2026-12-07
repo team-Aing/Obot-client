@@ -8,7 +8,7 @@ export const LLM_KEYS = [
 
 export type EmbedKeyRow = { name: string; hint: string; masked?: string };
 
-// Figma "pr생성 · 키 영역 대안 A (목록형)" · Env keys · 목록
+// Figma "pr생성" (356:179, 옛 키 영역 대안 A) · Env keys · 목록
 export function EnvKeyList({ embedKey, onCopyEmbedKey }: { embedKey: EmbedKeyRow; onCopyEmbedKey?: () => void }) {
   return (
     <div className="divide-y divide-app-divider overflow-hidden rounded-[10px] bg-white">

@@ -169,7 +169,7 @@ export default function RagDocsStep() {
       ) : (
         <>
           <label className="mt-[38px] block">
-            <span className="block px-[14px] text-[11.84px] text-app-muted">RAG 이름</span>
+            <span className="block px-[14px] text-[11.84px] text-app-muted">데이터 이름</span>
             <input
               value={draft.name}
               onChange={(e) => setDraft({ name: e.target.value })}
