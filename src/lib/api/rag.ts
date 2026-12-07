@@ -1,6 +1,6 @@
 import { slugFromFileName } from "../data-file";
 import { mockRags } from "../mocks";
-import type { EmbeddingKind, EmbeddingProvider, PullRequestSummary, Rag, RagDocument } from "../types";
+import type { EmbeddingKind, PullRequestSummary, Rag, RagDocument } from "../types";
 import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 import { isBranchAvailable } from "./repo";
 
@@ -13,8 +13,6 @@ export interface NewRagDocument {
 export interface CreateRagInput {
   name: string;
   embedding: EmbeddingKind;
-  provider?: EmbeddingProvider; // embedding 이 custom 일 때
-  model?: string;
   documents: NewRagDocument[];
   repo: string;
   baseBranch: string; // PR 을 받을 브랜치

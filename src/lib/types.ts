@@ -44,8 +44,6 @@ export interface Rag {
   createdAt: string;
 }
 
-export type EmbeddingProvider = "voyage" | "openai" | "custom";
-
 // RAG 만들기 3단계: PR 을 받을 내 GitHub 레포
 export interface Repo {
   fullName: string; // owner/name

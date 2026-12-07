@@ -27,9 +27,9 @@ describe("EnvKeyList", () => {
   });
 
   it("값이 없는 임베딩 키면 복사 버튼을 보이지 않는다", () => {
-    render(<EnvKeyList embedKey={{ name: "VOYAGE_API_KEY", hint: "Voyage AI 임베딩 키 · 직접 채워요" }} />);
+    render(<EnvKeyList embedKey={{ name: "EMBEDDING_API_KEY", hint: "내 임베딩 API 키 · 직접 채워요" }} />);
 
-    expect(screen.getByText("VOYAGE_API_KEY")).toBeInTheDocument();
+    expect(screen.getByText("EMBEDDING_API_KEY")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

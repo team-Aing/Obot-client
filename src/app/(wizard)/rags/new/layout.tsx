@@ -10,8 +10,6 @@ const STEPS = [
 
 const INITIAL: RagDraft = {
   embedding: "obot",
-  provider: "voyage",
-  model: "voyage-3",
   name: "",
   documents: [],
   repo: "",

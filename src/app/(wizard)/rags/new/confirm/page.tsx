@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { issueEmbedKey } from "@/lib/api/rag";
-import { PROVIDERS, embeddingSummary, type RagDraft } from "../draft";
+import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, embeddingSummary, type RagDraft } from "../draft";
 import { EnvKeyList, LLM_KEYS } from "./_components/env-key-list";
 import { PrCreation } from "./_components/pr-creation";
 
@@ -26,7 +26,7 @@ export default function RagConfirmStep() {
   const embedRow =
     draft.embedding === "obot"
       ? { name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: embedKey?.masked ?? "" }
-      : { name: PROVIDERS[draft.provider].envKey, hint: `${PROVIDERS[draft.provider].label} 임베딩 키 · 직접 채워요` };
+      : { name: CUSTOM_EMBED_KEY, hint: `${CUSTOM_EMBED_LABEL} 키 · 직접 채워요` };
   const envText = [`${embedRow.name}=${draft.embedding === "obot" ? (embedKey?.key ?? "") : ""}`, "", ...LLM_LINES].join("\n");
 
   async function copyEmbedKey() {

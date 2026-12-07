@@ -3,10 +3,9 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useWizardDraft } from "@/components/wizard";
-import type { EmbeddingKind, EmbeddingProvider } from "@/lib/types";
-import { PROVIDERS, type RagDraft } from "../draft";
+import type { EmbeddingKind } from "@/lib/types";
+import type { RagDraft } from "../draft";
 
 const OPTIONS: {
   value: EmbeddingKind;
@@ -31,15 +30,10 @@ const OPTIONS: {
   },
 ];
 
-// Figma "임베딩" · "임베딩 · 내 임베딩 API 선택"
+// Figma "임베딩" (36:930 무료 선택 · 338:654 유료 선택). 유료여도 API 종류는 묻지 않는다
 export default function RagEmbeddingStep() {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<RagDraft>();
-  const provider = PROVIDERS[draft.provider];
-
-  function chooseProvider(value: EmbeddingProvider) {
-    setDraft({ provider: value, model: PROVIDERS[value].models[0] ?? "" });
-  }
 
   return (
     <div className="mx-auto max-w-[724px] pt-[49px]">
@@ -98,58 +92,6 @@ export default function RagEmbeddingStep() {
         })}
       </div>
 
-      {draft.embedding === "custom" && (
-        <section className="mt-5 flex flex-col gap-3.5 rounded-[16px] bg-white px-6 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 leading-[1.4]">
-            <h2 className="text-[15px] font-semibold text-app-text">어떤 API를 쓰나요?</h2>
-            <p className="text-[13px] text-app-faint">OpenAI 호환 API면 무엇이든 돼요</p>
-          </div>
-          <SegmentedControl
-            aria-label="임베딩 API"
-            value={draft.provider}
-            onChange={chooseProvider}
-            options={(Object.keys(PROVIDERS) as EmbeddingProvider[]).map((value) => ({
-              value,
-              label: PROVIDERS[value].label,
-            }))}
-          />
-          <label className="flex h-[46px] items-center justify-between gap-3 rounded-[10px] bg-canvas px-3.5 text-sm leading-[1.4]">
-            <span className="text-app-muted">모델</span>
-            {provider.models.length > 0 ? (
-              <span className="relative flex items-center">
-                <select
-                  value={draft.model}
-                  onChange={(e) => setDraft({ model: e.target.value })}
-                  className="appearance-none bg-transparent pr-[22px] text-right font-medium text-app-text outline-none"
-                >
-                  {provider.models.map((model) => (
-                    <option key={model}>{model}</option>
-                  ))}
-                </select>
-                <Image
-                  unoptimized
-                  src="/icons/chevron-down.svg"
-                  alt=""
-                  width={9.33}
-                  height={5.33}
-                  className="pointer-events-none absolute right-[3.3px]"
-                />
-              </span>
-            ) : (
-              <input
-                value={draft.model}
-                onChange={(e) => setDraft({ model: e.target.value })}
-                placeholder="모델 이름"
-                className="min-w-0 flex-1 bg-transparent text-right font-medium text-app-text outline-none placeholder:text-app-faint"
-              />
-            )}
-          </label>
-          <p className="flex items-start gap-1.5 text-[13px] leading-[1.4] text-app-muted">
-            <Image unoptimized src="/icons/lock-sm.svg" alt="" width={11.67} height={12.83} className="mt-[2px] shrink-0" />
-            키 값은 OBot에 넣지 않아요. 내 서비스 .env의 {provider.envKey}에만 넣으면 돼요.
-          </p>
-        </section>
-      )}
 
       <p className="mt-5 text-center text-[12.6px] leading-[21px] text-app-muted">
         답변 AI 비용은 따로예요. 4단계에서 Ollama를 고르면 답변도 무료로 쓸 수 있어요.
@@ -160,7 +102,6 @@ export default function RagEmbeddingStep() {
       <div className="mt-9 flex justify-center">
         <button
           type="button"
-          disabled={draft.embedding === "custom" && !draft.model.trim()}
           onClick={() => router.push("/rags/new/docs")}
           className="h-[47.88px] w-[210px] rounded-[10px] bg-brand text-base font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >

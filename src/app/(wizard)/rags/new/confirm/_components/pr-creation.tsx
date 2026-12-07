@@ -8,7 +8,7 @@ import { cn } from "cn";
 import { useWizardDraft } from "@/components/wizard";
 import { BranchExistsError, createRag, type CreatedRag } from "@/lib/api/rag";
 import { isBranchAvailable } from "@/lib/api/repo";
-import { PROVIDERS, type RagDraft } from "../../draft";
+import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type RagDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
 type Phase = { kind: "running"; step: number; uploaded: number } | { kind: "done"; result: CreatedRag } | { kind: "failed"; branch: string };
@@ -25,7 +25,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
 
   const recordCount = draft.documents.reduce((sum, d) => sum + d.recordCount, 0);
   const fileCount = draft.autoRouter ? 5 : 4;
-  const embeddingLabel = draft.embedding === "obot" ? "OBot 임베딩" : PROVIDERS[draft.provider].label;
+  const embeddingLabel = draft.embedding === "obot" ? "OBot 임베딩" : CUSTOM_EMBED_LABEL;
 
   const run = useCallback(
     async (newBranch: string) => {
@@ -33,8 +33,6 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
       const request = createRag({
         name: draft.name,
         embedding: draft.embedding,
-        provider: draft.embedding === "custom" ? draft.provider : undefined,
-        model: draft.embedding === "custom" ? draft.model : undefined,
         documents: draft.documents.map((d) => ({ name: d.name, fileName: d.fileName, recordCount: d.recordCount })),
         repo: draft.repo,
         baseBranch: draft.baseBranch,
@@ -279,7 +277,7 @@ function Done({ result, envText, draft }: { result: CreatedRag; envText: string;
   const { rag, pr } = result;
   const [copied, setCopied] = useState(false);
   const firstSlug = rag.documents[0]?.slug ?? "docs";
-  const envKey = draft.embedding === "obot" ? "OBOT_EMBED_KEY" : PROVIDERS[draft.provider].envKey;
+  const envKey = draft.embedding === "obot" ? "OBOT_EMBED_KEY" : CUSTOM_EMBED_KEY;
 
   return (
     <div className="mx-auto flex max-w-[600px] flex-col items-center gap-7 pt-[90px] pb-20">

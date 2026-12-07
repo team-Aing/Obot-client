@@ -1,4 +1,4 @@
-import type { EmbeddingKind, EmbeddingProvider } from "@/lib/types";
+import type { EmbeddingKind } from "@/lib/types";
 
 // RAG 만들기 단계 간 공유하는 입력값
 
@@ -16,8 +16,6 @@ export interface DraftDocument {
 
 export interface RagDraft {
   embedding: EmbeddingKind;
-  provider: EmbeddingProvider;
-  model: string;
   name: string;
   documents: DraftDocument[];
   repo: string;
@@ -27,20 +25,11 @@ export interface RagDraft {
   autoRouter: boolean;
 }
 
-export const PROVIDERS: Record<
-  EmbeddingProvider,
-  { label: string; models: string[]; envKey: string }
-> = {
-  voyage: { label: "Voyage AI", models: ["voyage-3", "voyage-3-lite", "voyage-3-large"], envKey: "VOYAGE_API_KEY" },
-  openai: {
-    label: "OpenAI",
-    models: ["text-embedding-3-small", "text-embedding-3-large"],
-    envKey: "OPENAI_API_KEY",
-  },
-  custom: { label: "직접 입력 (OpenAI 호환)", models: [], envKey: "EMBEDDING_API_KEY" },
-};
+// 내 임베딩 API: API 종류는 묻지 않고 .env 의 공통 키 하나에 넣는다 (Figma 338:654)
+export const CUSTOM_EMBED_KEY = "EMBEDDING_API_KEY";
+export const CUSTOM_EMBED_LABEL = "내 임베딩 API";
 
 export function embeddingSummary(draft: RagDraft) {
   if (draft.embedding === "obot") return "Obot 임베딩 · 무료";
-  return `${PROVIDERS[draft.provider].label} · ${draft.model || "모델 미정"}`;
+  return `${CUSTOM_EMBED_LABEL} · 유료`;
 }
