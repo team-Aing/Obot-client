@@ -125,42 +125,42 @@ export function RagDetail({ rag }: { rag: Rag }) {
           </button>
         </div>
 
-        <ul className="rounded-[19px] bg-white">
-          {docs.map((doc) => (
+        {/* Figma "문서 목록 (한 칸)": 흰 카드 한 칸에 문서를 가로로, 두 번째 칸부터 왼쪽 구분선 */}
+        <ul aria-label="문서 목록" className="flex flex-col rounded-[12px] bg-white py-[18px] sm:flex-row">
+          {docs.map((doc, i) => (
             <li
               key={doc.id}
-              className="flex items-center gap-4 border-b border-app-divider py-[25px] pr-[30px] pl-[22.7px] last:border-b-0"
+              className={cn(
+                "flex min-w-0 flex-1 flex-col gap-1 px-5",
+                i > 0 && "mt-4 border-t border-app-divider pt-4 sm:mt-0 sm:border-t-0 sm:border-l sm:pt-0",
+              )}
             >
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-[18.92px] text-app-text">
-                  <span className="truncate">{doc.name}</span>
-                  {(doc.replaced || doc.added) && (
-                    <span className="flex h-[18.92px] shrink-0 items-center rounded-full bg-app-purple-soft px-[9.5px] text-[10.41px] font-bold text-app-purple">
-                      {doc.added ? "추가됨" : "교체됨"}
-                    </span>
-                  )}
-                </p>
-                <p className="mt-[9px] text-[13.25px] text-app-muted">
-                  {doc.fileName} · 레코드 {doc.recordCount}건
-                </p>
+              <p className="flex items-center gap-1.5 text-[15px] font-semibold text-app-text">
+                <span className="truncate">{doc.name}</span>
+                {(doc.replaced || doc.added) && (
+                  <span className="shrink-0 rounded-[5px] bg-app-purple-soft px-[7px] py-[3px] text-[10.5px] font-bold text-app-purple">
+                    {doc.added ? "추가됨" : "교체됨"}
+                  </span>
+                )}
+              </p>
+              <p className="truncate text-[12.5px] text-app-muted">
+                {doc.fileName} · 레코드 {doc.recordCount}건
+              </p>
+              <div className="flex gap-3 pt-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    replaceTarget.current = doc.id;
+                    replaceInput.current?.click();
+                  }}
+                  className="font-semibold text-app-strong"
+                >
+                  교체
+                </button>
+                <button type="button" onClick={() => setDeleting(doc)} className="text-app-danger">
+                  삭제
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  replaceTarget.current = doc.id;
-                  replaceInput.current?.click();
-                }}
-                className="flex h-[34.06px] w-[54.88px] shrink-0 items-center justify-center rounded-full bg-app-soft text-xs font-semibold text-app-strong"
-              >
-                교체
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeleting(doc)}
-                className="ml-[6px] shrink-0 text-[13.25px] text-app-danger"
-              >
-                삭제
-              </button>
             </li>
           ))}
         </ul>
