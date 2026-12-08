@@ -10,3 +10,11 @@ export function GET(request: Request) {
   res.cookies.set(SESSION_COOKIE, "mock", { path: "/", httpOnly: true, sameSite: "lax" });
   return res;
 }
+
+// mock 로그아웃: httpOnly 세션 쿠키라 서버에서 지운다
+export function DELETE() {
+  if (!USE_MOCK) return new NextResponse(null, { status: 404 });
+  const res = new NextResponse(null, { status: 204 });
+  res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
+  return res;
+}
