@@ -1,0 +1,16 @@
+<svg width="52" height="59" viewBox="0 0 52 59" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M24 7L48 19.5L24 32L0 19.5L24 7Z" fill="white"/>
+<path d="M0 19.5L24 32V59L0 46.5V19.5Z" fill="#D4D4D8"/>
+<path d="M24 32L48 19.5V46.5L24 59V32Z" fill="#BDBDC2"/>
+<path d="M5 37L9 39ZM13.5 41.5L17.5 43.5Z" fill="black"/>
+<path d="M5 37L9 39M13.5 41.5L17.5 43.5" stroke-width="1.75" stroke-linecap="round" stroke="#2B2B2F"/>
+<path d="M28.5 39L42.5 31.72Z" fill="black"/>
+<path d="M28.5 39L42.5 31.72" stroke-width="2" stroke-linecap="round" stroke="#8A8A8E"/>
+<path d="M28.5 43.5L41.5 36.74Z" fill="black"/>
+<path d="M28.5 43.5L41.5 36.74" stroke-width="2" stroke-linecap="round" stroke="#8A8A8E"/>
+<path d="M28.5 48L39.5 42.28Z" fill="black"/>
+<path d="M28.5 48L39.5 42.28" stroke-width="2" stroke-linecap="round" stroke="#8A8A8E"/>
+<path d="M28.5 52.5L35.5 48.86Z" fill="black"/>
+<path d="M28.5 52.5L35.5 48.86" stroke-width="2" stroke-linecap="round" stroke="#8A8A8E"/>
+<path d="M48 0C45.6667 3.33333 44.5 5.66667 44.5 7C44.5 7.92826 44.8687 8.8185 45.5251 9.47487C46.1815 10.1313 47.0717 10.5 48 10.5C48.9283 10.5 49.8185 10.1313 50.4749 9.47487C51.1313 8.8185 51.5 7.92826 51.5 7C51.5 5.66667 50.3333 3.33333 48 0Z" fill="#7A7A80"/>
+</svg>
