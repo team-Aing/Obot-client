@@ -68,12 +68,24 @@ export interface PullRequestSummary {
   mergeable: boolean;
 }
 
+// 봇 말투 (Figma 봇 만들기: 친근하게 · 정중하게 · 간결하게)
+export type BotTone = "friendly" | "polite" | "concise";
+// 새 봇 · PR 대기 / 수정됨 · PR 대기 / PR #n에 포함 / PR #n 열림 / 반영됨
+export type BotStatus = "new" | "edited" | "included" | "open" | "merged";
+
 export interface Bot {
   id: string;
   name: string;
+  slug: string; // 챗봇 API 주소: /obot/bots/{slug}/chat
   ragId: string;
-  tone: Tone;
-  createdAt: string;
+  documentIds: string[];
+  role: string; // 사용자가 적은 역할
+  tone: BotTone;
+  language: string;
+  prompt: string; // AI가 다듬은 시스템 프롬프트
+  status: BotStatus;
+  prNumber?: number;
+  updatedAt: string;
 }
 
 export interface AdminStats {
