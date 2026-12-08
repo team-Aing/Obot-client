@@ -1,9 +1,7 @@
 // Next.js 16: middleware.ts → proxy.ts 로 이름 변경됨
 // 비로그인 → /login, 로그인 상태로 / 또는 /login → /rags
 import { NextResponse, type NextRequest } from "next/server";
-
-// TODO: 백엔드와 세션 쿠키 이름 맞추기
-const SESSION_COOKIE = "obot_session";
+import { SESSION_COOKIE } from "@/lib/session";
 
 const PUBLIC_PATHS = ["/", "/login"];
 
