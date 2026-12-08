@@ -1,15 +1,30 @@
 // 로그인, 설정
 import { mockNewUserSettings, mockSettings, mockUser } from "../mocks";
+import { SESSION_COOKIE } from "../session";
 import type { BotDefaults, User, UserSettings } from "../types";
 import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 export type OAuthProvider = "github" | "datagsm";
 
-/** OAuth 시작 URL. 콜백 후 이동 경로는 /rags */
+/** OAuth 시작 URL. 인증이 끝나면 /signup 으로 돌아와 계정을 확인한다 */
 export function getLoginUrl(provider: OAuthProvider): string {
-  if (USE_MOCK) return "/api/mock-login"; // 세션 쿠키를 만들고 /rags 로 보낸다
+  if (USE_MOCK) return "/signup";
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  return `${base}/auth/${provider}?redirect=/rags`;
+  return `${base}/auth/${provider}?redirect=/signup`;
+}
+
+/**
+ * GitHub 인증 후 OBot 계정을 만들거나 찾는다.
+ * isNewUser 면 가입 완료 화면(/welcome), 아니면 바로 /rags 로 보낸다
+ */
+export async function completeSignup(): Promise<{ isNewUser: boolean }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 0));
+    // 목업에는 백엔드가 없어서 세션 쿠키를 여기서 만든다
+    if (typeof document !== "undefined") document.cookie = `${SESSION_COOKIE}=mock; path=/`;
+    return { isNewUser: true };
+  }
+  return apiFetch<{ isNewUser: boolean }>("/auth/signup", { method: "POST" });
 }
 
 export async function getMe(): Promise<User> {
@@ -50,7 +65,7 @@ export const GITHUB_APP_INSTALL_URL = "https://github.com/apps/obot/installation
 
 export async function logout(): Promise<void> {
   if (USE_MOCK) {
-    // 목업 세션 쿠키는 httpOnly 라 서버(/api/mock-login)에서 지운다
+    // 바로 로그인(/api/mock-login)의 세션 쿠키는 httpOnly 라 서버에서 지운다
     await fetch("/api/mock-login", { method: "DELETE" });
     return;
   }
