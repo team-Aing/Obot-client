@@ -12,9 +12,19 @@ export interface User {
 export type Theme = "light" | "dark" | "system";
 export type Tone = "formal" | "casual";
 
+// Figma 설정: 새 봇 기본값
+export interface BotDefaults {
+  embedding: "OBot" | "Voyage" | "OpenAI";
+  llm: "Claude" | "GPT" | "Ollama";
+  branchName: string;
+}
+
 export interface UserSettings {
-  theme: Theme;
-  tone: Tone;
+  github: { login: string; repoCount: number; url: string }[];
+  defaults: BotDefaults;
+  embedTokens: { repo: string; masked: string }[];
+  // 계정 삭제 확인 창에 보여 줄 개수
+  counts: { rags: number; documents: number; bots: number };
 }
 
 // PR 열림 · 변경 PR 대기 · 머지됨 (Figma 나의 RAG 배지)

@@ -9,7 +9,23 @@ export const mockUser: User = {
   role: "admin",
 };
 
-export const mockSettings: UserSettings = { theme: "system", tone: "formal" };
+export const mockSettings: UserSettings = {
+  github: [
+    { login: "acme", repoCount: 3, url: "https://github.com/settings/installations" },
+    { login: "obot-user", repoCount: 1, url: "https://github.com/settings/installations" },
+  ],
+  defaults: { embedding: "Voyage", llm: "Claude", branchName: "obot/setup" },
+  embedTokens: [{ repo: "acme/Flooding-AI-V2", masked: "obot_••••••••a91f" }],
+  counts: { rags: 3, documents: 6, bots: 3 },
+};
+
+// 방금 가입한 사용자 (Figma "설정 · 처음")
+export const mockNewUserSettings: UserSettings = {
+  github: [],
+  defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
+  embedTokens: [],
+  counts: { rags: 0, documents: 0, bots: 0 },
+};
 
 export const mockRags: Rag[] = [
   {

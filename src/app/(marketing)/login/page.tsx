@@ -29,7 +29,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* OAuth 콜백 후 이동 경로는 /rags (lib/api/user.ts) */}
+          {/* OAuth 콜백 후 /signup 에서 계정을 확인한다 (lib/api/user.ts) */}
           <div className="mt-[38px]">
             <LoginButtons />
           </div>
