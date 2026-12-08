@@ -1,0 +1,59 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
+import { SettingsView } from "./settings-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }) }));
+
+describe("SettingsView", () => {
+  // Figma "설정 · 처음 (가입 직후)" 275:271
+  it("방금 가입한 사용자는 레포·토큰이 비어 있다는 안내를 본다", () => {
+    render(<SettingsView user={mockUser} settings={mockNewUserSettings} />);
+    expect(screen.getByText("아직 연결한 레포가 없어요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /GitHub에서 레포 연결하기/ })).toBeInTheDocument();
+    expect(screen.getByText("아직 발급한 토큰이 없어요")).toBeInTheDocument();
+    expect(screen.getByText("OBot 임베딩으로 데이터를 만들면 여기에 생겨요.")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "OBot 임베딩 (무료)" })).toBeInTheDocument();
+  });
+
+  // Figma "설정" 49:1049
+  it("연결한 GitHub 계정과 레포별 임베딩 토큰을 보여 준다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    for (const account of mockSettings.github) {
+      expect(screen.getByRole("link", { name: new RegExp(`${account.login}.*레포 ${account.repoCount}개`) })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: "계정 추가하기" })).toBeInTheDocument();
+    expect(screen.getByText(mockSettings.embedTokens[0].repo)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 발급" })).toBeInTheDocument();
+  });
+
+  it("다크모드 글자는 다크 모드에서도 흰 카드 위에서 보이게 색을 바꾸지 않는다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    const label = screen.getByText("다크모드", { selector: "span" });
+    expect(label.className).not.toMatch(/dark:/);
+  });
+
+  // Figma "설정 · 로그아웃 확인" 189:1829
+  it("로그아웃 확인 창은 만든 데이터와 봇이 남는다고 알려 준다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/만든 데이터와 봇은 그대로 남아요\./)).toBeInTheDocument();
+  });
+
+  // Figma "설정 · 계정 삭제 확인" 189:1920
+  it("계정 삭제 확인 창은 사라질 데이터·문서·봇 개수를 보여 주고 '삭제'를 입력해야 버튼이 켜진다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "OBot 계정 삭제" }));
+    const dialog = screen.getByRole("dialog");
+    const { rags, documents, bots } = mockSettings.counts;
+    expect(within(dialog).getByText(`데이터 ${rags}개와 문서 ${documents}개`)).toBeInTheDocument();
+    expect(within(dialog).getByText(`봇 ${bots}개`)).toBeInTheDocument();
+
+    const confirm = within(dialog).getByRole("button", { name: "계정 삭제" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "삭제" } });
+    expect(confirm).toBeEnabled();
+  });
+});

@@ -9,7 +9,23 @@ export const mockUser: User = {
   role: "admin",
 };
 
-export const mockSettings: UserSettings = { theme: "system", tone: "formal" };
+export const mockSettings: UserSettings = {
+  github: [
+    { login: "acme", repoCount: 3, url: "https://github.com/settings/installations" },
+    { login: "obot-user", repoCount: 1, url: "https://github.com/settings/installations" },
+  ],
+  defaults: { embedding: "Voyage", llm: "Claude", branchName: "obot/setup" },
+  embedTokens: [{ repo: "acme/Flooding-AI-V2", masked: "obot_••••••••a91f" }],
+  counts: { rags: 3, documents: 6, bots: 3 },
+};
+
+// 방금 가입한 사용자 (Figma "설정 · 처음")
+export const mockNewUserSettings: UserSettings = {
+  github: [],
+  defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
+  embedTokens: [],
+  counts: { rags: 0, documents: 0, bots: 0 },
+};
 
 export const mockRags: Rag[] = [
   {
@@ -126,8 +142,25 @@ export const mockBots: Bot[] = [
   },
 ];
 
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
 export const mockAdminStats: AdminStats = {
   userCount: 128,
   ragCount: 64,
+  documentCount: 212,
   botCount: 31,
+  prCount: 97,
+  embedTokenCount: 1_284_500,
+  recentRags: [
+    { id: "rag_1", name: "상품 안내", owner: "acme", documentCount: 3, embedding: "obot", createdAt: minutesAgo(12) },
+    { id: "rag_2", name: "침수 정보", owner: "acme", documentCount: 1, embedding: "custom", createdAt: minutesAgo(90) },
+    { id: "rag_3", name: "사내 규정", owner: "acme", documentCount: 2, embedding: "obot", createdAt: minutesAgo(60 * 26) },
+    { id: "rag_4", name: "강의 Q&A", owner: "gsm-lab", documentCount: 4, embedding: "custom", createdAt: minutesAgo(60 * 24 * 3) },
+  ],
+  recentBots: [
+    { id: "bot_1", name: "쇼핑 도우미", owner: "acme", ragName: "상품 안내", createdAt: minutesAgo(8) },
+    { id: "bot_3", name: "침수 알림봇", owner: "acme", ragName: "침수 정보", createdAt: minutesAgo(70) },
+    { id: "bot_4", name: "규정 비서", owner: "acme", ragName: "사내 규정", createdAt: minutesAgo(60 * 30) },
+    { id: "bot_5", name: "조교봇", owner: "gsm-lab", ragName: "강의 Q&A", createdAt: minutesAgo(60 * 24 * 4) },
+  ],
 };
