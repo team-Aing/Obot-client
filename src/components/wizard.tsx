@@ -163,12 +163,11 @@ export function Wizard<T extends object>({
 }
 
 // Figma 봇 화면 왼쪽 위: 로고 마크 + 화면 이름
+// 예전 O 마크 자리(21px)에 오봇 가이드 큐브 마크, 배경이 늘 밝아 라이트만
 export function WizardBrand({ title }: { title: string }) {
   return (
     <span className="absolute top-4 left-4 flex items-center gap-2 sm:left-8">
-      <span className="flex size-[21px] items-center justify-center rounded-[5px] bg-app-text text-[11.2px] font-bold text-white">
-        O
-      </span>
+      <Image src="/brand/mark.svg" alt="" width={19.4} height={21} />
       <span className="text-[16.8px] font-bold text-app-title">{title}</span>
     </span>
   );
