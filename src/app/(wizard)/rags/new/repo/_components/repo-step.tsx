@@ -1,0 +1,233 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { cn } from "cn";
+import { WizardHeading, useWizardDraft } from "@/components/wizard";
+import { GITHUB_APP_INSTALL_URL } from "@/lib/api/repo";
+import { TimeAgo } from "@/components/time-ago";
+import { Toast } from "@/components/ui/toast";
+import { branchNameFor } from "@/lib/text";
+import type { Repo } from "@/lib/types";
+import type { RagDraft } from "../../draft";
+
+const ROUTER_LINES = ["# app/main.py", "+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
+
+// justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
+export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; justConnected?: boolean }) {
+  const router = useRouter();
+  const { draft, setDraft } = useWizardDraft<RagDraft>();
+  const [query, setQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(
+    justConnected ? `GitHub 레포 ${repos.length}개가 연결됐어요. PR 받을 레포를 골라 주세요` : null,
+  );
+  const closeToast = useCallback(() => setToast(null), []);
+  const recent = justConnected ? undefined : repos.find((r) => r.lastUsed);
+
+  const selected = repos.find((r) => r.fullName === draft.repo);
+  const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
+
+  // RAG 이름으로 브랜치 이름 채우기 (직접 고치기 전까지)
+  useEffect(() => {
+    if (!draft.newBranchEdited) setDraft({ newBranch: branchNameFor(draft.name) });
+  }, [draft.name, draft.newBranchEdited, setDraft]);
+
+  function choose(repo: Repo) {
+    setDraft({ repo: repo.fullName, baseBranch: repo.defaultBranch, autoRouter: repo.hasApp });
+  }
+
+  // 다시 방문: 아직 고른 레포가 없으면 최근에 쓴 레포를 미리 고른다
+  useEffect(() => {
+    if (recent && !draft.repo) {
+      setDraft({ repo: recent.fullName, baseBranch: recent.defaultBranch, autoRouter: recent.hasApp });
+    }
+  }, [recent, draft.repo, setDraft]);
+
+  // 연결하고 돌아온 표시는 주소에서 지운다 (새로고침해도 알림이 다시 뜨지 않게)
+  useEffect(() => {
+    if (justConnected) router.replace("/rags/new/repo", { scroll: false });
+  }, [justConnected, router]);
+
+  return (
+    <div className="mx-auto max-w-[642.4px] pt-7">
+      <Toast message={toast} onClose={closeToast} />
+      <WizardHeading title="어디로 PR을 보낼까요?">내 GitHub 레포와 PR을 받을 브랜치를 골라요.</WizardHeading>
+
+      {repos.length === 0 ? (
+        <section className="mt-[60px] flex flex-col items-center gap-[18px] rounded-[16px] bg-white px-8 pt-10 pb-9 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-inverse">
+            <Image unoptimized src="/icons/github-lg-white.svg" alt="" width={28} height={28} />
+          </span>
+          <div className="flex flex-col gap-2">
+            <h2 className="text-[19px] leading-[1.4] font-bold tracking-[-0.19px] text-app-text">
+              아직 연결한 레포가 없어요
+            </h2>
+            <p className="text-sm leading-[1.6] text-app-muted">
+              OBot은 로그인할 때 레포에 접근하지 않아요.
+              <br />
+              PR을 받을 레포만 골라서 GitHub App에 연결해 주세요.
+            </p>
+          </div>
+          <a
+            href={GITHUB_APP_INSTALL_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
+          >
+            <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />
+            GitHub에서 레포 연결하기
+            <Image unoptimized src="/icons/external-white-sm.svg" alt="" width={11.67} height={11.67} />
+          </a>
+          <p className="text-[13px] leading-[1.4] text-app-faint">연결하고 이 창으로 돌아오면 목록이 바로 보여요</p>
+        </section>
+      ) : (
+        <>
+          <label className="mt-[40.7px] flex h-11 items-center gap-[12.6px] rounded-[10.56px] bg-app-search-bg px-4">
+            <Image unoptimized src="/icons/search.svg" alt="" width={13.04} height={13.04} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="검색"
+              aria-label="레포 검색"
+              className="min-w-0 flex-1 bg-transparent text-[15.84px] text-app-text outline-none placeholder:text-app-faint"
+            />
+          </label>
+
+          <SectionLabel>내 레포</SectionLabel>
+          <ul role="radiogroup" aria-label="내 레포" className="rounded-[12.32px] bg-white">
+            {shown.map((repo) => (
+              <li key={repo.fullName} className="border-b-[0.88px] border-app-list-line last:border-b-0">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={repo.fullName === draft.repo}
+                  onClick={() => choose(repo)}
+                  className="flex min-h-[63.4px] w-full items-center gap-3 px-5 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[15.84px] text-app-text">{repo.fullName}</span>
+                      {repo === recent && (
+                        <span className="shrink-0 rounded-[5px] bg-app-chip-green px-[7px] py-[3px] text-[10.5px] font-bold text-app-green">
+                          최근 사용
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-[3.8px] block text-[12.32px] text-app-muted">
+                      {[repo.language, repo.hasApp && "FastAPI 앱 찾음"].filter(Boolean).join(" · ")} ·{" "}
+                      <TimeAgo date={repo.pushedAt} /> 푸시
+                    </span>
+                  </span>
+                  {repo.fullName === draft.repo && (
+                    <Image unoptimized src="/icons/check-purple.svg" alt="" width={13.88} height={10.36} className="mr-[2px]" />
+                  )}
+                </button>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="px-5 py-5 text-[13px] text-app-muted">찾는 레포가 없어요</li>}
+          </ul>
+
+          {selected && !selected.hasApp && (
+            <div className="mt-3.5 flex gap-2.5 rounded-[12px] bg-app-amber-soft py-3.5 pr-[18px] pl-4">
+              <Image unoptimized src="/icons/alert-amber.svg" alt="" width={16.51} height={15.01} className="mt-[1px] shrink-0" />
+              <div className="flex flex-col gap-1">
+                <p className="text-sm leading-[1.4] font-semibold text-app-amber-title">이 레포에서 찾지 못했어요</p>
+                <p className="text-[13px] leading-[1.55] text-app-amber-body">
+                  PR은 그대로 만들 수 있어요. 다만 챗봇 라우터는 자동으로 넣을 수 없어서, 머지한 뒤 아래 두 줄을 앱 파일에 직접 넣어야 해요.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <SectionLabel>브랜치</SectionLabel>
+          <div className="rounded-[12.32px] bg-white">
+            <BranchRow
+              label="PR을 받을 브랜치"
+              value={draft.baseBranch}
+              onChange={(baseBranch) => setDraft({ baseBranch })}
+            />
+            <BranchRow
+              label="OBot이 만들 브랜치"
+              value={draft.newBranch}
+              onChange={(newBranch) => setDraft({ newBranch, newBranchEdited: true })}
+            />
+          </div>
+
+          <SectionLabel>앱 연결</SectionLabel>
+          <div className="rounded-[12.32px] bg-white px-5 pt-3 pb-[18.5px]">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15.84px] text-app-text">챗봇 라우터 자동 연결</p>
+                <p className="mt-[3px] text-[12.32px] text-app-muted">PR에서 app/main.py에 한 줄을 넣어 드려요</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draft.autoRouter}
+                aria-label="챗봇 라우터 자동 연결"
+                disabled={selected ? !selected.hasApp : false}
+                onClick={() => setDraft({ autoRouter: !draft.autoRouter })}
+                className={cn(
+                  "relative h-[30.8px] w-[51.04px] shrink-0 rounded-full transition-colors disabled:opacity-50",
+                  draft.autoRouter ? "bg-app-toggle-on" : "bg-app-todo",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-[2.64px] size-[25.52px] rounded-full bg-white transition-[left]",
+                    draft.autoRouter ? "left-[22.88px]" : "left-[2.64px]",
+                  )}
+                />
+              </button>
+            </div>
+            <div className="mt-3.5 flex flex-col gap-[6.6px] rounded-[8.8px] bg-app-search-bg px-[15.8px] py-[16.8px] text-[13.2px] text-app-title">
+              {ROUTER_LINES.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </div>
+          <p className="mt-[9.6px] px-5 text-[12.32px] text-app-body">
+            내 코드에서 바뀌는 건 이 두 줄과 의존성 추가뿐이에요.
+          </p>
+        </>
+      )}
+
+      <div className="mt-11 flex justify-center">
+        <button
+          type="button"
+          disabled={!selected || !draft.baseBranch.trim() || !draft.newBranch.trim()}
+          onClick={() => router.push("/rags/new/confirm")}
+          className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
+        >
+          계속
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <p className="mt-7 mb-2.5 px-5 text-[12.32px] text-app-muted">{children}</p>;
+}
+
+function BranchRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex h-[51.9px] items-center gap-4 border-b-[0.88px] border-app-list-line px-5 last:border-b-0">
+      <span className="shrink-0 text-[15.84px] text-app-text">{label}</span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-right text-[14.96px] text-app-body outline-none"
+      />
+    </label>
+  );
+}

@@ -13,7 +13,7 @@ Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 + shadcn(base-ui). 
 
 ## 구조 규칙
 
-- 라우트 그룹: `(marketing)` 로그인 전 · `(app)` 헤더 있는 로그인 후 화면 · `(wizard)` 헤더 없는 단계 화면 · `admin/`
+- 라우트 그룹: `(marketing)` 로그인 전 · `(app)` 헤더 있는 로그인 후 화면 · `(wizard)` 헤더 없는 화면 (단계 화면 · RAG 상세) · `admin/`
 - 로그인 후 첫 화면은 `/rags` (대시보드 없음). 인증 리다이렉트는 `src/proxy.ts`에서 한다 (Next 16에서 `middleware.ts` 대신 사용).
 - 백엔드 호출은 `src/lib/api/*`에서만 한다. `NEXT_PUBLIC_API_BASE_URL`가 없으면 각 함수가 `src/lib/mocks.ts`를 반환한다. API가 나오면 함수 안쪽만 바꾼다.
 - 응답 타입은 `src/lib/types.ts`에 둔다.

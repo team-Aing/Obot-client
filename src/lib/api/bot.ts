@@ -1,6 +1,6 @@
 import { mockBots } from "../mocks";
 import type { Bot, Tone } from "../types";
-import { USE_MOCK, apiFetch } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 export interface CreateBotInput {
   name: string;
@@ -9,7 +9,7 @@ export interface CreateBotInput {
 }
 
 export async function getBots(): Promise<Bot[]> {
-  if (USE_MOCK) return mockBots;
+  if (USE_MOCK) return MOCK_SAMPLE ? mockBots : [];
   return apiFetch<Bot[]>("/bots");
 }
 
