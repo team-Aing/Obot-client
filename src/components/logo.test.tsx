@@ -12,9 +12,17 @@ describe("Logo", () => {
     const { container } = render(<Logo />);
     const marks = container.querySelectorAll("img");
     expect([...marks].map((m) => m.getAttribute("src"))).toEqual([
-      "/brand/mark-sm.svg",
-      "/brand/mark-sm-dark.svg",
+      "/brand/mark.svg",
+      "/brand/mark-dark.svg",
     ]);
     marks.forEach((m) => expect(m).toHaveAttribute("alt", ""));
+  });
+
+  it("밝은 배경 전용 화면에서는 다크 모드여도 라이트 로고만 쓴다", () => {
+    const { container } = render(<Logo tone="light" />);
+    const marks = container.querySelectorAll("img");
+    expect([...marks].map((m) => m.getAttribute("src"))).toEqual(["/brand/mark.svg"]);
+    expect(marks[0].className).not.toMatch(/dark:/);
+    expect(screen.getByText("OBot").className).not.toMatch(/text-logo-ink(\s|$)/);
   });
 });
