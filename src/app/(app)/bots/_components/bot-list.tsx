@@ -100,8 +100,9 @@ export function BotList({
   const confirmRag = confirming ? ragOf(confirming) : undefined;
   const plan = confirming ? botPrPlan(confirming) : null;
 
+  // 공용 헤더와 같은 배경(bg-canvas, (app) 레이아웃)을 그대로 써서 상단바와 본문 색을 맞춘다
   return (
-    <div className="min-h-[calc(100dvh-80px)] bg-bot-bg leading-[1.2]">
+    <div className="min-h-[calc(100dvh-80px)] leading-[1.2]">
       <Toast
         message={toast?.message ?? null}
         action={toast?.action}
