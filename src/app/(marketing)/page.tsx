@@ -120,8 +120,8 @@ export default function LandingPage() {
           gridClassName="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 [&>*]:h-full"
           heading={
             <SectionHeading
-              title="왜 Obot인가요?"
-              description="챗봇을 만들 때마다 반복하던 준비 작업을 Obot이 대신해요."
+              title="왜 OBot인가요?"
+              description="챗봇을 만들 때마다 반복하던 준비 작업을 OBot이 대신해요."
             />
           }
           cards={FEATURES.map((f) => (

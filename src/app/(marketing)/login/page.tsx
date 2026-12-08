@@ -14,9 +14,9 @@ export default function LoginPage() {
       <div className="flex flex-1 justify-center px-4 py-12 sm:pt-[110px] sm:pb-[124px]">
         <section className="h-fit w-full max-w-[436px] rounded-[24px] border border-card-line bg-white px-6 py-[47px] sm:px-[39px]">{/* Figma 여백 48·40 에서 테두리 1px 뺀 값 */}
           <div className="flex flex-col items-center text-center">
-            <div className="flex size-14 items-center justify-center rounded-[12px] bg-ink text-[26px] font-bold text-on-inverse">
-              O
-            </div>
+            {/* Figma "오봇 가이드 · 기본 · 라이트" 큐브 마크, 예전 아이콘 높이 56px에 맞춤 */}
+            <Image src="/brand/mark.svg" alt="" width={52} height={56} priority />
+
 
             <h1 className="mt-8 text-2xl leading-[normal] font-bold text-ink">
               Obot에 오신 걸 환영해요

@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Obot", template: "%s | Obot" },
-  description: "Obot",
+  title: { default: "OBot", template: "%s | OBot" },
+  description: "OBot",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

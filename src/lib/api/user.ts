@@ -7,7 +7,7 @@ export type OAuthProvider = "github" | "datagsm";
 
 /** OAuth 시작 URL. 콜백 후 이동 경로는 /rags */
 export function getLoginUrl(provider: OAuthProvider): string {
-  if (USE_MOCK) return "/rags";
+  if (USE_MOCK) return "/api/mock-login"; // 세션 쿠키를 만들고 /rags 로 보낸다
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
   return `${base}/auth/${provider}?redirect=/rags`;
 }
