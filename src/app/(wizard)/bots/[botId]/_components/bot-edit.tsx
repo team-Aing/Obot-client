@@ -1,0 +1,197 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { cn } from "cn";
+import { BotForm, type BotFormValue } from "@/components/bot-form";
+import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
+import { WizardBrand } from "@/components/wizard";
+import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
+import { TimeAgo } from "@/components/time-ago";
+import { josa } from "@/lib/text";
+import type { Bot, Rag } from "@/lib/types";
+
+const PREVIEW_LINES = 3;
+
+function statusBadge(bot: Bot): [string, string] {
+  if (bot.status === "new") return ["새 봇 · PR 대기", "bg-app-amber-soft text-app-amber"];
+  if (bot.status === "edited") return ["수정됨 · PR 대기", "bg-app-amber-soft text-app-amber"];
+  if (bot.status === "included") return [`PR #${bot.prNumber}에 포함`, "bg-app-purple-soft text-app-purple"];
+  if (bot.status === "open") return [`PR #${bot.prNumber} 열림`, "bg-app-purple-soft text-app-purple"];
+  return ["반영됨", "bg-app-green-soft text-app-green"];
+}
+
+export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
+  const router = useRouter();
+  const [form, setForm] = useState<BotFormValue>({
+    name: bot.name,
+    ragId: bot.ragId,
+    documentIds: bot.documentIds,
+    role: bot.role,
+    tone: bot.tone,
+    language: bot.language,
+  });
+  const [prompt, setPrompt] = useState(bot.prompt);
+  const [editingPrompt, setEditingPrompt] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const rag = rags.find((r) => r.id === form.ragId);
+  const lines = prompt.split("\n").filter((l) => l.trim());
+  const [badge, badgeStyle] = statusBadge(bot);
+
+  async function regenerate() {
+    setGenerating(true);
+    setPrompt(
+      await generatePrompt({
+        name: form.name,
+        role: form.role,
+        documentNames: rag?.documents.filter((d) => form.documentIds.includes(d.id)).map((d) => d.name) ?? [],
+        tone: form.tone,
+        language: form.language,
+      }),
+    );
+    setGenerating(false);
+  }
+
+  async function save() {
+    setBusy(true);
+    const saved = await saveBot({ id: bot.id, ...form, prompt });
+    router.push(`/bots?saved=${saved.id}&name=${encodeURIComponent(saved.name)}`);
+  }
+
+  async function remove() {
+    setBusy(true);
+    await deleteBot(bot.id);
+    router.push("/bots");
+  }
+
+  const canSave = form.name.trim() && form.documentIds.length > 0 && prompt.trim() && !generating;
+
+  return (
+    <div className="relative min-h-dvh flex-1 bg-bot-bg pb-20 leading-[1.2]">
+      <WizardBrand title="봇 수정" />
+      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-purple sm:right-8">
+        취소
+      </Link>
+
+      <div className="mx-auto max-w-[642.4px] px-4 pt-[155px]">
+        <div className="flex flex-col items-center text-center">
+          <h1 className="text-[38.54px] font-bold text-app-title">{bot.name} 수정</h1>
+          <p className="mt-4 text-[16.06px] text-app-body">바뀐 내용은 저장하고 PR을 보내야 레포에 반영돼요.</p>
+          <div className="mt-[11px] flex items-center gap-2">
+            <span className={cn("rounded-full px-[11px] py-[5px] text-xs leading-[1.3] font-semibold", badgeStyle)}>
+              {badge}
+            </span>
+            <span className="text-[13px] leading-[1.4] text-app-faint">마지막 저장 <TimeAgo date={bot.updatedAt} /></span>
+          </div>
+        </div>
+
+        <div className="mt-[46px]">
+          <BotForm value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} rags={rags} />
+        </div>
+
+        <p className="mt-[30px] mb-[9px] px-[21px] text-[11.24px] text-app-muted">지금 시스템 프롬프트</p>
+        {editingPrompt ? (
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            aria-label="시스템 프롬프트"
+            rows={9}
+            autoFocus
+            className="w-full rounded-[12px] bg-bot-card px-[21px] py-[18px] text-sm leading-[1.7] text-app-body outline-none focus:ring-[1.5px] focus:ring-app-btn"
+          />
+        ) : (
+          <div className="flex flex-col gap-2.5 rounded-[12px] bg-bot-card px-[21px] py-[18px]">
+            <div aria-busy={generating} className={cn("text-sm leading-[1.7] text-app-body", generating && "animate-pulse")}>
+              {generating
+                ? "AI가 프롬프트를 다시 다듬고 있어요..."
+                : lines.slice(0, PREVIEW_LINES).map((line, i) => (
+                    <p key={i} className="truncate">
+                      {line}
+                    </p>
+                  ))}
+            </div>
+            <div className="flex items-center justify-between leading-[1.4]">
+              <span className="text-[13px] text-app-pr-muted">
+                {lines.length > PREVIEW_LINES ? `외 ${lines.length - PREVIEW_LINES}줄` : ""}
+              </span>
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => setEditingPrompt(true)}
+                className="flex items-center gap-1 text-[13px] font-semibold text-app-purple"
+              >
+                직접 고치기
+                <span className="flex size-[13px] items-center justify-center">
+                  <Image unoptimized src="/icons/chevron-right-purple.svg" alt="" width={4.55} height={7.8} />
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-11 flex flex-wrap justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={regenerate}
+            disabled={generating}
+            className="flex h-[50px] items-center gap-2 rounded-[10px] bg-app-soft px-6 text-[15px] leading-[1.4] font-semibold text-app-title disabled:opacity-50"
+          >
+            <Image unoptimized src="/icons/sparkle-dark.svg" alt="" width={13.75} height={13.75} className="m-[0.6px]" />
+            프롬프트 다시 만들기
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={!canSave || busy}
+            className="h-[50px] rounded-[10px] bg-app-btn px-[30px] text-[15px] leading-[1.4] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
+          >
+            변경사항 저장
+          </button>
+        </div>
+        <div className="mt-7 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setDeleting(true)}
+            className="flex items-center gap-1.5 text-sm leading-[1.4] text-app-danger"
+          >
+            <Image unoptimized src="/icons/trash-red.svg" alt="" width={11.67} height={12.83} className="m-[0.6px]" />
+            이 봇 삭제
+          </button>
+        </div>
+      </div>
+
+      <Modal
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={`${bot.name}${josa(bot.name, "을", "를")} 삭제할까요?`}
+        description={
+          <>
+            OBot에서는 바로 사라져요.
+            <br />
+            레포에 이미 들어간 봇 파일은 다음 PR에서 지워져요.
+          </>
+        }
+      >
+        <div className="flex items-center gap-2 rounded-[10px] bg-app-danger-soft px-[14px] py-3">
+          <Image unoptimized src="/icons/alert.svg" alt="" width={13.76} height={12.51} className="shrink-0" />
+          <p className="text-[13px] leading-[1.4] text-app-danger-text">
+            POST /obot/bots/{bot.slug}/chat 주소도 함께 없어져요
+          </p>
+        </div>
+        <ModalActions>
+          <ModalButton variant="secondary" onClick={remove} disabled={busy}>
+            삭제하기
+          </ModalButton>
+          <ModalButton variant="dark" onClick={() => setDeleting(false)}>
+            취소
+          </ModalButton>
+        </ModalActions>
+      </Modal>
+    </div>
+  );
+}

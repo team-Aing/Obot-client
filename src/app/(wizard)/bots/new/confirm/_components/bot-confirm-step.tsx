@@ -1,0 +1,143 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { botSourceLabel } from "@/components/bot-form";
+import { useWizardDraft } from "@/components/wizard";
+import { TONE_LABEL, generatePrompt, saveBot } from "@/lib/api/bot";
+import type { Rag } from "@/lib/types";
+import type { BotDraft } from "../../draft";
+
+const SKELETON = [360, 0, 470, 520, 330, 260, 420];
+
+export function BotConfirmStep({ rags }: { rags: Rag[] }) {
+  const router = useRouter();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
+  const [generating, setGenerating] = useState(!draft.prompt);
+  const [saving, setSaving] = useState(false);
+  const started = useRef(false);
+  const rag = rags.find((r) => r.id === draft.ragId);
+
+  const generate = useCallback(async () => {
+    setGenerating(true);
+    const prompt = await generatePrompt({
+      name: draft.name,
+      role: draft.role,
+      documentNames: rag?.documents.filter((d) => draft.documentIds.includes(d.id)).map((d) => d.name) ?? [],
+      tone: draft.tone,
+      language: draft.language,
+    });
+    setDraft({ prompt });
+    setGenerating(false);
+  }, [draft.name, draft.role, draft.documentIds, draft.tone, draft.language, rag, setDraft]);
+
+  useEffect(() => {
+    if (started.current || draft.prompt) return;
+    started.current = true;
+    generate();
+  }, [generate, draft.prompt]);
+
+  async function save() {
+    setSaving(true);
+    const { prompt, ...rest } = draft;
+    const bot = await saveBot({ ...rest, prompt });
+    router.push(`/bots?saved=${bot.id}&name=${encodeURIComponent(bot.name)}`);
+  }
+
+  const rows = [
+    { label: "봇 이름", value: draft.name },
+    { label: "연결", value: botSourceLabel(rag, draft.documentIds) },
+    { label: "말투 · 언어", value: `${TONE_LABEL[draft.tone]} · ${draft.language}` },
+  ];
+
+  return (
+    <div className="mx-auto max-w-[764.25px] pt-[45px]">
+      <div className="text-center">
+        <h1 className="text-[44.25px] font-bold text-app-title">
+          {generating ? "프롬프트를 다듬고 있어요" : "이렇게 다듬었어요"}
+        </h1>
+        <p className="mt-[19px] text-[17.94px] leading-[1.6] text-app-body">
+          {generating ? (
+            <>
+              적어 주신 역할과 고른 문서를 살펴보고 있어요.
+              <br />
+              보통 10초 안에 끝나요.
+            </>
+          ) : (
+            <>
+              적어 주신 역할을 시스템 프롬프트로 바꿨어요.
+              <br />
+              마음에 안 드는 곳은 바로 고쳐도 돼요.
+            </>
+          )}
+        </p>
+      </div>
+
+      <p className="mt-[46px] mb-3 px-[23px] text-[13.16px] text-app-muted">입력한 내용</p>
+      <dl className="rounded-[16.74px] bg-bot-card">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex min-h-[56.5px] items-center justify-between gap-4 border-b border-app-divider px-[23px] py-3 last:border-b-0"
+          >
+            <dt className="shrink-0 text-[16.74px] text-app-text">{row.label}</dt>
+            <dd className="text-right text-[16.15px] text-app-body">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-[39px] mb-3.5 flex items-center justify-between px-[19px] text-[13.75px] text-app-purple">
+        <span className="flex items-center gap-[9px]">
+          {generating ? (
+            <Image unoptimized src="/icons/spinner-md.svg" alt="" width={16} height={16} className="animate-spin" />
+          ) : (
+            <Image unoptimized src="/icons/sparkle-purple.svg" alt="" width={9.42} height={9.42} />
+          )}
+          {generating ? "AI가 다듬는 중..." : "AI가 다듬은 시스템 프롬프트"}
+        </span>
+        <button type="button" onClick={generate} disabled={generating} className="flex items-center gap-[7px] disabled:opacity-40">
+          <Image unoptimized src="/icons/refresh-purple.svg" alt="" width={10.52} height={12.55} />
+          다시 만들기
+        </button>
+      </div>
+
+      {generating ? (
+        <div aria-busy className="flex min-h-[364.8px] flex-col gap-[15.5px] rounded-[16.74px] bg-bot-card px-[23px] py-[29px]">
+          {SKELETON.map((w, i) =>
+            w ? (
+              <span key={i} className="h-3.5 max-w-full animate-pulse rounded-full bg-bot-skeleton" style={{ width: w }} />
+            ) : (
+              <span key={i} className="h-3.5" />
+            ),
+          )}
+        </div>
+      ) : (
+        <textarea
+          value={draft.prompt}
+          onChange={(e) => setDraft({ prompt: e.target.value })}
+          aria-label="시스템 프롬프트"
+          rows={11}
+          className="min-h-[364.8px] w-full rounded-[16.74px] bg-bot-card px-[23px] py-[24px] text-[16.15px] leading-[1.85] text-app-title outline-none focus:ring-[1.5px] focus:ring-app-btn"
+        />
+      )}
+      <p className="mt-3 px-[19px] text-[13.16px] text-app-muted">
+        {generating ? "연결한 문서 이름과 말투·언어 설정을 반영하고 있어요." : "연결한 문서 이름과 말투·언어 설정이 반영돼 있어요."}
+      </p>
+
+      <div className="mt-[47px] flex flex-col items-center gap-[13px]">
+        <button
+          type="button"
+          disabled={generating || saving || !draft.prompt.trim()}
+          onClick={save}
+          className="h-[55px] w-[247.57px] rounded-[12px] bg-app-btn text-[17.94px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
+        >
+          저장
+        </button>
+        <p className="text-[13.16px] text-app-muted">
+          {generating ? "다 만들면 고칠 수 있어요" : `저장한 봇은 ${rag?.name ?? "RAG"}의 다음 PR에 함께 들어가요.`}
+        </p>
+      </div>
+    </div>
+  );
+}
