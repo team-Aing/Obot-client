@@ -47,6 +47,59 @@
   --color-pr-file: var(--pr-file);
   --color-pr-table: var(--pr-table);
   --color-pr-divider: var(--pr-divider);
+  /* Figma 로그인 후 화면 (RAG · 봇 · 설정 · 관리자) */
+  --color-app-title: var(--app-title);
+  --color-app-text: var(--app-text);
+  --color-app-soft-text: var(--app-soft-text);
+  --color-app-muted: var(--app-muted);
+  --color-app-faint: var(--app-faint);
+  --color-app-btn: var(--app-btn);
+  --color-app-soft: var(--app-soft);
+  --color-app-chip: var(--app-chip);
+  --color-app-divider: var(--app-divider);
+  --color-app-icon-bg: var(--app-icon-bg);
+  --color-app-danger: var(--app-danger);
+  --color-app-accent: var(--app-accent);
+  --color-app-purple: var(--app-purple);
+  --color-app-purple-soft: var(--app-purple-soft);
+  --color-app-green: var(--app-green);
+  --color-app-green-soft: var(--app-green-soft);
+  --color-app-amber: var(--app-amber);
+  --color-app-amber-soft: var(--app-amber-soft);
+  --color-app-dim: var(--app-dim);
+  --color-app-body: var(--app-body);
+  --color-app-strong: var(--app-strong);
+  --color-app-back: var(--app-back);
+  --color-app-btn-alt: var(--app-btn-alt);
+  --color-app-chip-green: var(--app-chip-green);
+  --color-app-mint-soft: var(--app-mint-soft);
+  --color-app-danger-soft: var(--app-danger-soft);
+  --color-app-danger-text: var(--app-danger-text);
+  --color-app-danger-btn: var(--app-danger-btn);
+  --color-app-amber-ink: var(--app-amber-ink);
+  --color-app-code-text: var(--app-code-text);
+  --color-app-key-text: var(--app-key-text);
+  --color-app-toast-link: var(--app-toast-link);
+  --color-app-seg-bg: var(--app-seg-bg);
+  --color-app-search-bg: var(--app-search-bg);
+  --color-app-toggle-on: var(--app-toggle-on);
+  --color-app-disabled: var(--app-disabled);
+  --color-app-disabled-text: var(--app-disabled-text);
+  --color-app-dashed: var(--app-dashed);
+  --color-app-outline: var(--app-outline);
+  --color-app-track: var(--app-track);
+  --color-app-todo: var(--app-todo);
+  --color-app-danger-tile: var(--app-danger-tile);
+  --color-app-env-comment: var(--app-env-comment);
+  --color-app-tag: var(--app-tag);
+  --color-app-pr-muted: var(--app-pr-muted);
+  --color-app-amber-title: var(--app-amber-title);
+  --color-app-amber-body: var(--app-amber-body);
+  --color-app-radio: var(--app-radio);
+  --color-app-check-ink: var(--app-check-ink);
+  --color-app-env-copy-bg: var(--app-env-copy-bg);
+  --color-app-card-line: var(--app-card-line);
+  --color-app-list-line: var(--app-list-line);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -125,7 +178,7 @@
   --on-inverse: #ffffff;
   /* Figma 오봇 가이드: 워드마크 차콜 (다크는 흰색) */
   --logo-ink: #2b2b2f;
-  --logo-ink-light: #2b2b2f; /* 다크 모드에서도 바꾸지 않음 (랜딩·로그인) */
+  --logo-ink-light: #2b2b2f; /* 다크 모드에서도 바꾸지 않음 (다크 디자인이 없는 랜딩·로그인·로그인 후 화면) */
   /* Figma 로그인 화면 (다크 모드 디자인은 아직 없음) */
   --ink: #16161a;
   --ink-soft: #1b1917;
@@ -159,6 +212,59 @@
   --pr-file: #222222;
   --pr-table: #ededeb;
   --pr-divider: #f6f6f4;
+  /* Figma 로그인 후 화면 (다크 모드 디자인은 아직 없음) */
+  --app-title: #222222;
+  --app-text: #111111;
+  --app-soft-text: #444444;
+  --app-muted: #666666;
+  --app-faint: #888888;
+  --app-btn: #2a2a2c;
+  --app-soft: #ececea;
+  --app-chip: #e9e9e6;
+  --app-divider: #eaeae7;
+  --app-icon-bg: #f1f1ef;
+  --app-danger: #c0392b;
+  --app-accent: #128f6d;
+  --app-purple: #4b45d6;
+  --app-purple-soft: #e8e7f8;
+  --app-green: #2e7d44;
+  --app-green-soft: #e6f3e8;
+  --app-amber: #9a5b12;
+  --app-amber-soft: #fbefdf;
+  --app-dim: rgba(17, 17, 17, 0.45);
+  --app-body: #555555;
+  --app-strong: #333333;
+  --app-back: #454545;
+  --app-btn-alt: #3d3d3d;
+  --app-chip-green: #e3f1e5;
+  --app-mint-soft: #e0f5e8;
+  --app-danger-soft: #fdecea;
+  --app-danger-text: #a93226;
+  --app-danger-btn: #ec6357;
+  --app-amber-ink: #5c3a0c;
+  --app-code-text: #eeeeee;
+  --app-key-text: #f2f2f2;
+  --app-toast-link: #9ad8b0;
+  --app-seg-bg: #efefed;
+  --app-search-bg: #ededeb;
+  --app-toggle-on: #3f7d3f;
+  --app-disabled: #e2e2e0;
+  --app-disabled-text: #9a9a98;
+  --app-dashed: #cfcfcb;
+  --app-outline: #dcdcd8;
+  --app-track: #d9d9d5;
+  --app-todo: #d6d6d2;
+  --app-danger-tile: #fbe7e5;
+  --app-env-comment: #bdbdbd;
+  --app-tag: #e4e4e1;
+  --app-pr-muted: #999999;
+  --app-amber-title: #7a4609;
+  --app-amber-body: #8a5a1c;
+  --app-radio: #cfcfd4;
+  --app-check-ink: #1a1a1a;
+  --app-env-copy-bg: #fafaf8;
+  --app-card-line: #e4e4e8;
+  --app-list-line: #e8e8e5;
 }
 
 .dark {
@@ -206,4 +312,91 @@
   html {
     @apply font-sans;
   }
+}
+/* Figma 봇 화면 (봇 목록 · 봇 만들기 · 봇 수정) */
+@theme inline {
+  --color-bot-bg: var(--bot-bg);
+  --color-bot-card: var(--bot-card);
+  --color-bot-avatar: var(--bot-avatar);
+  --color-bot-seg: var(--bot-seg);
+  --color-bot-chip-line: var(--bot-chip-line);
+  --color-bot-amber-soft: var(--bot-amber-soft);
+  --color-bot-summary: var(--bot-summary);
+  --color-bot-placeholder: var(--bot-placeholder);
+  --color-bot-skeleton: var(--bot-skeleton);
+}
+
+:root {
+  --bot-bg: #f2f2f0;
+  --bot-card: #fafaf8;
+  --bot-avatar: #ebebe8;
+  --bot-seg: #e2e2df;
+  --bot-chip-line: #d5d5d2;
+  --bot-amber-soft: #fcefdd;
+  --bot-summary: #f4f4f2;
+  --bot-placeholder: #acacac;
+  --bot-skeleton: #e6e6e3;
+}
+
+/* Figma 설정 화면 */
+@theme inline {
+  --color-set-avatar: var(--set-avatar);
+  --color-set-label: var(--set-label);
+  --color-set-line: var(--set-line);
+  --color-set-toggle: var(--set-toggle);
+  --color-set-knob-line: var(--set-knob-line);
+  --color-set-danger-bg: var(--set-danger-bg);
+  --color-set-summary: var(--set-summary);
+  --color-set-summary-line: var(--set-summary-line);
+  --color-set-danger-btn: var(--set-danger-btn);
+}
+
+:root {
+  --set-avatar: #e4e3e0;
+  --set-label: #777777;
+  --set-line: #e8e7e4;
+  --set-toggle: #e5e4e1;
+  --set-knob-line: #d8d7d3;
+  --set-danger-bg: #fafaf9;
+  --set-summary: #f6f6f4;
+  --set-summary-line: #e6e6e3;
+  --set-danger-btn: #d63c2f;
+}
+
+/* Figma 관리자 화면 */
+@theme inline {
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-nav: var(--admin-nav);
+  --color-admin-nav-line: var(--admin-nav-line);
+  --color-admin-seg: var(--admin-seg);
+}
+
+:root {
+  --admin-bg: #f1f1ef;
+  --admin-nav: #f3f3f1;
+  --admin-nav-line: #e6e4e0;
+  --admin-seg: #e6e6e3;
+}
+
+/* Figma 가입 직후 (계정 만드는 중 · 가입 완료 환영) */
+@theme inline {
+  --color-onboard-done: var(--onboard-done);
+  --color-onboard-done-bg: var(--onboard-done-bg);
+  --color-onboard-line: var(--onboard-line);
+  --color-onboard-hint: var(--onboard-hint);
+  --color-onboard-todo: var(--onboard-todo);
+  --color-onboard-now: var(--onboard-now);
+  --color-onboard-now-bg: var(--onboard-now-bg);
+  --color-onboard-divider: var(--onboard-divider);
+}
+
+:root {
+  --onboard-done: #366948;
+  --onboard-done-bg: #e6f2eb;
+  --onboard-line: #f0f0ec;
+  --onboard-hint: #8a8a90;
+  --onboard-todo: #d4d4cf;
+  --onboard-now: #364ec2;
+  --onboard-now-bg: #e7eaf9;
+  --onboard-divider: #efeeea;
 }
