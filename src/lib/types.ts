@@ -86,8 +86,16 @@ export interface Bot {
   createdAt: string;
 }
 
+export type AdminPeriod = "7d" | "30d" | "all";
+
+// Figma "관리자" 서비스 현황
 export interface AdminStats {
   userCount: number;
   ragCount: number;
+  documentCount: number;
   botCount: number;
+  prCount: number;
+  embedTokenCount: number; // 임베딩 사용량 (토큰)
+  recentRags: { id: string; name: string; owner: string; documentCount: number; embedding: "obot" | "custom"; createdAt: string }[];
+  recentBots: { id: string; name: string; owner: string; ragName: string; createdAt: string }[];
 }
