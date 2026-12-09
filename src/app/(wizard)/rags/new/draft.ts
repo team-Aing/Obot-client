@@ -30,6 +30,6 @@ export const CUSTOM_EMBED_KEY = "EMBEDDING_API_KEY";
 export const CUSTOM_EMBED_LABEL = "내 임베딩 API";
 
 export function embeddingSummary(draft: RagDraft) {
-  if (draft.embedding === "obot") return "Obot 임베딩 · 무료";
+  if (draft.embedding === "obot") return "OBot 임베딩 · 무료";
   return `${CUSTOM_EMBED_LABEL} · 유료`;
 }
