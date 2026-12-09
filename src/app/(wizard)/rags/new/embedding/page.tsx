@@ -18,7 +18,7 @@ const OPTIONS: {
     value: "obot",
     label: "OBot 임베딩",
     price: "무료",
-    desc: "Obot이 발급한 키 하나면 끝이에요",
+    desc: "OBot이 발급한 키 하나면 끝이에요",
     points: ["키 하나만 .env에 넣으면 돼요", "임베딩 비용이 들지 않아요", "공유 서버라 느릴 수 있어요"],
   },
   {
@@ -26,7 +26,7 @@ const OPTIONS: {
     label: "내 임베딩 API",
     price: "유료",
     desc: "이미 쓰는 임베딩 API를 그대로 써요",
-    points: ["빠르고 안정적이에요", "Obot 서버 없이 돌아가요", "비용은 내 계정에서 나가요"],
+    points: ["빠르고 안정적이에요", "OBot 서버 없이 돌아가요", "비용은 내 계정에서 나가요"],
   },
 ];
 

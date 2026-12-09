@@ -19,7 +19,7 @@ export default function LoginPage() {
 
 
             <h1 className="mt-8 text-2xl leading-[normal] font-bold text-ink">
-              Obot에 오신 걸 환영해요
+              OBot에 오신 걸 환영해요
             </h1>
             <p className="mt-[23px] text-base leading-[normal] text-body">
               GitHub 계정으로 로그인하면

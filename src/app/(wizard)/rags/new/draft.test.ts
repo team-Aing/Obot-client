@@ -14,7 +14,7 @@ const base: RagDraft = {
 
 describe("embeddingSummary", () => {
   it("OBot 임베딩은 무료로 요약한다", () => {
-    expect(embeddingSummary(base)).toBe("Obot 임베딩 · 무료");
+    expect(embeddingSummary(base)).toBe("OBot 임베딩 · 무료");
   });
 
   it("내 임베딩 API는 API 종류를 묻지 않고 유료로 요약한다", () => {
