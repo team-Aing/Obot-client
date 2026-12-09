@@ -1,10 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getMe } from "@/lib/api/user";
 
 // Figma "관리자" 헤더 + 권한 체크
-export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+// 로그인한 사용자를 서버에서 받으므로 Suspense 안에서 그린다 (cacheComponents: 밖에 두면 API 연결 시 빌드가 실패한다)
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh flex-1 bg-admin-bg" />}>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
+  );
+}
+
+async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await getMe();
   if (user.role !== "admin") notFound();
 
