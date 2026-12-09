@@ -10,7 +10,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-admin-bg leading-[1.2]">
-      <header className="flex h-[58.86px] items-center justify-between border-b border-admin-nav-line bg-admin-nav px-4 sm:px-[31.5px]">
+      {/* 상단바도 본문과 같은 배경(admin-bg), 구분은 아래 선으로만 */}
+      <header className="flex h-[58.86px] items-center justify-between border-b border-admin-nav-line px-4 sm:px-[31.5px]">
         <Link href="/admin" aria-label="OBot 관리자 홈" className="flex items-center">
           {/* Figma 관리자 헤더의 마크 자리(24.64px)에 오봇 가이드 큐브 마크, 관리자 화면은 다크 디자인이 없어 라이트만 */}
           <Image src="/brand/mark.svg" alt="" width={22.9} height={24.64} />
