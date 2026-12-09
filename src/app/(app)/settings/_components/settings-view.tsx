@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
@@ -19,7 +18,6 @@ const OPTION_LABEL: Record<string, string> = { OBot: "OBot 임베딩 (무료)" }
 
 // Figma "설정" 49:1049 · "설정 · 처음" 275:271 · "로그아웃 확인" 189:1829 · "계정 삭제 확인" 189:1920
 export function SettingsView({ user, settings }: { user: User; settings: UserSettings }) {
-  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -48,15 +46,20 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
     setToast("새 토큰을 복사했어요. 내 서비스 .env에 바로 넣어 주세요");
   }
 
+  // 로그아웃 · 계정 삭제 뒤에는 router.push 대신 페이지를 새로 불러온다 (Next 문서 guides/preserving-ui-state 권장).
+  // 브라우저가 로그인 상태 때 받아 둔 화면 이동 결과(예: / → /rags)와 입력값을 기억하고 있어서,
+  // 그대로 두면 로그아웃한 뒤에도 로고를 누르면 메인이 아니라 RAG 목록으로 간다.
   async function signOut() {
     await logout();
-    router.push("/login");
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 로그아웃은 일부러 새로 불러온다 (위 주석)
+    window.location.href = "/login";
   }
 
   async function removeAccount() {
     await deleteAccount();
     await logout();
-    router.push("/");
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 로그아웃은 일부러 새로 불러온다 (위 주석)
+    window.location.href = "/";
   }
 
   return (

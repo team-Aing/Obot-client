@@ -1,9 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
 import { SettingsView } from "./settings-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/lib/api/user", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/user")>()),
+  logout: vi.fn(async () => {}),
+}));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }) }));
 
 describe("SettingsView", () => {
@@ -40,6 +44,17 @@ describe("SettingsView", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/만든 데이터와 봇은 그대로 남아요\./)).toBeInTheDocument();
+  });
+
+  // 로그인 상태 때 받아 둔 화면 이동 결과(예: / → /rags)가 남지 않도록 페이지를 새로 불러온다
+  it("로그아웃하면 페이지를 새로 불러오며 로그인 화면으로 간다", async () => {
+    const location = { ...window.location, href: "http://localhost/settings" };
+    vi.stubGlobal("location", location);
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "로그아웃" }));
+    await waitFor(() => expect(location.href).toBe("/login"));
+    vi.unstubAllGlobals();
   });
 
   // Figma "설정 · 계정 삭제 확인" 189:1920
