@@ -17,7 +17,7 @@ export interface BotFormValue {
 
 const LANGUAGES = ["한국어", "English", "日本語"];
 
-// Figma "봇 만들기" · "봇 수정" 입력칸 (봇 이름 · 연결할 RAG와 문서 · 봇 역할 · 말투와 언어)
+// Figma "봇 만들기" · "봇 수정" 입력칸 (봇 이름 · 답할 때 쓸 데이터와 문서 · 봇 역할 · 말투와 언어)
 export function BotForm({
   value,
   onChange,
@@ -48,7 +48,7 @@ export function BotForm({
         className="h-[51.4px] rounded-[16px] bg-bot-card px-[21px] text-[16.06px] text-app-title outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
       />
 
-      <Label className="mt-[30px]">연결할 RAG와 문서</Label>
+      <Label className="mt-[30px]">답할 때 쓸 데이터와 문서</Label>
       {rags.length === 0 ? (
         <div className="flex items-center gap-3.5 rounded-[16px] bg-bot-card p-[21px]">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bot-avatar">
@@ -63,13 +63,13 @@ export function BotForm({
             className="flex h-[38px] shrink-0 items-center gap-2 rounded-full border border-app-outline bg-white px-3.5 text-sm leading-[1.4] font-semibold text-app-title"
           >
             <Image unoptimized src="/icons/plus-dark.svg" alt="" width={9.33} height={9.33} className="m-[2.3px]" />
-            RAG 만들기
+            데이터 만들기
           </Link>
         </div>
       ) : (
         <div className="rounded-[16px] bg-bot-card">
           <label className="flex h-[52.6px] items-center justify-between gap-4 border-b border-app-divider px-[21px]">
-            <span className="text-[16.06px] text-app-title">RAG</span>
+            <span className="text-[16.06px] text-app-title">데이터</span>
             <span className="relative flex items-center">
               <select
                 value={value.ragId}
@@ -125,7 +125,7 @@ export function BotForm({
         id="bot-role"
         value={value.role}
         onChange={(e) => onChange({ role: e.target.value })}
-        placeholder="ex) 쇼핑몰 상품 안내 봇이야"
+        placeholder="예: 쇼핑몰 상품 안내 봇이야. 손님이 원하는 조건에 맞는 상품을 추천해 줘."
         rows={5}
         className="min-h-[167px] rounded-[16px] bg-bot-card px-[21px] py-[19px] text-[15.26px] leading-[1.75] text-app-title outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
       />

@@ -94,7 +94,7 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
           ) : (
             <Image unoptimized src="/icons/sparkle-purple.svg" alt="" width={9.42} height={9.42} />
           )}
-          {generating ? "AI가 다듬는 중..." : "AI가 다듬은 시스템 프롬프트"}
+          {generating ? "AI가 다듬는 중…" : "AI가 다듬은 시스템 프롬프트"}
         </span>
         <button type="button" onClick={generate} disabled={generating} className="flex items-center gap-[7px] disabled:opacity-40">
           <Image unoptimized src="/icons/refresh-purple.svg" alt="" width={10.52} height={12.55} />
@@ -135,7 +135,7 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
           저장
         </button>
         <p className="text-[13.16px] text-app-muted">
-          {generating ? "다 만들면 고칠 수 있어요" : `저장한 봇은 ${rag?.name ?? "RAG"}의 다음 PR에 함께 들어가요.`}
+          {generating ? "다 만들면 고쳐 쓸 수 있어요" : `저장한 봇은 ${rag?.name ?? "데이터"}의 다음 PR에 함께 들어가요.`}
         </p>
       </div>
     </div>

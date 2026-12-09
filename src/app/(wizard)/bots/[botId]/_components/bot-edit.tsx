@@ -79,7 +79,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
       <div className="mx-auto max-w-[642.4px] px-4 pt-[155px]">
         <div className="flex flex-col items-center text-center">
           <h1 className="text-[38.54px] font-bold text-app-title">{bot.name} 수정</h1>
-          <p className="mt-4 text-[16.06px] text-app-body">바뀐 내용은 저장하고 PR을 보내야 레포에 반영돼요.</p>
+          <p className="mt-4 text-[16.06px] text-app-body">바꾼 내용은 저장하고 PR을 보내야 레포에 반영돼요.</p>
           <div className="mt-[11px] flex items-center gap-2">
             <span className={cn("rounded-full px-[11px] py-[5px] text-xs leading-[1.3] font-semibold", badgeStyle)}>
               {badge}

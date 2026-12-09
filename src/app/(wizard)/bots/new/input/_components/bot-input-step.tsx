@@ -22,7 +22,7 @@ export function BotInputStep({ rags }: { rags: Rag[] }) {
 
   const hint =
     rags.length === 0
-      ? "RAG를 연결하면 프롬프트를 만들 수 있어요"
+      ? "데이터를 연결하면 프롬프트를 만들 수 있어요"
       : !draft.name.trim() || draft.documentIds.length === 0 || !draft.role.trim()
         ? "이름 · 문서 · 역할을 채우면 프롬프트를 만들 수 있어요"
         : undefined;
