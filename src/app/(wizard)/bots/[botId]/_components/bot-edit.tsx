@@ -7,7 +7,6 @@ import { useState } from "react";
 import { cn } from "cn";
 import { BotForm, type BotFormValue } from "@/components/bot-form";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
-import { WizardBrand } from "@/components/wizard";
 import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
 import { TimeAgo } from "@/components/time-ago";
 import { josa } from "@/lib/text";
@@ -73,7 +72,6 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
 
   return (
     <div className="relative min-h-dvh flex-1 bg-bot-bg pb-20 leading-[1.2]">
-      <WizardBrand title="봇 수정" />
       <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-purple sm:right-8">
         취소
       </Link>

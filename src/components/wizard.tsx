@@ -39,7 +39,7 @@ interface WizardProps<T> {
   initialDraft: T;
   /** true 면 아래에 "다음" 버튼을 붙인다. false 면 각 단계 페이지가 직접 버튼을 그린다 */
   autoNext?: boolean;
-  /** "bot": Figma 봇 만들기 틀 (첫 단계에 로고 + 제목, 보라색 뒤로/취소, 굵은 진행 막대) */
+  /** "bot": Figma 봇 만들기 틀 (보라색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
   variant?: "default" | "bot";
   children: React.ReactNode;
 }
@@ -91,9 +91,7 @@ export function Wizard<T extends object>({
             )}
             {prev.label}
           </Link>
-        ) : (
-          bot && <WizardBrand title={title} />
-        )}
+        ) : null}
         <button
           type="button"
           onClick={() => setConfirmCancel(true)}
@@ -159,17 +157,6 @@ export function Wizard<T extends object>({
         </ModalActions>
       </Modal>
     </DraftContext.Provider>
-  );
-}
-
-// Figma 봇 화면 왼쪽 위: 로고 마크 + 화면 이름
-// 예전 O 마크 자리(21px)에 오봇 가이드 큐브 마크, 배경이 늘 밝아 라이트만
-export function WizardBrand({ title }: { title: string }) {
-  return (
-    <span className="absolute top-4 left-4 flex items-center gap-2 sm:left-8">
-      <Image src="/brand/mark.svg" alt="" width={19.4} height={21} />
-      <span className="text-[16.8px] font-bold text-app-title">{title}</span>
-    </span>
   );
 }
 
