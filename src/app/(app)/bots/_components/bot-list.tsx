@@ -117,7 +117,7 @@ export function BotList({
             <p className="mt-[13px] text-[17.94px] text-app-muted">
               봇 {bots.length}개 ·{" "}
               {bots.length === 0
-                ? `RAG ${rags.length}개`
+                ? `데이터 ${rags.length}개`
                 : unsent > 0
                   ? `레포에 보내지 않은 수정 ${unsent}개`
                   : "모두 레포에 보냈어요"}
@@ -197,7 +197,7 @@ export function BotList({
 
         {bots.length > 0 && (
           <p className="mt-10 text-[14.95px] text-app-body">
-            봇을 고치면 연결된 RAG의 레포로 PR을 다시 보내야 반영돼요.
+            봇을 고치면 연결된 데이터의 레포로 PR을 다시 보내야 반영돼요.
             프롬프트만 바뀌니 .env는 그대로예요.
           </p>
         )}
@@ -265,7 +265,7 @@ export function BotList({
   );
 }
 
-const EMPTY_STEPS = ["RAG 만들기", "역할 적기", "프롬프트 확인", "PR 보내기"];
+const EMPTY_STEPS = ["데이터 만들기", "역할 적기", "프롬프트 확인", "PR 보내기"];
 
 // Figma "봇 목록 · 처음 (만든 봇이 없을 때)"
 function EmptyBots({ hasRag }: { hasRag: boolean }) {
@@ -285,11 +285,11 @@ function EmptyBots({ hasRag }: { hasRag: boolean }) {
           아직 만든 봇이 없어요
         </h2>
         <p className="text-[15px] leading-[1.6] text-app-muted">
-          봇은 RAG에 올린 문서로만 답해요.
+          봇은 데이터에 올린 문서로만 답해요.
           <br />
           {hasRag
-            ? "만들어 둔 RAG를 고르고 역할만 적으면 바로 봇을 만들 수 있어요."
-            : "RAG를 먼저 만들면, 역할만 적어서 바로 봇을 만들 수 있어요."}
+            ? "만들어 둔 데이터를 고르고 역할만 적으면 바로 봇을 만들 수 있어요."
+            : "데이터를 먼저 만들면, 역할만 적어서 바로 봇을 만들 수 있어요."}
         </p>
       </div>
       <Link
@@ -304,7 +304,7 @@ function EmptyBots({ hasRag }: { hasRag: boolean }) {
           height={16}
           className="p-[2.67px]"
         />
-        {hasRag ? "봇 만들기" : "RAG 먼저 만들기"}
+        {hasRag ? "봇 만들기" : "데이터 먼저 만들기"}
       </Link>
       <ol className="flex flex-wrap items-center justify-center gap-2">
         {EMPTY_STEPS.map((step, i) => (
