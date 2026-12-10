@@ -91,17 +91,17 @@ export function BotPromptStep() {
         ))}
       </dl>
 
-      <div className="mt-[39px] mb-3.5 flex items-center justify-between px-[19px] text-[13.75px] text-app-purple">
+      <div className="mt-[39px] mb-3.5 flex items-center justify-between px-[19px] text-[13.75px] text-app-title">
         <span className="flex items-center gap-[9px]">
           {generating ? (
             <Image unoptimized src="/icons/spinner-md.svg" alt="" width={16} height={16} className="animate-spin" />
           ) : (
-            <Image unoptimized src="/icons/sparkle-purple.svg" alt="" width={9.42} height={9.42} />
+            <Image unoptimized src="/icons/sparkle-dark-sm.svg" alt="" width={9.42} height={9.42} />
           )}
           {generating ? "AI가 다듬는 중…" : "AI가 다듬은 시스템 프롬프트"}
         </span>
         <button type="button" onClick={generate} disabled={generating} className="flex items-center gap-[7px] disabled:opacity-40">
-          <Image unoptimized src="/icons/refresh-purple.svg" alt="" width={10.52} height={12.55} />
+          <Image unoptimized src="/icons/refresh-dark.svg" alt="" width={10.52} height={12.55} />
           다시 만들기
         </button>
       </div>
