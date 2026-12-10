@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
@@ -57,6 +57,16 @@ export function Wizard<T extends object>({
   const router = useRouter();
   const [draft, setDraftState] = useState<T>(initialDraft);
   const [confirmCancel, setConfirmCancel] = useState(false);
+
+  // Next 16 은 나간 화면을 숨겨 둔다(Activity). 숨겨질 때 확인 창을 닫아 두어야
+  // 다시 들어왔을 때 "그만둘까요?" 창이 떠 있지 않다 (Next 문서 guides/preserving-ui-state)
+  useLayoutEffect(() => () => setConfirmCancel(false), []);
+
+  function quit() {
+    setConfirmCancel(false);
+    setDraftState(initialDraft); // 입력한 내용은 저장하지 않는다고 안내했으니 다음엔 처음부터
+    router.push(cancelHref);
+  }
   const setDraft = useCallback(
     (patch: DraftPatch<T>) =>
       setDraftState((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) })),
@@ -149,7 +159,7 @@ export function Wizard<T extends object>({
         }
       >
         <ModalActions>
-          <ModalButton variant="secondary" onClick={() => router.push(cancelHref)}>
+          <ModalButton variant="secondary" onClick={quit}>
             그만두기
           </ModalButton>
           <ModalButton variant="accent" onClick={() => setConfirmCancel(false)}>
