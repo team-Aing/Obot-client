@@ -12,7 +12,12 @@ import { isBranchAvailable } from "@/lib/api/repo";
 import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
-type Phase = { kind: "running"; step: number; uploaded: number } | { kind: "done"; result: CreatedBot } | { kind: "failed"; branch: string };
+// failed: 브랜치 이름이 겹침 (이름만 바꾸면 됨) · error: 그 밖의 서버 실패 (그대로 다시 시도)
+type Phase =
+  | { kind: "running"; step: number; uploaded: number }
+  | { kind: "done"; result: CreatedBot }
+  | { kind: "failed"; branch: string }
+  | { kind: "error"; branch: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -57,11 +62,12 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
       setPhase({ kind: "running", step: 2, uploaded: 0 });
       const outcome = await request;
       if (!outcome.ok) {
-        if (outcome.error instanceof BranchExistsError) {
-          setPhase({ kind: "failed", branch: newBranch });
-          return;
-        }
-        throw outcome.error;
+        setPhase(
+          outcome.error instanceof BranchExistsError
+            ? { kind: "failed", branch: newBranch }
+            : { kind: "error", branch: newBranch },
+        );
+        return;
       }
       for (let i = 1; i <= fileCount; i++) {
         await sleep(250);
@@ -80,7 +86,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
     run(draft.newBranch);
   }, [run, draft.newBranch]);
 
-  const failed = phase.kind === "failed";
+  const failed = phase.kind === "failed" || phase.kind === "error";
   const step = phase.kind === "running" ? phase.step : failed ? 2 : 4;
   const state = (i: number): StepState => (i < step ? "done" : i === step ? (failed ? "failed" : "doing") : "todo");
   const branch = failed ? phase.branch : draft.newBranch;
@@ -93,7 +99,9 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
         state={state(2)}
         label={failed ? `${branch} 브랜치 만들기` : `${branch} 브랜치에 파일 올리기`}
         meta={
-          failed
+          phase.kind === "error"
+            ? "실패"
+            : failed
             ? "이미 있는 이름이에요"
             : phase.kind === "running" && phase.step === 2
               ? `${fileCount}개 중 ${phase.uploaded}개`
@@ -133,6 +141,17 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
             setDraft({ newBranch: name, newBranchEdited: true });
             run(name);
           }}
+        />
+      )}
+
+      {phase.kind === "error" && (
+        <ServerError
+          steps={steps}
+          onBackToRepo={() => {
+            onBack();
+            router.push("/bots/new/repo");
+          }}
+          onRetry={() => run(phase.branch)}
         />
       )}
 
@@ -189,6 +208,47 @@ function StepRow({ state, label, meta }: { state: StepState; label: string; meta
   );
 }
 
+function ServerError({
+  steps,
+  onBackToRepo,
+  onRetry,
+}: {
+  steps: React.ReactNode;
+  onBackToRepo: () => void;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="mx-auto flex max-w-[560px] flex-col items-center gap-7 pt-[128px] pb-20">
+      <span className="flex size-16 items-center justify-center rounded-full bg-app-danger-soft">
+        <Image unoptimized src="/icons/alert-circle.svg" alt="" width={27.75} height={27.75} />
+      </span>
+      <Heading title="PR을 만들지 못했어요">
+        서버와 연결이 잠깐 끊겼어요.
+        <br />
+        입력한 내용과 올린 문서는 그대로 있어요. 다시 시도해 주세요.
+      </Heading>
+      {steps}
+      <div className="flex w-full gap-2.5">
+        <button
+          type="button"
+          onClick={onBackToRepo}
+          className="h-[50px] flex-1 rounded-[10px] bg-app-soft px-6 text-[15px] leading-[1.4] font-semibold text-app-title"
+        >
+          레포 선택으로
+        </button>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-app-btn px-6 text-[15px] leading-[1.4] font-semibold text-white"
+        >
+          <Image unoptimized src="/icons/refresh-white.svg" alt="" width={13.33} height={13.33} />
+          다시 시도
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Failed({
   repo,
   branch,
@@ -203,13 +263,17 @@ function Failed({
   onRetry: (name: string) => void;
 }) {
   const [name, setName] = useState(`${branch}-2`);
-  const [available, setAvailable] = useState<boolean | null>(null);
+  // null: 확인 중 · "unknown": 확인 요청이 실패함 (그래도 다시 만들기는 누를 수 있게 둔다)
+  const [available, setAvailable] = useState<boolean | null | "unknown">(null);
 
   useEffect(() => {
     if (!name.trim()) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      isBranchAvailable(repo, name.trim()).then((ok) => !cancelled && setAvailable(ok));
+      isBranchAvailable(repo, name.trim()).then(
+        (ok) => !cancelled && setAvailable(ok),
+        () => !cancelled && setAvailable("unknown"),
+      );
     }, 250);
     return () => {
       cancelled = true;
@@ -253,6 +317,11 @@ function Failed({
               이미 있어요
             </span>
           )}
+          {available === "unknown" && (
+            <span className="shrink-0 rounded-full bg-app-soft px-[11px] py-[5px] text-xs leading-[1.3] font-semibold text-app-body">
+              확인하지 못했어요
+            </span>
+          )}
         </div>
         <p className="flex items-center gap-1.5 text-[13px] leading-[1.4] text-app-muted">
           <Image unoptimized src="/icons/info-sm.svg" alt="" width={12.83} height={12.83} className="m-[0.6px] shrink-0" />
@@ -269,7 +338,7 @@ function Failed({
         </button>
         <button
           type="button"
-          disabled={available !== true}
+          disabled={available !== true && available !== "unknown"}
           onClick={() => onRetry(name.trim())}
           className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-app-btn px-6 text-[15px] leading-[1.4] font-semibold text-white disabled:opacity-40"
         >

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
+import { ErrorText } from "@/components/ui/error-text";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { issueEmbedKey } from "@/lib/api/rag";
@@ -15,13 +16,22 @@ const LLM_LINES = ["# 답변 LLM — 쓰는 것 하나만 채워요", ...LLM_KEY
 export default function BotPrStep() {
   const { draft } = useWizardDraft<BotDraft>();
   const [embedKey, setEmbedKey] = useState<{ key: string; masked: string } | null>(null);
+  const [keyFailed, setKeyFailed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const closeToast = useCallback(() => setToast(null), []);
 
+  // 처음 들어오면 받아 두고, 실패하면 "다시 받기"로 다시 요청한다
+  const requestKey = useCallback(() => issueEmbedKey().then(setEmbedKey, () => setKeyFailed(true)), []);
+
+  function fetchKey() {
+    setKeyFailed(false);
+    requestKey();
+  }
+
   useEffect(() => {
-    if (draft.embedding === "obot") issueEmbedKey().then(setEmbedKey);
-  }, [draft.embedding]);
+    if (draft.embedding === "obot") requestKey();
+  }, [draft.embedding, requestKey]);
 
   const embedRow =
     draft.embedding === "obot"
@@ -93,6 +103,14 @@ export default function BotPrStep() {
         </button>
       </div>
       <EnvKeyList embedKey={embedRow} onCopyEmbedKey={copyEmbedKey} />
+      {keyFailed && (
+        <div className="mt-2 flex items-center justify-between gap-3 px-[18px]">
+          <ErrorText className="text-[11px]">OBot 임베딩 키를 받지 못했어요. PR은 키 없이도 만들 수 있어요.</ErrorText>
+          <button type="button" onClick={fetchKey} className="shrink-0 text-[11px] font-semibold text-app-accent">
+            다시 받기
+          </button>
+        </div>
+      )}
       <p className="mt-2 px-[18px] text-[11px] text-app-muted">
         키 값은 PR에 넣지 않고 이름만 .env.example에 넣어요.
       </p>

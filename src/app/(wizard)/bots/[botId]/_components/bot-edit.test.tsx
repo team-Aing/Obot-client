@@ -1,0 +1,48 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
+import { mockBots, mockRags } from "@/lib/mocks";
+import { BotEdit } from "./bot-edit";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+vi.mock("@/lib/api/bot", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/bot")>()),
+  generatePrompt: vi.fn(),
+  saveBot: vi.fn(),
+  deleteBot: vi.fn(),
+}));
+
+const bot = mockBots[0];
+const fail = () => Promise.reject(new Error("server down"));
+
+// 서버나 AI가 실패해도 화면이 멈추지 않고, 무엇이 안 됐는지 알려 준다
+describe("BotEdit 실패", () => {
+  it("프롬프트를 다시 만들지 못하면 지금 프롬프트를 그대로 두고 알려 준다", async () => {
+    vi.mocked(generatePrompt).mockImplementationOnce(fail);
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    fireEvent.click(screen.getByRole("button", { name: "프롬프트 다시 만들기" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("프롬프트를 다시 만들지 못했어요");
+    expect(screen.getByText(bot.prompt.split("\n")[0])).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "프롬프트 다시 만들기" })).toBeEnabled();
+  });
+
+  it("저장하지 못하면 알려 주고 다시 누를 수 있다", async () => {
+    vi.mocked(saveBot).mockImplementationOnce(fail);
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    fireEvent.click(screen.getByRole("button", { name: "변경사항 저장" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("저장하지 못했어요");
+    expect(screen.getByRole("button", { name: "변경사항 저장" })).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("삭제하지 못하면 확인 창에서 알려 준다", async () => {
+    vi.mocked(deleteBot).mockImplementationOnce(fail);
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    fireEvent.click(screen.getByRole("button", { name: "이 봇 삭제" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "삭제하기" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("삭제하지 못했어요");
+    expect(within(dialog).getByRole("button", { name: "삭제하기" })).toBeEnabled();
+  });
+});

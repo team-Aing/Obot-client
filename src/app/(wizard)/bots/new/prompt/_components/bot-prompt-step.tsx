@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
 import { TONE_LABEL, generatePrompt } from "@/lib/api/bot";
 import type { BotDraft } from "../../draft";
@@ -14,19 +15,27 @@ export function BotPromptStep() {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [generating, setGenerating] = useState(!draft.prompt);
+  const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
   const generate = useCallback(async () => {
     setGenerating(true);
-    const prompt = await generatePrompt({
-      name: draft.name,
-      role: draft.role,
-      documentNames: draft.documents.map((d) => d.name),
-      tone: draft.tone,
-      language: draft.language,
-    });
-    setDraft({ prompt });
-    setGenerating(false);
+    setFailed(false);
+    try {
+      const prompt = await generatePrompt({
+        name: draft.name,
+        role: draft.role,
+        documentNames: draft.documents.map((d) => d.name),
+        tone: draft.tone,
+        language: draft.language,
+      });
+      setDraft({ prompt });
+    } catch {
+      // 이미 다듬은 프롬프트가 있으면 그대로 두고 실패만 알린다
+      setFailed(true);
+    } finally {
+      setGenerating(false);
+    }
   }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, setDraft]);
 
   useEffect(() => {
@@ -44,7 +53,7 @@ export function BotPromptStep() {
     <div className="mx-auto max-w-[764.25px] pt-[45px]">
       <div className="text-center">
         <h1 className="text-[44.25px] font-bold text-app-title">
-          {generating ? "프롬프트를 다듬고 있어요" : "이렇게 다듬었어요"}
+          {generating ? "프롬프트를 다듬고 있어요" : failed && !draft.prompt ? "프롬프트를 만들지 못했어요" : "이렇게 다듬었어요"}
         </h1>
         <p className="mt-[19px] text-[17.94px] leading-[1.6] text-app-body">
           {generating ? (
@@ -52,6 +61,12 @@ export function BotPromptStep() {
               적어 주신 역할과 말투를 살펴보고 있어요.
               <br />
               보통 10초 안에 끝나요.
+            </>
+          ) : failed && !draft.prompt ? (
+            <>
+              잠깐 문제가 생겼어요.
+              <br />
+              다시 만들기를 누르면 처음부터 다시 다듬어요.
             </>
           ) : (
             <>
@@ -101,6 +116,11 @@ export function BotPromptStep() {
             ),
           )}
         </div>
+      ) : failed && !draft.prompt ? (
+        <div className="flex min-h-[364.8px] flex-col items-center justify-center gap-3 rounded-[16.74px] bg-bot-card px-[23px] py-[29px] text-center">
+          <ErrorText className="text-[15px]">AI가 응답하지 않았어요. 위의 다시 만들기를 눌러 주세요.</ErrorText>
+          <p className="text-[13.16px] text-app-muted">적어 주신 역할과 말투는 그대로 있어요.</p>
+        </div>
       ) : (
         <textarea
           value={draft.prompt}
@@ -109,6 +129,9 @@ export function BotPromptStep() {
           rows={11}
           className="min-h-[364.8px] w-full rounded-[16.74px] bg-bot-card px-[23px] py-[24px] text-[16.15px] leading-[1.85] text-app-title outline-none focus:ring-[1.5px] focus:ring-app-btn"
         />
+      )}
+      {failed && draft.prompt && (
+        <ErrorText className="mt-3 px-[19px]">프롬프트를 다시 만들지 못했어요. 지금 프롬프트는 그대로예요.</ErrorText>
       )}
       <p className="mt-3 px-[19px] text-[13.16px] text-app-muted">
         {generating ? "적어 주신 역할과 말투·언어 설정을 반영하고 있어요." : "적어 주신 역할과 말투·언어 설정이 반영돼 있어요."}

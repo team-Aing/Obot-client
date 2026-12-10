@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { botSourceLabel } from "@/components/bot-form";
+import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { botPrPlan, sendBotPr } from "@/lib/api/bot";
@@ -53,6 +54,8 @@ export function BotList({
     ),
   );
   const [confirming, setConfirming] = useState<Bot | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     message: string;
     action?: { label: string; href?: string; onClick?: () => void };
@@ -77,8 +80,23 @@ export function BotList({
   const ragOf = (bot: Bot) => rags.find((r) => r.id === bot.ragId);
   const unsent = bots.filter(pending).length;
 
+  function closeConfirm() {
+    setConfirming(null);
+    setSendError(null);
+  }
+
   async function send(bot: Bot) {
-    const { prNumber } = await sendBotPr(bot.id);
+    setSending(true);
+    setSendError(null);
+    let prNumber: number;
+    try {
+      ({ prNumber } = await sendBotPr(bot.id));
+    } catch {
+      setSendError("PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.");
+      return;
+    } finally {
+      setSending(false);
+    }
     const rag = ragOf(bot);
     setBots((prev) =>
       prev.map((b) =>
@@ -201,7 +219,7 @@ export function BotList({
 
       <Modal
         open={confirming !== null}
-        onOpenChange={(open) => !open && setConfirming(null)}
+        onOpenChange={(open) => !open && closeConfirm()}
         width={480}
         title={`${confirming?.name ?? ""} ${confirming?.status === "new" ? "봇" : "수정"}을 레포에 보낼까요?`}
         description={
@@ -236,14 +254,15 @@ export function BotList({
                 </div>
               ))}
             </dl>
+            {sendError && <ErrorText>{sendError}</ErrorText>}
             <ModalActions>
               <ModalButton
                 variant="secondary"
-                onClick={() => setConfirming(null)}
+                onClick={closeConfirm}
               >
                 취소
               </ModalButton>
-              <ModalButton onClick={() => send(confirming)} className="gap-2">
+              <ModalButton onClick={() => send(confirming)} disabled={sending} className="gap-2">
                 <Image
                   unoptimized
                   src="/icons/pr-white.svg"

@@ -24,7 +24,9 @@ export function RagDetail({ rag }: { rag: Rag }) {
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
   const [deletedCount, setDeletedCount] = useState(0);
   const [sentPr, setSentPr] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone?: "error" } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null); // 삭제 · 재발급 확인 창 안의 실패 안내
   const [keyMasked, setKeyMasked] = useState(rag.embedKeyMasked);
   const [copied, setCopied] = useState(false);
 
@@ -49,29 +51,63 @@ export function RagDetail({ rag }: { rag: Rag }) {
   async function handleReplaceFile(file: File | undefined) {
     const docId = replaceTarget.current;
     if (!file || !docId) return;
-    const info = await inspectDataFile(file);
-    const result = await replaceRagDocument(rag.id, docId, info);
-    markChanged(docs.map((d) => (d.id === docId ? { ...d, ...result, replaced: true } : d)));
+    let info;
+    try {
+      info = await inspectDataFile(file);
+    } catch (e) {
+      setToast({ message: e instanceof Error ? e.message : "파일을 읽지 못했어요", tone: "error" });
+      return;
+    }
+    try {
+      const result = await replaceRagDocument(rag.id, docId, info);
+      markChanged(docs.map((d) => (d.id === docId ? { ...d, ...result, replaced: true } : d)));
+    } catch {
+      setToast({ message: "문서를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    }
   }
 
-  async function handleDelete(doc: DocState) {
-    await deleteRagDocument(rag.id, doc.id);
-    markChanged(docs.filter((d) => d.id !== doc.id));
-    if (!doc.added) setDeletedCount((n) => n + 1);
-    setDeleting(null);
+  // 확인 창의 버튼: 실패하면 창을 열어 둔 채 안내하고 다시 누를 수 있게 한다
+  async function attempt(action: () => Promise<void>, failMessage: string) {
+    setBusy(true);
+    setModalError(null);
+    try {
+      await action();
+    } catch {
+      setModalError(failMessage);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleDelete(doc: DocState) {
+    return attempt(async () => {
+      await deleteRagDocument(rag.id, doc.id);
+      markChanged(docs.filter((d) => d.id !== doc.id));
+      if (!doc.added) setDeletedCount((n) => n + 1);
+      setDeleting(null);
+    }, "문서를 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
 
   async function handleSend() {
-    const { prNumber } = await sendRagChanges(rag.id);
-    setSentPr(prNumber);
-    setToast(`변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요`);
+    setBusy(true);
+    try {
+      const { prNumber } = await sendRagChanges(rag.id);
+      setSentPr(prNumber);
+      setToast({ message: `변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요` });
+    } catch {
+      setToast({ message: "PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function handleReissue() {
-    const { key, masked } = await reissueEmbedKey(rag.id);
-    setKeyMasked(masked);
-    setReissuing(false);
-    setNewKey(key);
+  function handleReissue() {
+    return attempt(async () => {
+      const { key, masked } = await reissueEmbedKey(rag.id);
+      setKeyMasked(masked);
+      setReissuing(false);
+      setNewKey(key);
+    }, "키를 발급하지 못했어요. 지금 키는 그대로예요.");
   }
 
   async function handleCopyKey() {
@@ -91,8 +127,9 @@ export function RagDetail({ rag }: { rag: Rag }) {
   return (
     <div className="min-h-dvh flex-1 bg-canvas pb-[103px] leading-[1.2]">
       <Toast
-        message={toast}
-        action={sentPr ? { label: "보기", href: prUrl(sentPr) } : undefined}
+        message={toast?.message ?? null}
+        tone={toast?.tone}
+        action={sentPr && !toast?.tone ? { label: "보기", href: prUrl(sentPr) } : undefined}
         onClose={closeToast}
       />
 
@@ -204,7 +241,8 @@ export function RagDetail({ rag }: { rag: Rag }) {
               <button
                 type="button"
                 onClick={handleSend}
-                className="h-[45.41px] w-[174.09px] rounded-[13.25px] bg-app-btn text-[15.14px] text-white"
+                disabled={busy}
+                className="h-[45.41px] w-[174.09px] rounded-[13.25px] bg-app-btn text-[15.14px] text-white disabled:opacity-40"
               >
                 변경사항 PR 보내기
               </button>
@@ -269,14 +307,24 @@ export function RagDetail({ rag }: { rag: Rag }) {
       />
       <DeleteDocumentModal
         doc={deleting}
-        onCancel={() => setDeleting(null)}
+        onCancel={() => {
+          setDeleting(null);
+          setModalError(null);
+        }}
         onConfirm={handleDelete}
+        busy={busy}
+        error={modalError}
       />
       <ReissueKeyModal
         open={reissuing}
-        onOpenChange={setReissuing}
+        onOpenChange={(open) => {
+          setReissuing(open);
+          if (!open) setModalError(null);
+        }}
         keyMasked={keyMasked}
         onConfirm={handleReissue}
+        busy={busy}
+        error={modalError}
       />
       <NewKeyModal newKey={newKey} onClose={() => setNewKey(null)} />
     </div>

@@ -1,13 +1,20 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
+import { deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
 import { SettingsView } from "./settings-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/api/user", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user")>()),
   logout: vi.fn(async () => {}),
+  updateBotDefaults: vi.fn(),
+  reissueEmbedToken: vi.fn(),
+  deleteAccount: vi.fn(async () => {}),
 }));
+// 로그아웃 테스트가 바꾼 location 을 다음 테스트로 넘기지 않는다
+afterEach(() => vi.unstubAllGlobals());
+
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }) }));
 
 describe("SettingsView", () => {
@@ -54,7 +61,6 @@ describe("SettingsView", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "로그아웃" }));
     await waitFor(() => expect(location.href).toBe("/login"));
-    vi.unstubAllGlobals();
   });
 
   // Figma "설정 · 계정 삭제 확인" 189:1920
@@ -70,5 +76,51 @@ describe("SettingsView", () => {
     expect(confirm).toBeDisabled();
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "삭제" } });
     expect(confirm).toBeEnabled();
+  });
+});
+
+describe("SettingsView 실패", () => {
+  const fail = () => Promise.reject(new Error("server down"));
+
+  it("기본값을 바꾸지 못하면 알려 주고 원래 값을 그대로 둔다", async () => {
+    vi.mocked(updateBotDefaults).mockImplementationOnce(fail);
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    const select = screen.getByRole("combobox", { name: /답변 LLM/ });
+    const before = (select as HTMLSelectElement).value;
+    fireEvent.change(select, { target: { value: "Ollama" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("기본값을 바꾸지 못했어요");
+    expect(select).toHaveValue(before);
+  });
+
+  it("토큰을 다시 발급하지 못하면 확인 창에서 알려 준다", async () => {
+    vi.mocked(reissueEmbedToken).mockImplementationOnce(fail);
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "다시 발급" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "다시 발급하기" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("토큰을 발급하지 못했어요");
+  });
+
+  it("로그아웃하지 못하면 화면을 옮기지 않고 알려 준다", async () => {
+    vi.mocked(logout).mockImplementationOnce(fail);
+    vi.stubGlobal("location", { ...window.location, href: "http://localhost/settings" });
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "로그아웃" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("로그아웃하지 못했어요");
+    expect(window.location.href).toBe("http://localhost/settings");
+  });
+
+  it("계정을 삭제하지 못하면 확인 창에서 알려 준다", async () => {
+    vi.mocked(deleteAccount).mockImplementationOnce(fail);
+    vi.stubGlobal("location", { ...window.location, href: "http://localhost/settings" });
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: /계정 삭제/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "삭제" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "계정 삭제" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("계정을 삭제하지 못했어요");
+    expect(window.location.href).toBe("http://localhost/settings");
   });
 });
