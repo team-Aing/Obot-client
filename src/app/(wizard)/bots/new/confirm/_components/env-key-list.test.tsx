@@ -17,10 +17,11 @@ describe("EnvKeyList", () => {
     expect(screen.getByText("obk_live_8f2c••••a91f")).toBeInTheDocument();
     expect(screen.getByText("답변 LLM")).toBeInTheDocument();
     expect(screen.getByText("쓰는 것 하나만 채워요")).toBeInTheDocument();
-    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) {
+    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OBOT_LLM_KEY"]) {
       expect(screen.getByText(name)).toBeInTheDocument();
     }
-    // 답변 LLM 은 Claude · GPT 만: Ollama 는 다루지 않는다
+    expect(screen.getByText("OBot LLM 쓸 때 · 무료")).toBeInTheDocument();
+    // 답변 LLM 은 Claude · GPT · OBot LLM: Ollama 는 다루지 않는다
     expect(document.body.textContent).not.toMatch(/ollama/i);
 
     await userEvent.click(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" }));

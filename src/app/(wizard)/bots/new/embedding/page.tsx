@@ -94,7 +94,7 @@ export default function BotEmbeddingStep() {
 
 
       <p className="mt-5 text-center text-[12.6px] leading-[21px] text-app-muted">
-        답변 AI 비용은 따로예요.
+        답변 AI 비용은 따로예요. 마지막 단계에서 OBot LLM을 고르면 답변도 무료로 쓸 수 있어요.
         <br />
         방식을 바꾸면 인덱스를 다시 만들어야 해요.
       </p>

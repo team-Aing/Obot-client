@@ -15,7 +15,7 @@ export type Tone = "formal" | "casual";
 // Figma 설정: 새 봇 기본값
 export interface BotDefaults {
   embedding: "OBot" | "Voyage" | "OpenAI";
-  llm: "Claude" | "GPT";
+  llm: "Claude" | "GPT" | "OBot"; // OBot = OBot LLM (무료)
   branchName: string;
 }
 

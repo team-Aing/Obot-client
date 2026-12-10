@@ -3,6 +3,7 @@ import Image from "next/image";
 export const LLM_KEYS = [
   { name: "ANTHROPIC_API_KEY", hint: "Claude 쓸 때" },
   { name: "OPENAI_API_KEY", hint: "GPT 쓸 때" },
+  { name: "OBOT_LLM_KEY", hint: "OBot LLM 쓸 때 · 무료" }, // 키 이름은 백엔드와 확정 필요
 ];
 
 export type EmbedKeyRow = { name: string; hint: string; masked?: string };

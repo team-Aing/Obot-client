@@ -12,10 +12,14 @@ import type { BotDefaults, User, UserSettings } from "@/lib/types";
 
 const OPTIONS = {
   embedding: ["OBot", "Voyage", "OpenAI"],
-  llm: ["Claude", "GPT"],
+  llm: ["Claude", "GPT", "OBot"],
 } as const;
 
-const OPTION_LABEL: Record<string, string> = { OBot: "OBot 임베딩 (무료)" };
+// 같은 값(OBot)이라도 칸마다 보이는 이름이 다르다
+const OPTION_LABEL = {
+  embedding: { OBot: "OBot 임베딩 (무료)" },
+  llm: { OBot: "OBot LLM (무료)" },
+} satisfies Record<keyof typeof OPTIONS, Record<string, string>>;
 
 // Figma "설정" 49:1049 · "설정 · 처음" 275:271 · "로그아웃 확인" 189:1829 · "계정 삭제 확인" 189:1920
 export function SettingsView({ user, settings }: { user: User; settings: UserSettings }) {
@@ -165,9 +169,16 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           label="임베딩"
           value={defaults.embedding}
           options={OPTIONS.embedding}
+          labels={OPTION_LABEL.embedding}
           onChange={(embedding) => changeDefault({ embedding })}
         />
-        <SelectRow label="답변 LLM" value={defaults.llm} options={OPTIONS.llm} onChange={(llm) => changeDefault({ llm })} />
+        <SelectRow
+          label="답변 LLM"
+          value={defaults.llm}
+          options={OPTIONS.llm}
+          labels={OPTION_LABEL.llm}
+          onChange={(llm) => changeDefault({ llm })}
+        />
         <label className="flex h-[58.7px] items-center justify-between gap-4 px-[21.7px]">
           <span className="shrink-0 text-base font-medium text-app-title">PR 브랜치 이름</span>
           <input
@@ -374,11 +385,13 @@ function SelectRow<T extends string>({
   label,
   value,
   options,
+  labels,
   onChange,
 }: {
   label: string;
   value: T;
   options: readonly T[];
+  labels: Partial<Record<string, string>>;
   onChange: (value: T) => void;
 }) {
   return (
@@ -391,7 +404,7 @@ function SelectRow<T extends string>({
       >
         {options.map((o) => (
           <option key={o} value={o}>
-            {OPTION_LABEL[o] ?? o}
+            {labels[o] ?? o}
           </option>
         ))}
       </select>
