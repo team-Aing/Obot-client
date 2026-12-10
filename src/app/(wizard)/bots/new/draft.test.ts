@@ -9,7 +9,7 @@ describe("embeddingSummary", () => {
   });
 
   it("내 임베딩 API는 API 종류를 묻지 않고 유료로 요약한다", () => {
-    expect(embeddingSummary({ ...base, embedding: "custom" })).toBe("내 임베딩 API · 유료");
+    expect(embeddingSummary({ ...base, embedding: "user" })).toBe("내 임베딩 API · 유료");
   });
 
   it("내 임베딩 API는 공통 키 이름 하나를 쓴다", () => {

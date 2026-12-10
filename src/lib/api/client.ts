@@ -1,4 +1,5 @@
 // 공통 fetch: baseURL, 인증, 에러 처리
+// 웹 API 는 https://{OBOT_HOST}/api/v1 아래에 있다 (API 명세서): NEXT_PUBLIC_API_BASE_URL 에 /api/v1 까지 넣는다
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -12,14 +13,29 @@ export const USE_MOCK = !BASE_URL;
  */
 export const MOCK_SAMPLE = USE_MOCK && process.env.NEXT_PUBLIC_MOCK_SCENARIO === "sample";
 
+/** 명세서 에러 응답 {"error": {"code", "message"}} 를 담는다. code 예: BRANCH_EXISTS · INVALID_FILE · FILE_TOO_LARGE */
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+async function toApiError(res: Response) {
+  const text = await res.text().catch(() => "");
+  try {
+    const body = JSON.parse(text) as { error?: { code?: unknown; message?: unknown } };
+    const code = typeof body.error?.code === "string" ? body.error.code : undefined;
+    const message = typeof body.error?.message === "string" ? body.error.message : undefined;
+    if (code || message) return new ApiError(res.status, message ?? res.statusText, code);
+  } catch {
+    // JSON 이 아니면 본문 글자 그대로
+  }
+  return new ApiError(res.status, text || res.statusText);
 }
 
 export async function apiFetch<T>(
@@ -33,7 +49,7 @@ export async function apiFetch<T>(
   });
 
   if (!res.ok) {
-    throw new ApiError(res.status, await res.text().catch(() => res.statusText));
+    throw await toApiError(res);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

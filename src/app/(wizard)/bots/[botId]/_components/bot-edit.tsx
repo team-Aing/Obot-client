@@ -11,16 +11,22 @@ import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
 import { TimeAgo } from "@/components/time-ago";
 import { josa } from "@/lib/text";
+import { botStatusBadge, type StatusTone } from "@/lib/status";
 import type { Bot, Rag } from "@/lib/types";
 
 const PREVIEW_LINES = 3;
 
+const BADGE_STYLE: Record<StatusTone, string> = {
+  amber: "bg-app-amber-soft text-app-amber",
+  purple: "bg-app-purple-soft text-app-purple",
+  green: "bg-app-green-soft text-app-green",
+  red: "bg-app-danger-soft text-app-danger",
+  gray: "bg-app-soft text-app-body",
+};
+
 function statusBadge(bot: Bot): [string, string] {
-  if (bot.status === "new") return ["새 봇 · PR 대기", "bg-app-amber-soft text-app-amber"];
-  if (bot.status === "edited") return ["수정됨 · PR 대기", "bg-app-amber-soft text-app-amber"];
-  if (bot.status === "included") return [`PR #${bot.prNumber}에 포함`, "bg-app-purple-soft text-app-purple"];
-  if (bot.status === "open") return [`PR #${bot.prNumber} 열림`, "bg-app-purple-soft text-app-purple"];
-  return ["반영됨", "bg-app-green-soft text-app-green"];
+  const badge = botStatusBadge(bot);
+  return [badge.label, BADGE_STYLE[badge.tone]];
 }
 
 export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {

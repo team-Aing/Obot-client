@@ -11,21 +11,22 @@ import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { botPrPlan, sendBotPr } from "@/lib/api/bot";
 import { josa } from "@/lib/text";
+import { botStatusBadge, isBotPending, type StatusTone } from "@/lib/status";
 import type { Bot, Rag } from "@/lib/types";
 
-const pending = (bot: Bot) => bot.status === "new" || bot.status === "edited";
+const pending = isBotPending;
+
+const CHIP_STYLE: Record<StatusTone, string> = {
+  amber: "bg-bot-amber-soft text-app-amber",
+  purple: "bg-app-purple-soft text-app-purple",
+  green: "bg-app-green-soft text-app-green",
+  red: "bg-app-danger-soft text-app-danger",
+  gray: "bg-app-soft text-app-body",
+};
 
 function StatusChip({ bot }: { bot: Bot }) {
-  const [label, style] =
-    bot.status === "new"
-      ? ["새 봇 · PR 대기", "bg-bot-amber-soft text-app-amber"]
-      : bot.status === "edited"
-        ? ["수정됨 · PR 대기", "bg-bot-amber-soft text-app-amber"]
-        : bot.status === "included"
-          ? [`PR #${bot.prNumber}에 포함`, "bg-app-purple-soft text-app-purple"]
-          : bot.status === "open"
-            ? [`PR #${bot.prNumber} 열림`, "bg-app-purple-soft text-app-purple"]
-            : ["반영됨", "bg-app-green-soft text-app-green"];
+  const badge = botStatusBadge(bot);
+  const [label, style] = [badge.label, CHIP_STYLE[badge.tone]];
   return (
     <span
       className={cn(
@@ -50,7 +51,7 @@ export function BotList({
   const savedName = searchParams.get("name");
   const [bots, setBots] = useState(() =>
     initialBots.map((b) =>
-      b.id === savedId ? { ...b, status: "edited" as const } : b,
+      b.id === savedId ? { ...b, status: "modified" as const } : b,
     ),
   );
   const [confirming, setConfirming] = useState<Bot | null>(null);
@@ -68,7 +69,7 @@ export function BotList({
                 label: "PR 보내기",
                 onClick: () => {
                   const bot = initialBots.find((b) => b.id === savedId);
-                  if (bot) setConfirming({ ...bot, status: "edited" });
+                  if (bot) setConfirming({ ...bot, status: "modified" });
                 },
               }
             : undefined,
@@ -100,7 +101,7 @@ export function BotList({
     const rag = ragOf(bot);
     setBots((prev) =>
       prev.map((b) =>
-        b.id === bot.id ? { ...b, status: "open", prNumber } : b,
+        b.id === bot.id ? { ...b, status: "pr_open", prNumber } : b,
       ),
     );
     setConfirming(null);
@@ -221,7 +222,7 @@ export function BotList({
         open={confirming !== null}
         onOpenChange={(open) => !open && closeConfirm()}
         width={480}
-        title={`${confirming?.name ?? ""} ${confirming?.status === "new" ? "봇" : "수정"}을 레포에 보낼까요?`}
+        title={`${confirming?.name ?? ""} ${confirming?.status === "draft" ? "봇" : "수정"}을 레포에 보낼까요?`}
         description={
           <>
             {confirmRag?.repo}에 PR을 열어요.

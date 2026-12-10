@@ -18,7 +18,7 @@ import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, ReissueKeyModal } f
 
 type DocState = RagDocument & { added?: boolean };
 
-const EMBEDDING_LABEL = { obot: "OBot 임베딩", custom: "내 임베딩" } as const;
+const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
 export function RagDetail({ rag }: { rag: Rag }) {
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
@@ -147,11 +147,13 @@ export function RagDetail({ rag }: { rag: Rag }) {
             {rag.repo} · {rag.branch}
           </Chip>
           <Chip>{EMBEDDING_LABEL[rag.embedding]}</Chip>
-          {rag.status === "open" ? (
+          {rag.status === "pr_open" ? (
             <PrPill number={rag.prNumber} />
-          ) : (
+          ) : rag.status === "merged" || rag.status === "changes_pending" ? (
             <Chip className="bg-app-chip-green text-app-green">PR #{rag.prNumber} 머지됨</Chip>
-          )}
+          ) : rag.status === "failed" ? (
+            <Chip className="bg-app-danger-soft text-app-danger">PR을 만들지 못했어요</Chip>
+          ) : null}
           {sentPr && <PrPill number={sentPr} />}
         </div>
 

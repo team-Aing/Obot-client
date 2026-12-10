@@ -22,7 +22,7 @@ const OPTIONS: {
     points: ["키 하나만 .env에 넣으면 돼요", "임베딩 비용이 들지 않아요", "공유 서버라 느릴 수 있어요"],
   },
   {
-    value: "custom",
+    value: "user",
     label: "내 임베딩 API",
     price: "유료",
     desc: "개인이 가지고 있는 키를 그대로 써요",

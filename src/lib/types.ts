@@ -27,10 +27,12 @@ export interface UserSettings {
   counts: { rags: number; documents: number; bots: number };
 }
 
-// PR 열림 · 변경 PR 대기 · 머지됨 (Figma 나의 RAG 배지)
-export type RagStatus = "open" | "pending" | "merged";
-// OBot 임베딩(무료) · 내 임베딩 API
-export type EmbeddingKind = "obot" | "custom";
+// API 명세서 상태값. changes_pending = 변경 PR 대기
+export type RagStatus = "draft" | "pr_open" | "changes_pending" | "merged" | "failed";
+// OBot 임베딩(무료) · 내 임베딩 API (명세서: obot · user)
+export type EmbeddingKind = "obot" | "user";
+// 서버가 문서를 처리하는 상태 (명세서: processing · ok · error)
+export type DocumentStatus = "processing" | "ok" | "error";
 
 export interface RagDocument {
   id: string;
@@ -38,6 +40,7 @@ export interface RagDocument {
   slug: string; // 챗봇 API 주소에 쓰임: /obot/rag/{slug}/chat
   fileName: string;
   recordCount: number;
+  status?: DocumentStatus;
   replaced?: boolean; // 교체됐지만 아직 PR로 안 보낸 문서
 }
 
@@ -80,8 +83,8 @@ export interface PullRequestSummary {
 
 // 봇 말투 (Figma 봇 만들기: 친근하게 · 정중하게 · 간결하게)
 export type BotTone = "friendly" | "polite" | "concise";
-// 새 봇 · PR 대기 / 수정됨 · PR 대기 / PR #n에 포함 / PR #n 열림 / 반영됨
-export type BotStatus = "new" | "edited" | "included" | "open" | "merged";
+// API 명세서 상태값: 새 봇 · PR 대기 / 수정됨 · PR 대기 / PR 열림 / 반영됨 (배지 글자는 lib/status.ts)
+export type BotStatus = "draft" | "modified" | "pr_open" | "merged";
 
 export interface Bot {
   id: string;
@@ -108,6 +111,6 @@ export interface AdminStats {
   botCount: number;
   prCount: number;
   embedTokenCount: number; // 임베딩 사용량 (토큰)
-  recentRags: { id: string; name: string; owner: string; documentCount: number; embedding: "obot" | "custom"; createdAt: string }[];
+  recentRags: { id: string; name: string; owner: string; documentCount: number; embedding: EmbeddingKind; createdAt: string }[];
   recentBots: { id: string; name: string; owner: string; ragName: string; createdAt: string }[];
 }

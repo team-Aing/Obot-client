@@ -70,7 +70,7 @@ export async function createRag(input: CreateRagInput): Promise<CreatedRag> {
       branch: input.baseBranch,
       embedding: input.embedding,
       documents: input.documents.map(toDocument),
-      status: "open",
+      status: "pr_open",
       prNumber,
       embedKeyMasked: maskKey("obk_live_8f2c00000000a91f"),
       createdAt: new Date().toISOString(),
@@ -100,7 +100,7 @@ export async function createRag(input: CreateRagInput): Promise<CreatedRag> {
   try {
     return await apiFetch<CreatedRag>("/rags", { method: "POST", body: JSON.stringify(input) });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) throw new BranchExistsError(input.newBranch);
+    if (e instanceof ApiError && e.code === "BRANCH_EXISTS") throw new BranchExistsError(input.newBranch);
     throw e;
   }
 }

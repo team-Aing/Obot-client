@@ -29,7 +29,7 @@ describe("rag api (mock)", () => {
       newBranch: "obot/sangpum-annae",
       autoRouter: true,
     });
-    expect(rag).toMatchObject({ name: "상품 안내", status: "open", repo: "acme/shop-api", branch: "main" });
+    expect(rag).toMatchObject({ name: "상품 안내", status: "pr_open", repo: "acme/shop-api", branch: "main" });
     expect(rag.documents[0]).toMatchObject({ slug: "products", recordCount: 128 });
     expect(pr).toMatchObject({ number: rag.prNumber, head: "obot/sangpum-annae", base: "main" });
     expect(pr.files.map((f) => f.path)).toContain("app/main.py");
