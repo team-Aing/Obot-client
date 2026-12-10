@@ -323,14 +323,54 @@
     cursor: pointer;
   }
 
-  /* 따로 hover 를 정하지 않은 버튼 · 링크는 마우스를 올리면 살짝 옅어진다 (메인 · 로그인처럼 hover: 가 있으면 그대로) */
-  :where(a[href], button:not(:disabled), [role="radio"], [role="switch"]):not([class*="hover:"]) {
+  /* 글자 링크 · 고르기 칸(말투 · 다크모드)은 마우스를 올리면 살짝 옅어진다 */
+  :where(a[href]:not([class*="rounded"]), [role="radio"], [role="switch"]):not([class*="hover:"]) {
     transition: opacity 150ms ease;
   }
   @media (hover: hover) {
-    :where(a[href], button:not(:disabled), [role="radio"], [role="switch"]):not([class*="hover:"]):hover {
+    :where(a[href]:not([class*="rounded"]), [role="radio"], [role="switch"]):not([class*="hover:"]):hover {
       opacity: 0.75;
     }
+  }
+}
+
+/* 버튼(그리고 버튼 모양 링크)은 마우스를 올리면 살짝 커지고, 누르면 살짝 작아진다.
+   transform 대신 scale 속성을 써서 Tailwind 의 translate · 위치 지정과 겹치지 않게 하고,
+   transition-colors 같은 유틸리티보다 이기도록 레이어 밖에 둔다 */
+:where(
+    button:not(:disabled):not([role="radio"]):not([role="switch"]),
+    a[href][class*="rounded"][class*="bg-"]
+  ) {
+  transition-property: scale, opacity, color, background-color, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+@media (hover: hover) {
+  :where(
+      button:not(:disabled):not([role="radio"]):not([role="switch"]),
+      a[href][class*="rounded"][class*="bg-"]
+    ):hover {
+    scale: 1.04;
+  }
+}
+:where(
+    button:not(:disabled):not([role="radio"]):not([role="switch"]),
+    a[href][class*="rounded"][class*="bg-"]
+  ):active {
+  scale: 0.96;
+}
+/* 화면 너비만큼 넓은 버튼은 4% 도 크게 보여서 더 조금만 */
+@media (hover: hover) {
+  :where(button, a[href])[class*="w-full"]:not(:disabled):hover {
+    scale: 1.015;
+  }
+}
+:where(button, a[href])[class*="w-full"]:not(:disabled):active {
+  scale: 0.985;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a[href]) {
+    scale: none !important;
   }
 }
 /* Figma 봇 화면 (봇 목록 · 봇 만들기 · 봇 수정) */
