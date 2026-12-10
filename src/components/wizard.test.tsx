@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Wizard } from "./wizard";
+import { Wizard, useWizardDraft } from "./wizard";
 
 let pathname = "/bots/new/input";
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
 }));
 
 const STEPS = [
@@ -71,3 +72,29 @@ describe("Wizard", () => {
     expect(prompt.icon).not.toContain("purple");
   });
 });
+
+// Next 16 은 나간 화면을 숨겨 두고(Activity) 다시 보여 준다: 그만두기를 누르면 창과 입력값을 정리하고 나가야
+// 다시 봇 만들기에 들어왔을 때 "그만둘까요?" 창이 떠 있지 않고 처음부터 시작한다
+describe("Wizard 그만두기", () => {
+  function NameField() {
+    const { draft, setDraft } = useWizardDraft<{ name: string }>();
+    return <input aria-label="이름" value={draft.name} onChange={(e) => setDraft({ name: e.target.value })} />;
+  }
+
+  it("그만두기를 누르면 확인 창을 닫고 입력값을 비운 뒤 나간다", () => {
+    pathname = "/bots/new/input";
+    render(
+      <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={{ name: "" }} autoNext={false} variant="bot">
+        <NameField />
+      </Wizard>,
+    );
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "그만두기" }));
+
+    expect(push).toHaveBeenCalledWith("/bots");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("이름")).toHaveValue("");
+  });
+});
+
