@@ -36,4 +36,33 @@ describe("Wizard", () => {
     renderBotWizard();
     expect(screen.getByRole("link", { name: "입력" })).toHaveAttribute("href", "/bots/new/input");
   });
+
+  // 봇 만들기의 뒤로·취소는 보라색이 아니라 거의 검은 회색. 데이터 단계(문서·임베딩·레포·PR)는 원래 회색 그대로
+  it("뒤로 · 취소는 어느 단계에서도 보라색이 아니다", () => {
+    const steps = [
+      { href: "/bots/new/input", label: "입력", variant: "bot" as const },
+      { href: "/bots/new/prompt", label: "다듬기", variant: "bot" as const },
+      { href: "/bots/new/docs", label: "문서 업로드" },
+    ];
+    const renderAt = (path: string) => {
+      pathname = path;
+      return render(
+        <Wizard title="봇 만들기" steps={steps} cancelHref="/bots" initialDraft={{}} autoNext={false}>
+          <p>단계 내용</p>
+        </Wizard>,
+      );
+    };
+
+    const { unmount } = renderAt("/bots/new/prompt");
+    const back = screen.getByRole("link", { name: "입력" });
+    expect(back.className).toContain("text-app-title");
+    expect(back.className).not.toContain("text-app-purple");
+    expect(back.querySelector("img")?.getAttribute("src")).not.toContain("purple");
+    expect(screen.getByRole("button", { name: "취소" }).className).toContain("text-app-title");
+    unmount();
+
+    renderAt("/bots/new/docs");
+    expect(screen.getByRole("link", { name: "다듬기" }).className).not.toContain("text-app-purple");
+    expect(screen.getByRole("button", { name: "취소" }).className).not.toContain("text-app-purple");
+  });
 });

@@ -1,5 +1,5 @@
 // Next.js 16: middleware.ts → proxy.ts 로 이름 변경됨
-// 비로그인 → /login, 로그인 상태로 / 또는 /login → /rags
+// 비로그인 → /login, 로그인 상태로 / 또는 /login → /bots (봇을 먼저 만든다)
 // /signup 은 GitHub 인증 직후 계정을 만드는 화면이라 로그인 여부와 관계없이 연다
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.includes(pathname);
 
   if (isLoggedIn && isPublic) {
-    return NextResponse.redirect(new URL("/rags", request.url));
+    return NextResponse.redirect(new URL("/bots", request.url));
   }
   if (!isLoggedIn && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));

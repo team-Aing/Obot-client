@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOM_EMBED_KEY, embeddingSummary, type RagDraft } from "./draft";
+import { CUSTOM_EMBED_KEY, INITIAL_BOT_DRAFT, embeddingSummary } from "./draft";
 
-const base: RagDraft = {
-  embedding: "obot",
-  name: "",
-  documents: [],
-  repo: "",
-  baseBranch: "main",
-  newBranch: "",
-  newBranchEdited: false,
-  autoRouter: true,
-};
+const base = INITIAL_BOT_DRAFT;
 
 describe("embeddingSummary", () => {
   it("OBot 임베딩은 무료로 요약한다", () => {

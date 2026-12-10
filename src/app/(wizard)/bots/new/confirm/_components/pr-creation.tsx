@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { useWizardDraft } from "@/components/wizard";
-import { BranchExistsError, createRag, type CreatedRag } from "@/lib/api/rag";
+import { createBot, type CreatedBot } from "@/lib/api/bot";
+import { BranchExistsError } from "@/lib/api/rag";
 import { isBranchAvailable } from "@/lib/api/repo";
-import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type RagDraft } from "../../draft";
+import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
-type Phase = { kind: "running"; step: number; uploaded: number } | { kind: "done"; result: CreatedRag } | { kind: "failed"; branch: string };
+type Phase = { kind: "running"; step: number; uploaded: number } | { kind: "done"; result: CreatedBot } | { kind: "failed"; branch: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -19,25 +20,32 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // TODO: 서버가 진행 상황을 알려 주면 그 값으로 단계를 움직이기. 지금은 요청 중에 순서대로 보여 준다
 export function PrCreation({ envText, onBack }: { envText: string; onBack: () => void }) {
   const router = useRouter();
-  const { draft, setDraft } = useWizardDraft<RagDraft>();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [phase, setPhase] = useState<Phase>({ kind: "running", step: 0, uploaded: 0 });
   const started = useRef(false);
 
   const recordCount = draft.documents.reduce((sum, d) => sum + d.recordCount, 0);
-  const fileCount = draft.autoRouter ? 5 : 4;
+  const fileCount = draft.autoRouter ? 6 : 5; // 데이터 파일 + 봇 프롬프트 파일
   const embeddingLabel = draft.embedding === "obot" ? "OBot 임베딩" : CUSTOM_EMBED_LABEL;
 
   const run = useCallback(
     async (newBranch: string) => {
       setPhase({ kind: "running", step: 0, uploaded: 0 });
-      const request = createRag({
+      const request = createBot({
         name: draft.name,
-        embedding: draft.embedding,
-        documents: draft.documents.map((d) => ({ name: d.name, fileName: d.fileName, recordCount: d.recordCount })),
-        repo: draft.repo,
-        baseBranch: draft.baseBranch,
-        newBranch,
-        autoRouter: draft.autoRouter,
+        role: draft.role,
+        tone: draft.tone,
+        language: draft.language,
+        prompt: draft.prompt,
+        rag: {
+          name: draft.ragName,
+          embedding: draft.embedding,
+          documents: draft.documents.map((d) => ({ name: d.name, fileName: d.fileName, recordCount: d.recordCount })),
+          repo: draft.repo,
+          baseBranch: draft.baseBranch,
+          newBranch,
+          autoRouter: draft.autoRouter,
+        },
       }).then(
         (result) => ({ ok: true as const, result }),
         (error: unknown) => ({ ok: false as const, error }),
@@ -119,7 +127,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
           steps={steps}
           onBackToRepo={() => {
             onBack();
-            router.push("/rags/new/repo");
+            router.push("/bots/new/repo");
           }}
           onRetry={(name) => {
             setDraft({ newBranch: name, newBranchEdited: true });
@@ -273,10 +281,9 @@ function Failed({
   );
 }
 
-function Done({ result, envText, draft }: { result: CreatedRag; envText: string; draft: RagDraft }) {
-  const { rag, pr } = result;
+function Done({ result, envText, draft }: { result: CreatedBot; envText: string; draft: BotDraft }) {
+  const { bot, rag, pr } = result;
   const [copied, setCopied] = useState(false);
-  const firstSlug = rag.documents[0]?.slug ?? "docs";
   const envKey = draft.embedding === "obot" ? "OBOT_EMBED_KEY" : CUSTOM_EMBED_KEY;
 
   return (
@@ -354,7 +361,7 @@ function Done({ result, envText, draft }: { result: CreatedRag; envText: string;
             }
           />
           <NextStep n={2} title="GitHub에서 PR 리뷰하고 머지하기" desc="바뀐 파일을 확인하고 머지하면 반영돼요" />
-          <NextStep n={3} title="챗봇 불러 보기" desc={`POST /obot/rag/${firstSlug}/chat`} mono />
+          <NextStep n={3} title="챗봇 불러 보기" desc={`POST /obot/bots/${bot.slug}/chat`} mono />
         </ol>
       </section>
 
@@ -370,17 +377,17 @@ function Done({ result, envText, draft }: { result: CreatedRag; envText: string;
             <Image unoptimized src="/icons/external-white.svg" alt="" width={13.33} height={13.33} className="m-[1.33px]" />
           </a>
           <Link
-            href="/rags"
+            href="/bots"
             className="flex h-[50px] items-center rounded-[10px] bg-app-soft px-[26px] text-[15px] leading-[1.4] font-semibold text-app-title"
           >
-            나의 RAG로 가기
+            내 봇으로 가기
           </Link>
         </div>
         <Link
-          href={`/bots/new/input?ragId=${rag.id}`}
+          href={`/rags/${rag.id}`}
           className="flex items-center gap-1 text-sm leading-[1.4] font-semibold text-app-accent"
         >
-          이 RAG로 봇 만들기
+          넣은 문서 보기
           <span className="flex size-3.5 items-center justify-center">
             <Image unoptimized src="/icons/chevron-right-green.svg" alt="" width={4.9} height={8.4} />
           </span>

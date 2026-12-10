@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mockBots } from "../mocks";
-import { botPrPlan, deleteBot, generatePrompt, getBot, getBots, saveBot, sendBotPr } from "./bot";
+import { BranchExistsError } from "./rag";
+import { botPrPlan, createBot, deleteBot, generatePrompt, getBot, getBots, saveBot, sendBotPr } from "./bot";
 
 describe("bot api (mock)", () => {
   // 목업 기본은 방금 가입한 사용자 (예시 봇은 NEXT_PUBLIC_MOCK_SCENARIO=sample)
@@ -20,6 +21,49 @@ describe("bot api (mock)", () => {
     expect(prompt).toContain('"쇼핑 도우미"');
     expect(prompt).toContain("상품 목록, 자주 묻는 질문");
     expect(prompt).toContain("친근한 말투로, 한국어로");
+  });
+
+  it("generatePrompt 는 문서를 아직 안 넣었어도 프롬프트를 만든다 (봇을 먼저 만든다)", async () => {
+    const prompt = await generatePrompt({
+      name: "쇼핑 도우미",
+      role: "쇼핑몰 상품 안내 봇이야",
+      documentNames: [],
+      tone: "polite",
+      language: "한국어",
+    });
+    expect(prompt).toContain("연결한 문서에 있는 내용으로만 답하고");
+    expect(prompt).not.toContain("()");
+  });
+
+  const newBot = {
+    name: "쇼핑 도우미",
+    role: "쇼핑몰 상품 안내 봇이야",
+    tone: "friendly" as const,
+    language: "한국어",
+    prompt: "너는 쇼핑 도우미야.",
+    rag: {
+      name: "상품 안내",
+      embedding: "obot" as const,
+      documents: [{ name: "상품 목록", fileName: "products.csv", recordCount: 128 }],
+      repo: "acme/shop-api",
+      baseBranch: "main",
+      newBranch: "obot/shopping-doumi",
+      autoRouter: true,
+    },
+  };
+
+  it("createBot 은 봇과 그 봇이 쓸 데이터를 PR 하나로 만든다", async () => {
+    const { bot, rag, pr } = await createBot(newBot);
+    expect(bot).toMatchObject({ name: "쇼핑 도우미", ragId: rag.id, status: "open", prNumber: pr.number });
+    expect(bot.documentIds).toEqual(rag.documents.map((d) => d.id));
+    expect(rag).toMatchObject({ name: "상품 안내", repo: "acme/shop-api" });
+    expect(pr.files.map((f) => f.path)).toContain(`obot_rag/bots/${bot.slug}.md`);
+  });
+
+  it("createBot 은 브랜치가 이미 있으면 BranchExistsError", async () => {
+    await expect(createBot({ ...newBot, rag: { ...newBot.rag, repo: "acme/Flooding-AI-V2", newBranch: "obot/sangpum-annae" } })).rejects.toBeInstanceOf(
+      BranchExistsError,
+    );
   });
 
   it("saveBot 은 새 봇이면 new, 있던 봇이면 edited 로 저장한다", async () => {

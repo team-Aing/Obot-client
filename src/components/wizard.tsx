@@ -15,6 +15,8 @@ import { josa } from "@/lib/text";
 export interface WizardStep {
   href: string;
   label: string;
+  /** 이 단계만 다른 틀로 그릴 때 (없으면 Wizard 의 variant). 봇 만들기 안의 데이터 단계는 원래 회색 틀 */
+  variant?: "default" | "bot";
 }
 
 type DraftPatch<T> = Partial<T> | ((prev: T) => Partial<T>);
@@ -53,7 +55,6 @@ export function Wizard<T extends object>({
   variant = "default",
   children,
 }: WizardProps<T>) {
-  const bot = variant === "bot";
   const pathname = usePathname();
   const router = useRouter();
   const [draft, setDraftState] = useState<T>(initialDraft);
@@ -70,6 +71,7 @@ export function Wizard<T extends object>({
   );
   const prev = steps[index - 1];
   const next = steps[index + 1];
+  const bot = (steps[index]?.variant ?? variant) === "bot";
 
   return (
     <DraftContext.Provider value={{ draft, setDraft } as DraftContextValue<unknown>}>
@@ -80,12 +82,12 @@ export function Wizard<T extends object>({
             className={cn(
               "absolute left-4 flex items-center",
               bot
-                ? "top-[19px] gap-[7px] text-[15.55px] text-app-purple sm:left-8"
+                ? "top-[19px] gap-[7px] text-[15.55px] text-app-title sm:left-8"
                 : "top-[44px] gap-2.5 text-[15.77px] text-app-back sm:left-[54px]",
             )}
           >
             {bot ? (
-              <Image unoptimized src="/icons/chevron-left-purple.svg" alt="" width={9.18} height={17.54} />
+              <Image unoptimized src="/icons/chevron-left-dark.svg" alt="" width={9.18} height={17.54} />
             ) : (
               <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
             )}
@@ -97,7 +99,7 @@ export function Wizard<T extends object>({
           onClick={() => setConfirmCancel(true)}
           className={cn(
             "absolute right-4",
-            bot ? "top-[19px] text-[15px] text-app-purple sm:right-8" : "top-[44px] text-[15.42px] text-app-back sm:right-[54px]",
+            bot ? "top-[19px] text-[15px] text-app-title sm:right-8" : "top-[44px] text-[15.42px] text-app-back sm:right-[54px]",
           )}
         >
           취소

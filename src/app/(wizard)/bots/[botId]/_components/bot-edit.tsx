@@ -72,7 +72,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
 
   return (
     <div className="relative min-h-dvh flex-1 bg-bot-bg pb-20 leading-[1.2]">
-      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-purple sm:right-8">
+      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-title sm:right-8">
         취소
       </Link>
 

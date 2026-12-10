@@ -21,9 +21,10 @@ function statusLabel(rag: Rag) {
 
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", custom: "내 임베딩" } as const;
 
-const STEPS = ["임베딩 고르기", "문서 올리기", "레포 고르기", "PR 받기"];
+// 데이터는 따로 만들지 않고 봇을 만들면서 넣는다
+const STEPS = ["봇 만들기", "문서 올리기", "임베딩 고르기", "PR 받기"];
 
-// Figma "나의 래그" · "나의 RAG · 처음". 로그인 후 첫 화면
+// Figma "나의 래그" · "나의 RAG · 처음". 봇을 만들면서 넣은 데이터를 모아 본다
 export default async function RagsPage() {
   const rags = await getRags();
   const documentCount = rags.reduce((sum, rag) => sum + rag.documents.length, 0);
@@ -50,9 +51,9 @@ export default async function RagsPage() {
               아직 만든 RAG가 없어요
             </h2>
             <p className="text-[15px] leading-[1.6] text-app-muted">
-              데이터 파일 하나만 있으면 돼요.
+              봇을 만들 때 넣은 문서가 여기에 모여요.
               <br />
-              올린 파일로 검색 인덱스를 만들고, 내 레포에 PR로 보내 드려요.
+              봇을 만들면서 데이터 파일을 올리면 검색 인덱스를 만들어 내 레포에 PR로 보내 드려요.
             </p>
           </div>
           <CreateRagButton />
@@ -125,14 +126,14 @@ export default async function RagsPage() {
 function CreateRagButton({ className }: { className?: string }) {
   return (
     <Link
-      href="/rags/new/embedding"
+      href="/bots/new/input"
       className={cn(
         "flex h-[50px] items-center justify-center gap-2 rounded-full bg-app-btn px-[26px] text-base leading-[1.4] font-semibold text-white",
         className,
       )}
     >
       <Image unoptimized src="/icons/plus-white.svg" alt="" width={16} height={16} className="p-[2.67px]" />
-      RAG 만들기
+      봇 만들기
     </Link>
   );
 }

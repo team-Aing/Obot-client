@@ -5,7 +5,8 @@ import { getMe } from "@/lib/api/user";
 
 export const metadata: Metadata = { title: "가입 완료" };
 
-const RAG_STEPS = ["임베딩 고르기", "문서 올리기", "레포 고르기", "PR 받기"];
+// 봇을 먼저 만들고, 이어서 그 봇이 답할 때 쓸 문서를 넣는다
+const DATA_STEPS = ["문서 올리기", "임베딩 고르기", "레포 고르기", "PR 받기"];
 
 // Figma "가입 완료 · 환영 (처음 가입했을 때)"
 export default async function WelcomePage() {
@@ -25,7 +26,7 @@ export default async function WelcomePage() {
           <p className="text-[17px] leading-[1.6] text-app-muted">
             GitHub 계정으로 가입이 끝났어요.
             <br />
-            데이터 파일 하나만 있으면 바로 첫 챗봇을 만들 수 있어요.
+            역할을 적고 데이터 파일 하나만 넣으면 바로 첫 챗봇을 만들 수 있어요.
           </p>
         </div>
       </div>
@@ -36,9 +37,10 @@ export default async function WelcomePage() {
           <p className="text-sm text-app-faint">0 / 3 완료</p>
         </div>
         <ol>
-          <Step n={1} now title="데이터 만들기" desc="데이터 파일로 검색 인덱스를 만들고, 내 레포에 PR로 보내요.">
+          <Step n={1} now title="봇 만들기" desc="역할만 적으면 시스템 프롬프트는 AI가 다듬어요." />
+          <Step n={2} title="문서 넣고 PR 받기" desc="봇이 답할 때 쓸 문서로 검색 인덱스를 만들고, 내 레포에 PR로 보내요.">
             <ol className="flex flex-wrap items-center gap-2 pt-2">
-              {RAG_STEPS.map((step, i) => (
+              {DATA_STEPS.map((step, i) => (
                 <li key={step} className="flex items-center gap-2">
                   {i > 0 && (
                     <span className="flex size-[14px] items-center justify-center" aria-hidden>
@@ -55,8 +57,7 @@ export default async function WelcomePage() {
               ))}
             </ol>
           </Step>
-          <Step n={2} title="봇 만들기" desc="역할만 적으면 시스템 프롬프트는 AI가 다듬어요." />
-          <Step n={3} title="PR 머지하고 바로 쓰기" desc="봇 PR을 머지하면 내 서비스에서 바로 챗봇을 불러 쓸 수 있어요.">
+          <Step n={3} title="PR 머지하고 바로 쓰기" desc="PR을 머지하면 내 서비스에서 바로 챗봇을 불러 쓸 수 있어요.">
             <p className="text-[13px] text-app-faint">예: POST /obot/bots/shopping/chat</p>
           </Step>
         </ol>
@@ -65,13 +66,13 @@ export default async function WelcomePage() {
       <div className="flex flex-col items-center gap-5">
         <div className="flex flex-wrap justify-center gap-3">
           <Link
-            href="/rags/new/embedding"
+            href="/bots/new/input"
             className="flex h-[50px] items-center gap-2 rounded-full bg-app-btn px-[26px] text-base leading-[1.4] font-semibold text-white"
           >
-            <Image unoptimized src="/icons/plus-white.svg" alt="" width={16} height={16} className="p-[2.67px]" />첫 데이터 만들기
+            <Image unoptimized src="/icons/plus-white.svg" alt="" width={16} height={16} className="p-[2.67px]" />첫 봇 만들기
           </Link>
           <Link
-            href="/rags"
+            href="/bots"
             className="flex h-[50px] items-center rounded-full border border-app-disabled bg-white px-[26px] text-base font-semibold text-app-btn"
           >
             나중에 할게요
