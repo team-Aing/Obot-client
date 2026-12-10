@@ -312,6 +312,26 @@
   html {
     @apply font-sans;
   }
+
+  /* Tailwind 4 는 버튼 위에서도 화살표 커서다: 누를 수 있는 건 손가락 커서로 */
+  button:not(:disabled),
+  [role="button"],
+  [role="radio"],
+  [role="switch"],
+  select:not(:disabled),
+  label:has(> select) {
+    cursor: pointer;
+  }
+
+  /* 따로 hover 를 정하지 않은 버튼 · 링크는 마우스를 올리면 살짝 옅어진다 (메인 · 로그인처럼 hover: 가 있으면 그대로) */
+  :where(a[href], button:not(:disabled), [role="radio"], [role="switch"]):not([class*="hover:"]) {
+    transition: opacity 150ms ease;
+  }
+  @media (hover: hover) {
+    :where(a[href], button:not(:disabled), [role="radio"], [role="switch"]):not([class*="hover:"]):hover {
+      opacity: 0.75;
+    }
+  }
 }
 /* Figma 봇 화면 (봇 목록 · 봇 만들기 · 봇 수정) */
 @theme inline {
