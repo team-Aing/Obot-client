@@ -19,6 +19,12 @@ describe("BotEmbeddingStep", () => {
     expect(screen.getByRole("button", { name: "내 API로 계속" })).toBeEnabled();
   });
 
+  it("유료 칸은 개인 키를 그대로 쓴다고 안내하고, Ollama 얘기는 없다", () => {
+    render(<BotEmbeddingStep />);
+    expect(screen.getByText("개인이 가지고 있는 키를 그대로 써요")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/ollama/i);
+  });
+
   it("봇 만들기에서 문서 다음 단계라, 계속을 누르면 레포 선택으로 간다", () => {
     render(<BotEmbeddingStep />);
     fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));

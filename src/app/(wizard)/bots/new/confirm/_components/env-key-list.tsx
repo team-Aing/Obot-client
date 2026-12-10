@@ -3,7 +3,6 @@ import Image from "next/image";
 export const LLM_KEYS = [
   { name: "ANTHROPIC_API_KEY", hint: "Claude 쓸 때" },
   { name: "OPENAI_API_KEY", hint: "GPT 쓸 때" },
-  { name: "OLLAMA_BASE_URL", hint: "Ollama 쓸 때 · 무료" },
 ];
 
 export type EmbedKeyRow = { name: string; hint: string; masked?: string };

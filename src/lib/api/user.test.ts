@@ -22,7 +22,7 @@ describe("user api (mock)", () => {
   });
 
   it("updateBotDefaults 는 바꾼 값만 덮어쓴다", async () => {
-    expect(await updateBotDefaults({ llm: "Ollama" })).toEqual({ ...mockSettings.defaults, llm: "Ollama" });
+    expect(await updateBotDefaults({ llm: "GPT" })).toEqual({ ...mockSettings.defaults, llm: "GPT" });
   });
 
   it("reissueEmbedToken 은 새 토큰 전체와 가린 값을 돌려준다", async () => {
