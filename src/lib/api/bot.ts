@@ -97,7 +97,7 @@ export async function createBot(input: CreateBotInput): Promise<CreatedBot> {
       tone: input.tone,
       language: input.language,
       prompt: input.prompt,
-      status: "open",
+      status: "pr_open",
       prNumber: pr.number,
       updatedAt: new Date().toISOString(),
     };
@@ -110,7 +110,7 @@ export async function createBot(input: CreateBotInput): Promise<CreatedBot> {
   try {
     return await apiFetch<CreatedBot>("/bots", { method: "POST", body: JSON.stringify(input) });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) throw new BranchExistsError(input.rag.newBranch);
+    if (e instanceof ApiError && e.code === "BRANCH_EXISTS") throw new BranchExistsError(input.rag.newBranch);
     throw e;
   }
 }
@@ -123,7 +123,7 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
       ...rest,
       id: id ?? `bot_${Date.now()}`,
       slug: existing?.slug ?? branchNameFor(input.name).slice("obot/".length),
-      status: existing ? "edited" : "new",
+      status: existing ? "modified" : "draft",
       updatedAt: new Date().toISOString(),
     };
   }

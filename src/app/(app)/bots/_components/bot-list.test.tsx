@@ -36,7 +36,7 @@ describe("BotList 빈 화면", () => {
 describe("BotList PR 보내기 실패", () => {
   it("PR을 보내지 못하면 확인 창에서 알려 주고 다시 누를 수 있다", async () => {
     vi.mocked(sendBotPr).mockRejectedValueOnce(new Error("server down"));
-    const pendingBot = { ...mockBots[0], status: "new" as const };
+    const pendingBot = { ...mockBots[0], status: "draft" as const };
     render(<BotList initialBots={[pendingBot]} rags={mockRags} />);
     fireEvent.click(screen.getByRole("button", { name: "PR 보내기" }));
     const dialog = await screen.findByRole("dialog");

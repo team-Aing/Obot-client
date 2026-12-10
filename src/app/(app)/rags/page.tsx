@@ -3,23 +3,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "cn";
 import { getRags } from "@/lib/api/rag";
-import type { Rag, RagStatus } from "@/lib/types";
+import { ragStatusBadge, type StatusTone } from "@/lib/status";
+import type { Rag } from "@/lib/types";
 
 export const metadata: Metadata = { title: "나의 RAG" };
 
-const STATUS_STYLE: Record<RagStatus, string> = {
-  open: "bg-app-purple-soft text-app-purple",
-  merged: "bg-app-green-soft text-app-green",
-  pending: "bg-app-amber-soft text-app-amber",
+const STATUS_STYLE: Record<StatusTone, string> = {
+  purple: "bg-app-purple-soft text-app-purple",
+  green: "bg-app-green-soft text-app-green",
+  amber: "bg-app-amber-soft text-app-amber",
+  red: "bg-app-danger-soft text-app-danger",
+  gray: "bg-app-soft text-app-body",
 };
 
 function statusLabel(rag: Rag) {
-  if (rag.status === "open") return `PR #${rag.prNumber} 열림`;
-  if (rag.status === "merged") return "머지됨";
-  return "변경 PR 대기";
+  return ragStatusBadge(rag).label;
 }
 
-const EMBEDDING_LABEL = { obot: "OBot 임베딩", custom: "내 임베딩" } as const;
+const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
 // 데이터는 따로 만들지 않고 봇을 만들면서 넣는다
 const STEPS = ["봇 만들기", "문서 올리기", "임베딩 고르기", "PR 받기"];
@@ -102,7 +103,7 @@ export default async function RagsPage() {
                 <span
                   className={cn(
                     "flex h-[27.5px] shrink-0 items-center rounded-full px-[13.75px] text-xs font-semibold",
-                    STATUS_STYLE[rag.status],
+                    STATUS_STYLE[ragStatusBadge(rag).tone],
                   )}
                 >
                   {statusLabel(rag)}
