@@ -15,8 +15,6 @@ import { josa } from "@/lib/text";
 export interface WizardStep {
   href: string;
   label: string;
-  /** 이 단계만 다른 틀로 그릴 때 (없으면 Wizard 의 variant). 봇 만들기 안의 데이터 단계는 원래 회색 틀 */
-  variant?: "default" | "bot";
 }
 
 type DraftPatch<T> = Partial<T> | ((prev: T) => Partial<T>);
@@ -41,7 +39,7 @@ interface WizardProps<T> {
   initialDraft: T;
   /** true 면 아래에 "다음" 버튼을 붙인다. false 면 각 단계 페이지가 직접 버튼을 그린다 */
   autoNext?: boolean;
-  /** "bot": Figma 봇 만들기 틀 (보라색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
+  /** "bot": 봇 만들기 틀 (거의 검은 회색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
   variant?: "default" | "bot";
   children: React.ReactNode;
 }
@@ -71,11 +69,12 @@ export function Wizard<T extends object>({
   );
   const prev = steps[index - 1];
   const next = steps[index + 1];
-  const bot = (steps[index]?.variant ?? variant) === "bot";
+  const bot = variant === "bot";
 
   return (
     <DraftContext.Provider value={{ draft, setDraft } as DraftContextValue<unknown>}>
-      <div className={cn("relative min-h-dvh flex-1 pb-20 leading-[1.2]", bot ? "bg-bot-bg" : "bg-canvas")}>
+      {/* 배경은 헤더 있는 화면과 같은 bg-canvas: 봇 만들기 6단계가 한 화면처럼 이어진다 */}
+      <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
         {prev ? (
           <Link
             href={prev.href}

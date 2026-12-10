@@ -37,32 +37,37 @@ describe("Wizard", () => {
     expect(screen.getByRole("link", { name: "입력" })).toHaveAttribute("href", "/bots/new/input");
   });
 
-  // 봇 만들기의 뒤로·취소는 보라색이 아니라 거의 검은 회색. 데이터 단계(문서·임베딩·레포·PR)는 원래 회색 그대로
-  it("뒤로 · 취소는 어느 단계에서도 보라색이 아니다", () => {
+  // 봇 만들기는 입력부터 PR까지 한 흐름: 6단계 모두 같은 배경 · 같은 뒤로/취소 색 (보라색 아님)
+  it("봇 만들기는 어느 단계든 같은 배경과 같은 뒤로 · 취소 색을 쓴다", () => {
     const steps = [
-      { href: "/bots/new/input", label: "입력", variant: "bot" as const },
-      { href: "/bots/new/prompt", label: "다듬기", variant: "bot" as const },
+      { href: "/bots/new/input", label: "입력" },
+      { href: "/bots/new/prompt", label: "다듬기" },
       { href: "/bots/new/docs", label: "문서 업로드" },
     ];
-    const renderAt = (path: string) => {
+    const look = (path: string, backLabel: string) => {
       pathname = path;
-      return render(
-        <Wizard title="봇 만들기" steps={steps} cancelHref="/bots" initialDraft={{}} autoNext={false}>
+      const { container, unmount } = render(
+        <Wizard title="봇 만들기" steps={steps} cancelHref="/bots" initialDraft={{}} autoNext={false} variant="bot">
           <p>단계 내용</p>
         </Wizard>,
       );
+      const back = screen.getByRole("link", { name: backLabel });
+      const result = {
+        bg: (container.firstElementChild as HTMLElement).className.match(/bg-[\w-]+/)?.[0],
+        back: back.className.match(/text-app-[\w-]+/)?.[0],
+        cancel: screen.getByRole("button", { name: "취소" }).className.match(/text-app-[\w-]+/)?.[0],
+        icon: back.querySelector("img")?.getAttribute("src"),
+      };
+      unmount();
+      return result;
     };
 
-    const { unmount } = renderAt("/bots/new/prompt");
-    const back = screen.getByRole("link", { name: "입력" });
-    expect(back.className).toContain("text-app-title");
-    expect(back.className).not.toContain("text-app-purple");
-    expect(back.querySelector("img")?.getAttribute("src")).not.toContain("purple");
-    expect(screen.getByRole("button", { name: "취소" }).className).toContain("text-app-title");
-    unmount();
-
-    renderAt("/bots/new/docs");
-    expect(screen.getByRole("link", { name: "다듬기" }).className).not.toContain("text-app-purple");
-    expect(screen.getByRole("button", { name: "취소" }).className).not.toContain("text-app-purple");
+    const prompt = look("/bots/new/prompt", "입력");
+    const docs = look("/bots/new/docs", "다듬기");
+    expect(prompt).toEqual(docs);
+    expect(prompt.bg).toBe("bg-canvas"); // 헤더 있는 화면과 같은 배경
+    expect(prompt.back).toBe("text-app-title");
+    expect(prompt.cancel).toBe("text-app-title");
+    expect(prompt.icon).not.toContain("purple");
   });
 });

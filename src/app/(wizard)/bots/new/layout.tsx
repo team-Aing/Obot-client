@@ -12,6 +12,7 @@ export default function NewBotLayout({ children }: { children: React.ReactNode }
       cancelHref="/bots"
       initialDraft={INITIAL_BOT_DRAFT}
       autoNext={false}
+      variant="bot"
     >
       {children}
     </Wizard>
