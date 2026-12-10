@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { FileCard } from "@/components/ui/file-card";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
-import { addRagDocument } from "@/lib/api/rag";
+import { addRagDocument, renameRagDocument } from "@/lib/api/rag";
 import { ACCEPT_DATA_FILES, inspectDataFile, slugFromFileName, type DataFileInfo } from "@/lib/data-file";
 import type { RagDocument } from "@/lib/types";
 
@@ -146,6 +146,98 @@ export function AddDocumentModal({
         </ModalButton>
       </ModalActions>
     </Modal>
+  );
+}
+
+// 문서 이름 수정 (명세서 35). 피그마 프레임이 없어 "상세 · 문서 추가" 창과 같은 모양으로 만든다
+export function RenameDocumentModal({
+  ragId,
+  doc,
+  onCancel,
+  onRenamed,
+}: {
+  ragId: string;
+  doc: RagDocument | null;
+  onCancel: () => void;
+  onRenamed: (docId: string, name: string) => void;
+}) {
+  return (
+    <Modal
+      open={doc !== null}
+      onOpenChange={(next) => !next && onCancel()}
+      width={520}
+      title="문서 이름 수정"
+      description={doc ? `${doc.name} 문서의 이름을 바꿔요.` : undefined}
+    >
+      {/* 창을 열 때마다 지금 이름으로 다시 채운다 */}
+      {doc && <RenameForm key={doc.id} ragId={ragId} doc={doc} onCancel={onCancel} onRenamed={onRenamed} />}
+    </Modal>
+  );
+}
+
+function RenameForm({
+  ragId,
+  doc,
+  onCancel,
+  onRenamed,
+}: {
+  ragId: string;
+  doc: RagDocument;
+  onCancel: () => void;
+  onRenamed: (docId: string, name: string) => void;
+}) {
+  const [name, setName] = useState(doc.name);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const next = name.trim();
+  const canSave = next !== "" && next !== doc.name && !submitting;
+
+  async function submit() {
+    if (!canSave) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const saved = await renameRagDocument(ragId, doc.id, next);
+      onRenamed(doc.id, saved.name);
+    } catch {
+      setError("이름을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <label className="flex flex-col gap-2">
+        <span className="text-[13px] leading-[1.4] text-app-muted">문서 이름</span>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
+          aria-label="문서 이름"
+          placeholder="예: 반품 정책"
+          className="h-12 rounded-[10px] border-[1.5px] border-app-divider bg-white px-4 text-[15px] leading-[1.4] text-app-text outline-none placeholder:text-app-faint focus:border-app-btn"
+        />
+        <span className="text-xs leading-[1.4] text-app-faint">
+          챗봇 API 주소는 그대로예요 · POST /obot/rag/{doc.slug}/chat
+        </span>
+      </label>
+
+      <div className="flex items-center gap-2 rounded-[10px] bg-canvas px-[14px] py-3">
+        <Image unoptimized src="/icons/info.svg" alt="" width={13.75} height={13.75} className="m-[0.6px]" />
+        <p className="text-[13px] leading-[1.4] text-app-body">바꾼 이름은 변경사항 PR을 보내야 레포에 반영돼요.</p>
+      </div>
+
+      {error && <ErrorText>{error}</ErrorText>}
+      <ModalActions>
+        <ModalButton variant="secondary" onClick={onCancel}>
+          취소
+        </ModalButton>
+        <ModalButton onClick={submit} disabled={!canSave}>
+          저장
+        </ModalButton>
+      </ModalActions>
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { addRagDocument, deleteRagDocument, reissueEmbedKey, sendRagChanges } from "@/lib/api/rag";
+import { addRagDocument, deleteRagDocument, reissueEmbedKey, renameRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
 import { RagDetail } from "./rag-detail";
 
@@ -10,6 +10,7 @@ vi.mock("@/lib/api/rag", async (importOriginal) => ({
   deleteRagDocument: vi.fn(),
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),
+  renameRagDocument: vi.fn(),
 }));
 vi.mock("@/lib/data-file", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data-file")>()),
@@ -47,6 +48,61 @@ describe("RagDetail 문서 목록", () => {
     const items = within(list).getAllByRole("listitem");
     items.forEach((li) => expect(li.className).toMatch(/flex-1/));
     expect(items[1].className).toMatch(/sm:border-l/);
+  });
+});
+
+// 명세서 35 문서 이름 수정: 이름만 바뀌고 slug(챗봇 API 주소)는 그대로, 레포 반영은 변경 PR 로
+describe("RagDetail 문서 이름 수정", () => {
+  const rag = mockRags[0]; // 상품 목록 · 자주 묻는 질문(교체됨) · 배송 정책
+
+  async function openRename(index = 0) {
+    render(<RagDetail rag={rag} />);
+    const items = within(screen.getByRole("list", { name: "문서 목록" })).getAllByRole("listitem");
+    fireEvent.click(within(items[index]).getByRole("button", { name: "이름 수정" }));
+    const dialog = await screen.findByRole("dialog");
+    return { dialog, input: within(dialog).getByLabelText("문서 이름") as HTMLInputElement };
+  }
+
+  it("이름 수정 창은 지금 이름을 채워 두고, slug 는 그대로라고 알려 준다", async () => {
+    const { dialog, input } = await openRename();
+    expect(within(dialog).getByRole("heading", { name: "문서 이름 수정" })).toBeInTheDocument();
+    expect(input.value).toBe("상품 목록");
+    expect(dialog).toHaveTextContent("POST /obot/rag/products/chat");
+    expect(dialog).toHaveTextContent("변경사항 PR을 보내야 레포에 반영돼요");
+  });
+
+  it("이름이 비었거나 그대로면 저장할 수 없다", async () => {
+    const { dialog, input } = await openRename();
+    const save = within(dialog).getByRole("button", { name: "저장" });
+    expect(save).toBeDisabled();
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(save).toBeDisabled();
+    fireEvent.change(input, { target: { value: "전체 상품" } });
+    expect(save).toBeEnabled();
+  });
+
+  it("저장하면 목록 이름이 바뀌고 이름 바뀜 표시와 함께 바뀐 문서로 센다", async () => {
+    vi.mocked(renameRagDocument).mockResolvedValueOnce({ name: "전체 상품" });
+    const { dialog, input } = await openRename();
+    fireEvent.change(input, { target: { value: " 전체 상품 " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    expect(renameRagDocument).toHaveBeenCalledWith(rag.id, rag.documents[0].id, "전체 상품");
+    const items = within(screen.getByRole("list", { name: "문서 목록" })).getAllByRole("listitem");
+    expect(within(items[0]).getByText("전체 상품")).toBeInTheDocument();
+    expect(within(items[0]).getByText("이름 바뀜")).toBeInTheDocument();
+    expect(screen.getByText("바뀐 문서 2개")).toBeInTheDocument();
+    expect(screen.getByText("POST /obot/rag/products/chat")).toBeInTheDocument();
+  });
+
+  it("이름을 바꾸지 못하면 창에서 알려 주고 목록은 그대로 둔다", async () => {
+    vi.mocked(renameRagDocument).mockRejectedValueOnce(new Error("server down"));
+    const { dialog, input } = await openRename();
+    fireEvent.change(input, { target: { value: "전체 상품" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("이름을 바꾸지 못했어요");
+    expect(screen.getByText("상품 목록", { selector: "span" })).toBeInTheDocument();
   });
 });
 

@@ -6,6 +6,7 @@ import {
   getRag,
   getRags,
   reissueEmbedKey,
+  renameRagDocument,
   sendRagChanges,
 } from "./rag";
 
@@ -57,6 +58,10 @@ describe("rag api (mock)", () => {
       file: new File(["a,b"], "returns.csv"),
     });
     expect(doc).toMatchObject({ name: "반품 정책", slug: "returns", recordCount: 18 });
+  });
+
+  it("renameRagDocument 는 바꾼 이름을 돌려준다", async () => {
+    expect(await renameRagDocument("rag_1", "doc_1", "전체 상품")).toEqual({ name: "전체 상품" });
   });
 
   it("sendRagChanges 는 PR 번호를 돌려준다", async () => {

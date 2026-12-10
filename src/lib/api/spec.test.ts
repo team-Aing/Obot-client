@@ -227,6 +227,13 @@ describe("RAG", () => {
     expect(await result).toMatchObject({ message: "GitHub에 올리지 못했어요" });
   });
 
+  it("문서 이름 수정은 PATCH /rags/{id}/documents/{doc_id} 에 name 만 보낸다", async () => {
+    const calls = stubApi(() => ({ doc_id: "doc_2", name: "자주 묻는 질문", slug: "faq" }));
+    const { renameRagDocument } = await import("./rag");
+    expect(await renameRagDocument("rag_1", "doc_2", "자주 묻는 질문")).toEqual({ name: "자주 묻는 질문" });
+    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/rags/rag_1/documents/doc_2", body: { name: "자주 묻는 질문" } });
+  });
+
   it("키 재발급은 POST /rags/{id}/api-key/rotate", async () => {
     const calls = stubApi(() => ({ key: "obk_live_aaaabbbbccccdddd", revoked_key_prefix: "obk_live_xx" }));
     const { reissueEmbedKey } = await import("./rag");
