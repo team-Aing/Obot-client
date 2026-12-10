@@ -12,7 +12,7 @@ import type { BotDefaults, User, UserSettings } from "@/lib/types";
 
 const OPTIONS = {
   embedding: ["OBot", "Voyage", "OpenAI"],
-  llm: ["Claude", "GPT", "Ollama"],
+  llm: ["Claude", "GPT"],
 } as const;
 
 const OPTION_LABEL: Record<string, string> = { OBot: "OBot 임베딩 (무료)" };

@@ -87,7 +87,7 @@ describe("SettingsView 실패", () => {
     render(<SettingsView user={mockUser} settings={mockSettings} />);
     const select = screen.getByRole("combobox", { name: /답변 LLM/ });
     const before = (select as HTMLSelectElement).value;
-    fireEvent.change(select, { target: { value: "Ollama" } });
+    fireEvent.change(select, { target: { value: "GPT" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("기본값을 바꾸지 못했어요");
     expect(select).toHaveValue(before);
   });
@@ -134,6 +134,14 @@ describe("SettingsView 이름 · 값 칸", () => {
     expect(label.className).toContain("font-medium");
     expect(label.className).toContain("text-base");
     expect(value.className).toContain("text-[15px]");
+  });
+});
+
+describe("SettingsView 답변 LLM", () => {
+  it("답변 LLM 은 Claude · GPT 만 고를 수 있다 (Ollama 없음)", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    const select = screen.getByRole("combobox", { name: /답변 LLM/ }) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(["Claude", "GPT"]);
   });
 });
 
