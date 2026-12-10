@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "cn";
 import { TONE_LABEL } from "@/lib/api/bot";
-import type { BotTone, Rag } from "@/lib/types";
+import type { Bot, BotTone, Rag } from "@/lib/types";
 
 /** 봇 만들기 첫 단계에서 묻는 것: 데이터는 그 뒤 단계에서 넣는다 */
 export interface BotBasics {
@@ -192,8 +192,10 @@ function Label({ htmlFor, className, children }: { htmlFor?: string; className?:
 }
 
 /** 봇이 쓰는 문서 이름들 ("상품 안내 · 상품 목록, 자주 묻는 질문") */
-export function botSourceLabel(rag: Rag | undefined, documentIds: string[]) {
+export function botSourceLabel(rag: Rag | undefined, bot: Pick<Bot, "documentIds" | "ragName" | "documentNames">) {
+  // 실제 API 봇 목록은 데이터 이름 · 문서 이름을 바로 준다
+  if (bot.ragName !== undefined) return `${bot.ragName} · ${(bot.documentNames ?? []).join(", ")}`;
   if (!rag) return "";
-  const names = rag.documents.filter((d) => documentIds.includes(d.id)).map((d) => d.name);
+  const names = rag.documents.filter((d) => bot.documentIds.includes(d.id)).map((d) => d.name);
   return `${rag.name} · ${names.join(", ")}`;
 }

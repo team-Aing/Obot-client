@@ -34,9 +34,9 @@ describe("인증 · 내 정보 · 설정", () => {
   });
 
   it("GET /users/me 를 화면용 User 로 바꾼다", async () => {
-    stubApi(() => ({ user_id: "u_1", github_login: "taeyeon", avatar_url: "https://a/1.png", role: "admin" }));
+    stubApi(() => ({ user_id: "u_1", github_login: "lkw-k", name: "이건우", avatar_url: "https://a/1.png", role: "admin", is_new: true }));
     const { getMe } = await import("./user");
-    expect(await getMe()).toEqual({ id: "u_1", name: "taeyeon", avatarUrl: "https://a/1.png", role: "admin" });
+    expect(await getMe()).toEqual({ id: "u_1", name: "이건우", avatarUrl: "https://a/1.png", role: "admin" });
   });
 
   it("role 이 없으면 일반 사용자로 본다", async () => {
@@ -48,9 +48,9 @@ describe("인증 · 내 정보 · 설정", () => {
   it("설정은 /users/me/settings · /github/installations · 목록 개수를 합친다", async () => {
     const calls = stubApi(({ path }) => {
       if (path === "/users/me/settings")
-        return { default_embedding: "obot", default_llm: "openai", default_branch: "obot/setup" };
+        return { default_embedding: "obot", default_llm: "openai", pr_branch: "obot/setup", theme: "dark" };
       if (path === "/github/installations")
-        return { installations: [{ account: "acme", repo_count: 3, url: "https://github.com/acme" }] };
+        return { installations: [{ account: "acme", repo_count: 3 }], install_url: "https://github.com/apps/obot/installations/new" };
       if (path === "/rags") return { rag_count: 2, document_count: 5, rags: [] };
       if (path === "/bots") return { pending_count: 0, bots: [{ bot_id: "b1" }, { bot_id: "b2" }] };
     });
@@ -65,7 +65,7 @@ describe("인증 · 내 정보 · 설정", () => {
   });
 
   it("기본값 수정은 PATCH /users/me/settings 로 바꿀 필드만 보낸다", async () => {
-    const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "claude", default_branch: "obot/setup" }));
+    const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "claude", pr_branch: "obot/setup", theme: "dark" }));
     const { updateBotDefaults } = await import("./user");
     const defaults = await updateBotDefaults({ llm: "Claude" });
     expect(calls[0]).toMatchObject({ method: "PATCH", path: "/users/me/settings", body: { default_llm: "claude" } });
@@ -73,7 +73,7 @@ describe("인증 · 내 정보 · 설정", () => {
   });
 
   it("OBot LLM 은 obot 으로 보낸다", async () => {
-    const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "obot", default_branch: "obot/setup" }));
+    const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "obot", pr_branch: "obot/setup" }));
     const { updateBotDefaults } = await import("./user");
     await updateBotDefaults({ llm: "OBot", embedding: "OBot" });
     expect(calls[0].body).toEqual({ default_llm: "obot", default_embedding: "obot" });
@@ -88,13 +88,19 @@ describe("인증 · 내 정보 · 설정", () => {
 });
 
 describe("GitHub", () => {
-  it("레포 목록은 repos 배열을 풀어 준다", async () => {
+  it("레포 목록은 repos 배열을 풀고 fastapi_app · recently_used 를 화면 값으로 바꾼다", async () => {
+    const repo = { full_name: "acme/shop-api", default_branch: "main", private: true, language: "Python", pushed_at: "2026-12-10T05:00:00Z" };
     stubApi(() => ({
-      repos: [{ full_name: "acme/shop-api", language: "Python", has_app: true, pushed_at: "2026-12-01", default_branch: "main" }],
+      repos: [
+        { ...repo, fastapi_app: "app/main.py", recently_used: true },
+        { ...repo, full_name: "acme/web", fastapi_app: null, recently_used: false },
+      ],
+      install_url: "https://github.com/apps/obot/installations/new",
     }));
     const { getRepos } = await import("./repo");
     expect(await getRepos()).toEqual([
-      { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: "2026-12-01", defaultBranch: "main" },
+      { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
+      { fullName: "acme/web", language: "Python", hasApp: false, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
     ]);
   });
 
@@ -107,25 +113,46 @@ describe("GitHub", () => {
   });
 });
 
-const rawRag = {
-  rag_id: "rag_8f2k",
-  name: "상품 안내",
-  repo: "acme/shop-api",
-  branch: "main",
-  embedding_mode: "obot",
-  status: "merged",
-  pr_number: 12,
-  created_at: "2026-12-01T00:00:00Z",
-  documents: [{ doc_id: "doc_1", name: "상품 목록", slug: "products", file_name: "products.csv", record_count: 128, status: "ok" }],
-};
-
 describe("RAG", () => {
-  it("목록은 rags 배열을 풀고 rag_id · embedding_mode · doc_id 를 바꾼다", async () => {
-    stubApi(() => ({ rag_count: 1, document_count: 1, rags: [rawRag] }));
+  it("목록은 rags 배열을 풀고 문서 개수만 담는다", async () => {
+    stubApi(() => ({
+      rag_count: 3,
+      document_count: 6,
+      rags: [
+        { rag_id: "rag_8f2k", name: "상품 안내", document_count: 3, embedding_mode: "obot", repo: "acme/shop-api", status: "pr_open", pr_number: 12, updated_at: "2026-12-10T07:00:00Z" },
+      ],
+    }));
     const { getRags } = await import("./rag");
     const [rag] = await getRags();
-    expect(rag).toMatchObject({ id: "rag_8f2k", embedding: "obot", prNumber: 12, status: "merged" });
-    expect(rag.documents[0]).toMatchObject({ id: "doc_1", fileName: "products.csv", recordCount: 128, status: "ok" });
+    expect(rag).toMatchObject({ id: "rag_8f2k", name: "상품 안내", embedding: "obot", repo: "acme/shop-api", status: "pr_open", prNumber: 12, documentCount: 3 });
+  });
+
+  it("상세는 문서 · 대상 · OBot 키를 합친다", async () => {
+    const calls = stubApi(({ path }) => {
+      if (path === "/rags/rag_8f2k/api-key") return { env_name: "OBOT_EMBED_KEY", key: "obk_live_8f2c00000000a91f", created_at: "2026-12-10T07:00:00Z" };
+      return {
+        rag_id: "rag_8f2k",
+        name: "상품 안내",
+        documents: [{ doc_id: "doc_1", name: "상품 목록", slug: "products", filename: "products.csv", records: 128, changed: true, endpoint: "/obot/rag/products/chat" }],
+        pending_changes: 1,
+        embedding_mode: "obot",
+        target: { repo: "acme/shop-api", base_branch: "main", head_branch: "obot/sangpum-annae", auto_router: true },
+        pull_requests: [{ number: 12 }],
+      };
+    });
+    const { getRag } = await import("./rag");
+    const rag = await getRag("rag_8f2k");
+    expect(rag).toMatchObject({ id: "rag_8f2k", repo: "acme/shop-api", branch: "main", embedding: "obot", prNumber: 12, embedKeyMasked: "obk_live_8f2c••••••••a91f" });
+    expect(rag?.documents).toEqual([{ id: "doc_1", name: "상품 목록", slug: "products", fileName: "products.csv", recordCount: 128, replaced: true }]);
+    expect(calls.map((c) => c.path).sort()).toEqual(["/rags/rag_8f2k", "/rags/rag_8f2k/api-key"]);
+  });
+
+  it("OBot 임베딩이 아니면 키 조회가 404 라 키를 비워 둔다", async () => {
+    stubApi(({ path }) =>
+      path.endsWith("/api-key") ? notFound() : { rag_id: "r1", name: "a", documents: [], embedding_mode: "user" },
+    );
+    const { getRag } = await import("./rag");
+    expect(await getRag("r1")).toMatchObject({ embedding: "user", embedKeyMasked: "" });
   });
 
   it("상세가 404 면 null", async () => {
@@ -135,7 +162,9 @@ describe("RAG", () => {
   });
 
   it("문서 추가는 multipart files[] · names[] 로 올린다", async () => {
-    const calls = stubApi(() => ({ documents: [{ doc_id: "doc_9", name: "반품 정책", slug: "returns", file_name: "returns.csv", record_count: 18 }] }));
+    const calls = stubApi(() => ({
+      documents: [{ doc_id: "doc_9", name: "반품 정책", slug: "returns", filename: "returns.csv", format: "csv", records: 18, fields: 3, status: "ok" }],
+    }));
     const { addRagDocument } = await import("./rag");
     const file = new File(["a,b"], "returns.csv");
     const doc = await addRagDocument("rag_1", { name: "반품 정책", fileName: "returns.csv", recordCount: 18, file });
@@ -143,48 +172,63 @@ describe("RAG", () => {
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/documents" });
     expect(form.getAll("files[]")).toEqual([file]);
     expect(form.getAll("names[]")).toEqual(["반품 정책"]);
-    expect(doc).toMatchObject({ id: "doc_9", slug: "returns", recordCount: 18 });
+    expect(doc).toEqual({ id: "doc_9", name: "반품 정책", slug: "returns", fileName: "returns.csv", recordCount: 18, status: "ok" });
   });
 
-  it("문서 교체는 PUT multipart file 로 보낸다", async () => {
-    const calls = stubApi(() => ({ doc_id: "doc_1", status: "ok", file_name: "new.csv", record_count: 7 }));
+  it("문서 하나가 실패(doc_id null)면 그 메시지로 에러", async () => {
+    stubApi(() => ({
+      documents: [{ doc_id: null, filename: "notes.txt", status: "error", error: { code: "INVALID_FILE", message: "JSON·JSONL·CSV만 올릴 수 있어요" } }],
+    }));
+    const { addRagDocument } = await import("./rag");
+    const error = await addRagDocument("rag_1", { name: "메모", fileName: "notes.txt", recordCount: 0, file: new File(["x"], "notes.txt") }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "INVALID_FILE", message: "JSON·JSONL·CSV만 올릴 수 있어요" });
+  });
+
+  it("문서 교체는 PUT multipart file 로 보내고 records 를 건수로 쓴다", async () => {
+    const calls = stubApi(() => ({ doc_id: "doc_1", status: "ok", records: 1300 }));
     const { replaceRagDocument } = await import("./rag");
     const file = new File(["a"], "new.csv");
     expect(await replaceRagDocument("rag_1", "doc_1", { fileName: "new.csv", recordCount: 7, file })).toEqual({
       fileName: "new.csv",
-      recordCount: 7,
+      recordCount: 1300,
     });
     expect(calls[0]).toMatchObject({ method: "PUT", path: "/rags/rag_1/documents/doc_1" });
     expect((calls[0].body as FormData).get("file")).toBe(file);
   });
 
-  it("변경사항 PR 은 pull-requests 로 만들고, 열릴 때까지 상태를 조회해 번호를 돌려준다", async () => {
+  it("변경사항 PR 은 type update 로 만들고, creating 이 끝날 때까지 조회해 number 를 돌려준다", async () => {
     vi.useFakeTimers();
     let polls = 0;
     const calls = stubApi(({ method, path }) => {
-      if (method === "POST") return Response.json({ pr_id: "pr_31", status: "processing" }, { status: 202 });
-      if (path === "/pull-requests/pr_31") return ++polls < 2 ? { pr_id: "pr_31", status: "processing" } : { pr_id: "pr_31", status: "open", pr_number: 31 };
+      if (method === "POST") return Response.json({ pr_id: "pr_31", status: "creating" }, { status: 202 });
+      if (path === "/pull-requests/pr_31")
+        return ++polls < 2
+          ? { pr_id: "pr_31", status: "creating", number: null, progress: { step: "build_index", done: 2, total: 4 } }
+          : { pr_id: "pr_31", status: "open", number: 31, url: "https://github.com/acme/shop-api/pull/31", mergeable: true, error: null };
     });
     const { sendRagChanges } = await import("./rag");
     const result = sendRagChanges("rag_1");
     await vi.runAllTimersAsync();
     expect(await result).toEqual({ prNumber: 31 });
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/pull-requests", body: { type: "update" } });
+    expect(polls).toBe(2);
   });
 
-  it("PR 상태가 failed 면 에러", async () => {
+  it("PR 상태가 failed 면 서버 메시지로 에러", async () => {
     vi.useFakeTimers();
     stubApi(({ method }) =>
-      method === "POST" ? Response.json({ pr_id: "pr_1", status: "processing" }, { status: 202 }) : { pr_id: "pr_1", status: "failed" },
+      method === "POST"
+        ? Response.json({ pr_id: "pr_1", status: "creating" }, { status: 202 })
+        : { pr_id: "pr_1", status: "failed", error: { code: "GITHUB_ERROR", message: "GitHub에 올리지 못했어요" } },
     );
     const { sendRagChanges } = await import("./rag");
     const result = sendRagChanges("rag_1").catch((e: unknown) => e);
     await vi.runAllTimersAsync();
-    expect(await result).toBeInstanceOf(Error);
+    expect(await result).toMatchObject({ message: "GitHub에 올리지 못했어요" });
   });
 
   it("키 재발급은 POST /rags/{id}/api-key/rotate", async () => {
-    const calls = stubApi(() => ({ key: "obk_live_aaaabbbbccccdddd", revoked_at: "2026-12-10" }));
+    const calls = stubApi(() => ({ key: "obk_live_aaaabbbbccccdddd", revoked_key_prefix: "obk_live_xx" }));
     const { reissueEmbedKey } = await import("./rag");
     expect(await reissueEmbedKey("rag_1")).toEqual({ key: "obk_live_aaaabbbbccccdddd", masked: "obk_live_aaaa••••••••dddd" });
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/api-key/rotate" });
@@ -196,34 +240,45 @@ const rawBot = {
   name: "쇼핑 도우미",
   slug: "shopping",
   rag_id: "rag_8f2k",
-  document_ids: ["doc_1"],
+  doc_ids: ["doc_1", "doc_2"],
   role: "상품 안내",
   tone: "friendly",
-  language: "한국어",
+  language: "ko",
   system_prompt: "너는 쇼핑 도우미야.",
-  status: "merged",
+  status: "modified",
   updated_at: "2026-12-01T00:00:00Z",
 };
 
 describe("봇", () => {
-  it("목록은 bots 배열을 풀고 bot_id · system_prompt 를 바꾼다", async () => {
-    stubApi(() => ({ pending_count: 0, bots: [rawBot] }));
+  it("목록은 bots 배열을 풀고 데이터 이름 · 문서 이름 · 레포를 담는다", async () => {
+    stubApi(() => ({
+      pending_count: 1,
+      bots: [
+        { bot_id: "bot_5", name: "쇼핑 도우미", slug: "shopping", rag_name: "상품 안내", documents: ["상품 목록", "자주 묻는 질문"], repo: "acme/shop-api", status: "modified", pr_number: null, endpoint: "/obot/bots/shopping/chat" },
+      ],
+    }));
     const { getBots } = await import("./bot");
-    expect(await getBots()).toEqual([
-      {
-        id: "bot_5",
-        name: "쇼핑 도우미",
-        slug: "shopping",
-        ragId: "rag_8f2k",
-        documentIds: ["doc_1"],
-        role: "상품 안내",
-        tone: "friendly",
-        language: "한국어",
-        prompt: "너는 쇼핑 도우미야.",
-        status: "merged",
-        updatedAt: "2026-12-01T00:00:00Z",
-      },
-    ]);
+    const [bot] = await getBots();
+    expect(bot).toMatchObject({ id: "bot_5", slug: "shopping", status: "modified", ragName: "상품 안내", documentNames: ["상품 목록", "자주 묻는 질문"], repo: "acme/shop-api" });
+    expect(bot.prNumber).toBeUndefined();
+  });
+
+  it("상세는 bot_id · doc_ids · system_prompt 를 옮기고 언어 코드를 글자로 바꾼다", async () => {
+    stubApi(() => rawBot);
+    const { getBot } = await import("./bot");
+    expect(await getBot("bot_5")).toEqual({
+      id: "bot_5",
+      name: "쇼핑 도우미",
+      slug: "shopping",
+      ragId: "rag_8f2k",
+      documentIds: ["doc_1", "doc_2"],
+      role: "상품 안내",
+      tone: "friendly",
+      language: "한국어",
+      prompt: "너는 쇼핑 도우미야.",
+      status: "modified",
+      updatedAt: "2026-12-01T00:00:00Z",
+    });
   });
 
   it("상세가 404 면 null", async () => {
@@ -232,16 +287,21 @@ describe("봇", () => {
     expect(await getBot("nope")).toBeNull();
   });
 
-  it("프롬프트 초안은 POST /bots/prompt-draft → system_prompt", async () => {
+  it("프롬프트 초안은 POST /bots/prompt-draft 에 rag_id · doc_ids · 언어 코드로 보낸다", async () => {
     const calls = stubApi(() => ({ system_prompt: "너는 쇼핑 도우미야." }));
     const { generatePrompt } = await import("./bot");
-    const prompt = await generatePrompt({ name: "쇼핑 도우미", role: "안내", documentNames: ["상품 목록"], tone: "friendly", language: "한국어" });
-    expect(prompt).toBe("너는 쇼핑 도우미야.");
-    expect(calls[0]).toMatchObject({
-      method: "POST",
-      path: "/bots/prompt-draft",
-      body: { name: "쇼핑 도우미", role: "안내", document_names: ["상품 목록"], tone: "friendly", language: "한국어" },
+    const prompt = await generatePrompt({
+      name: "쇼핑 도우미",
+      role: "안내",
+      documentNames: ["상품 목록"],
+      ragId: "rag_8f2k",
+      documentIds: ["doc_1"],
+      tone: "friendly",
+      language: "한국어",
     });
+    expect(prompt).toBe("너는 쇼핑 도우미야.");
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/bots/prompt-draft" });
+    expect(calls[0].body).toEqual({ name: "쇼핑 도우미", rag_id: "rag_8f2k", doc_ids: ["doc_1"], role: "안내", tone: "friendly", language: "ko" });
   });
 
   const input = {
@@ -254,36 +314,44 @@ describe("봇", () => {
     prompt: "너는 반품 도우미야.",
   };
 
-  it("새 봇은 POST /bots 로 slug · system_prompt 와 함께 저장한다", async () => {
-    const calls = stubApi(() => Response.json(rawBot, { status: 201 }));
+  it("새 봇은 POST /bots 로 slug 와 함께 저장하고, 응답에 없는 값은 보낸 값으로 채운다", async () => {
+    const calls = stubApi(() =>
+      Response.json({ bot_id: "bot_9", name: "반품 도우미", slug: "banpum-doumi", status: "draft", endpoint: "/obot/bots/banpum-doumi/chat" }, { status: 201 }),
+    );
     const { saveBot } = await import("./bot");
-    expect(await saveBot(input)).toMatchObject({ id: "bot_5" });
-    expect(calls[0]).toMatchObject({
-      method: "POST",
-      path: "/bots",
-      body: { name: "반품 도우미", slug: "banpum-doumi", rag_id: "rag_1", system_prompt: "너는 반품 도우미야." },
+    expect(await saveBot(input)).toMatchObject({ ...input, id: "bot_9", slug: "banpum-doumi", status: "draft" });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/bots" });
+    expect(calls[0].body).toEqual({
+      name: "반품 도우미",
+      slug: "banpum-doumi",
+      rag_id: "rag_1",
+      doc_ids: ["doc_1"],
+      role: "반품 안내",
+      tone: "polite",
+      language: "ko",
+      system_prompt: "너는 반품 도우미야.",
     });
   });
 
-  it("봇 수정은 PATCH /bots/{id}", async () => {
+  it("봇 수정은 PATCH /bots/{id}, 응답은 상세와 같다", async () => {
     const calls = stubApi(() => rawBot);
     const { saveBot } = await import("./bot");
-    await saveBot({ ...input, id: "bot_5" });
-    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/bots/bot_5", body: { system_prompt: "너는 반품 도우미야." } });
+    expect(await saveBot({ ...input, id: "bot_5" })).toMatchObject({ id: "bot_5", status: "modified" });
+    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/bots/bot_5", body: { system_prompt: "너는 반품 도우미야.", doc_ids: ["doc_1"] } });
   });
 
-  it("봇 PR 은 연결된 RAG 의 pull-requests 로 보낸다", async () => {
+  it("봇 PR 은 상세에서 rag_id 를 찾아 type bot 으로 보낸다", async () => {
     vi.useFakeTimers();
-    const calls = stubApi(({ method }) =>
-      method === "POST"
-        ? Response.json({ pr_id: "pr_40", status: "processing" }, { status: 202 })
-        : { pr_id: "pr_40", status: "open", pr_number: 40 },
-    );
+    const calls = stubApi(({ method, path }) => {
+      if (path === "/bots/bot_5") return rawBot;
+      if (method === "POST") return Response.json({ pr_id: "pr_40", status: "creating" }, { status: 202 });
+      return { pr_id: "pr_40", status: "open", number: 40 };
+    });
     const { sendBotPr } = await import("./bot");
-    const result = sendBotPr({ id: "bot_5", ragId: "rag_8f2k" });
+    const result = sendBotPr("bot_5");
     await vi.runAllTimersAsync();
     expect(await result).toEqual({ prNumber: 40 });
-    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_8f2k/pull-requests", body: { type: "update", bot_id: "bot_5" } });
+    expect(calls[1]).toMatchObject({ method: "POST", path: "/rags/rag_8f2k/pull-requests", body: { type: "bot", bot_id: "bot_5" } });
   });
 });
 
@@ -291,11 +359,11 @@ describe("관리자", () => {
   it("통계와 최근 목록을 /admin/stats · /admin/recent 에서 합친다", async () => {
     const calls = stubApi(({ path }) => {
       if (path.startsWith("/admin/stats"))
-        return { period: "30d", users: 120, rags: 40, documents: 300, bots: 25, pull_requests: 60, embed_tokens: 81000 };
+        return { period: "30d", users: 120, rags: 40, documents: 300, bots: 25, pull_requests: 60, embedding_tokens: 81000 };
       if (path.startsWith("/admin/recent"))
         return {
-          rags: [{ rag_id: "r1", name: "상품 안내", user: "acme", document_count: 3, embedding_mode: "user", created_at: "2026-12-01" }],
-          bots: [{ bot_id: "b1", name: "쇼핑 도우미", user: "acme", rag_name: "상품 안내", created_at: "2026-12-02" }],
+          rags: [{ name: "상품 안내", user: "acme", document_count: 3, embedding_mode: "user", created_at: "2026-12-01" }],
+          bots: [{ name: "쇼핑 도우미", user: "acme", rag_name: "상품 안내", created_at: "2026-12-02" }],
         };
     });
     const { getAdminStats } = await import("./admin");
@@ -306,8 +374,8 @@ describe("관리자", () => {
       botCount: 25,
       prCount: 60,
       embedTokenCount: 81000,
-      recentRags: [{ id: "r1", name: "상품 안내", owner: "acme", documentCount: 3, embedding: "user", createdAt: "2026-12-01" }],
-      recentBots: [{ id: "b1", name: "쇼핑 도우미", owner: "acme", ragName: "상품 안내", createdAt: "2026-12-02" }],
+      recentRags: [{ id: "recent_rag_0", name: "상품 안내", owner: "acme", documentCount: 3, embedding: "user", createdAt: "2026-12-01" }],
+      recentBots: [{ id: "recent_bot_0", name: "쇼핑 도우미", owner: "acme", ragName: "상품 안내", createdAt: "2026-12-02" }],
     });
     expect(calls.map((c) => c.path).sort()).toEqual(["/admin/recent?limit=10", "/admin/stats?period=30d"]);
   });

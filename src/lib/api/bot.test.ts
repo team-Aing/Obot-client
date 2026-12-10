@@ -85,7 +85,7 @@ describe("bot api (mock)", () => {
   });
 
   it("sendBotPr 은 새 PR 번호를, deleteBot 은 아무것도 돌려주지 않는다", async () => {
-    expect(await sendBotPr({ id: "bot_1", ragId: "rag_1" })).toEqual({ prNumber: 13 });
+    expect(await sendBotPr("bot_1")).toEqual({ prNumber: 13 });
     expect(await deleteBot("bot_1")).toBeUndefined();
   });
 });

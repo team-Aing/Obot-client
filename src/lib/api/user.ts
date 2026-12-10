@@ -55,7 +55,8 @@ function fromApi<K extends string>(table: Record<K, string>, value: string | und
 interface RawSettings {
   defaultEmbedding?: string;
   defaultLlm?: string;
-  defaultBranch?: string;
+  prBranch?: string;
+  theme?: string;
   embedTokens?: UserSettings["embedTokens"]; // 명세서에 없음: 키는 RAG 마다 (/rags/{id}/api-key)
 }
 
@@ -63,14 +64,13 @@ function toDefaults(raw: RawSettings): BotDefaults {
   return {
     embedding: fromApi(EMBEDDING_API, raw.defaultEmbedding, "OBot"),
     llm: fromApi(LLM_API, raw.defaultLlm, "Claude"),
-    branchName: raw.defaultBranch ?? "obot/setup",
+    branchName: raw.prBranch ?? "obot/setup",
   };
 }
 
 interface RawInstallation {
   account: string;
-  repoCount?: number;
-  url?: string;
+  repoCount: number;
 }
 
 export async function getSettings(): Promise<UserSettings> {
@@ -84,8 +84,8 @@ export async function getSettings(): Promise<UserSettings> {
   return {
     github: installations.map((i) => ({
       login: i.account,
-      repoCount: i.repoCount ?? 0,
-      url: i.url ?? `https://github.com/${i.account}`,
+      repoCount: i.repoCount,
+      url: `https://github.com/${i.account}`,
     })),
     defaults: toDefaults(settings),
     embedTokens: settings.embedTokens ?? [],
@@ -99,7 +99,7 @@ export async function updateBotDefaults(patch: Partial<BotDefaults>): Promise<Bo
   const body: RawSettings = {};
   if (patch.embedding) body.defaultEmbedding = EMBEDDING_API[patch.embedding];
   if (patch.llm) body.defaultLlm = LLM_API[patch.llm];
-  if (patch.branchName !== undefined) body.defaultBranch = patch.branchName;
+  if (patch.branchName !== undefined) body.prBranch = patch.branchName;
   return toDefaults(await apiFetch<RawSettings>("/users/me/settings", { method: "PATCH", json: body }));
 }
 

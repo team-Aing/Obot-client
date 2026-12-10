@@ -1,6 +1,6 @@
 import { mockBots } from "../mocks";
 import { branchNameFor } from "../text";
-import type { Bot, BotTone, PullRequestSummary, Rag } from "../types";
+import type { Bot, BotStatus, BotTone, PullRequestSummary, Rag } from "../types";
 import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
 import { openPullRequest } from "./pull-request";
 import { BranchExistsError, createRag, type CreateRagInput } from "./rag";
@@ -20,7 +20,9 @@ const TONE_RULE: Record<BotTone, string> = {
 export interface PromptInput {
   name: string;
   role: string;
-  documentNames: string[];
+  documentNames: string[]; // 목업 문구용
+  ragId?: string; // 명세서 요청 rag_id · doc_ids. 봇 만들기 위저드는 아직 RAG 를 먼저 만들지 않아 비어 있다
+  documentIds?: string[];
   tone: BotTone;
   language: string;
 }
@@ -36,23 +38,87 @@ export interface SaveBotInput {
   prompt: string;
 }
 
-// 명세서 응답 (camelCase 로 바꾼 뒤): bot_id · system_prompt 만 이름이 다르다
-type RawBot = Omit<Bot, "id" | "prompt"> & { botId: string; systemPrompt: string };
+// 명세서 언어 값은 코드(ko). 화면은 글자(한국어)
+const LANGUAGE_CODE: Record<string, string> = { 한국어: "ko", English: "en", 日本語: "ja" };
+const toLanguageCode = (label: string) => LANGUAGE_CODE[label] ?? label;
+const fromLanguageCode = (code: string) =>
+  Object.keys(LANGUAGE_CODE).find((label) => LANGUAGE_CODE[label] === code) ?? code;
 
-function fromRawBot({ botId, systemPrompt, ...rest }: RawBot): Bot {
-  return { id: botId, prompt: systemPrompt, ...rest };
+// 명세서 응답 (camelCase 로 바꾼 뒤)
+interface RawBotDetail {
+  botId: string;
+  name: string;
+  slug: string;
+  ragId: string;
+  docIds: string[];
+  role: string;
+  tone: BotTone;
+  language: string;
+  systemPrompt: string;
+  status: BotStatus;
+  prNumber?: number | null;
+  updatedAt: string;
+}
+
+interface RawBotListItem {
+  botId: string;
+  name: string;
+  slug: string;
+  ragName: string;
+  documents: string[];
+  repo: string;
+  status: BotStatus;
+  prNumber: number | null;
+}
+
+function fromRawBotDetail(raw: RawBotDetail): Bot {
+  return {
+    id: raw.botId,
+    name: raw.name,
+    slug: raw.slug,
+    ragId: raw.ragId,
+    documentIds: raw.docIds,
+    role: raw.role,
+    tone: raw.tone,
+    language: fromLanguageCode(raw.language),
+    prompt: raw.systemPrompt,
+    status: raw.status,
+    ...(raw.prNumber ? { prNumber: raw.prNumber } : {}),
+    updatedAt: raw.updatedAt,
+  };
+}
+
+// 목록에는 rag_id · doc_ids · 프롬프트가 없다: 화면에 필요한 이름만 채운다
+function fromRawBotListItem(raw: RawBotListItem): Bot {
+  return {
+    id: raw.botId,
+    name: raw.name,
+    slug: raw.slug,
+    ragId: "",
+    documentIds: [],
+    role: "",
+    tone: "friendly",
+    language: "",
+    prompt: "",
+    status: raw.status,
+    ...(raw.prNumber ? { prNumber: raw.prNumber } : {}),
+    updatedAt: "",
+    ragName: raw.ragName,
+    documentNames: raw.documents,
+    repo: raw.repo,
+  };
 }
 
 export async function getBots(): Promise<Bot[]> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockBots : [];
-  const { bots } = await apiFetch<{ pendingCount: number; bots: RawBot[] }>("/bots");
-  return bots.map(fromRawBot);
+  const { bots } = await apiFetch<{ pendingCount: number; bots: RawBotListItem[] }>("/bots");
+  return bots.map(fromRawBotListItem);
 }
 
 export async function getBot(id: string): Promise<Bot | null> {
   if (USE_MOCK) return (MOCK_SAMPLE ? mockBots : []).find((b) => b.id === id) ?? null;
-  const raw = await apiFetchOrNull<RawBot>(`/bots/${id}`);
-  return raw && fromRawBot(raw);
+  const raw = await apiFetchOrNull<RawBotDetail>(`/bots/${id}`);
+  return raw && fromRawBotDetail(raw);
 }
 
 /** 적은 역할을 AI가 시스템 프롬프트로 다듬는다 */
@@ -70,10 +136,17 @@ export async function generatePrompt(input: PromptInput): Promise<string> {
       "- 관계없는 질문에는 정중하게 다른 질문을 부탁해.",
     ].join("\n");
   }
-  // TODO(다음 PR): 명세서 요청에는 rag_id 도 있다. 위저드가 RAG 를 먼저 만들게 되면 함께 보낸다
+  // TODO(다음 PR): 봇 만들기 위저드가 RAG 를 먼저 만들게 되면 rag_id · doc_ids 도 채워진다
   const { systemPrompt } = await apiFetch<{ systemPrompt: string }>("/bots/prompt-draft", {
     method: "POST",
-    json: input,
+    json: {
+      name: input.name,
+      ragId: input.ragId,
+      docIds: input.documentIds,
+      role: input.role,
+      tone: input.tone,
+      language: toLanguageCode(input.language),
+    },
   });
   return systemPrompt;
 }
@@ -141,14 +214,25 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
       updatedAt: new Date().toISOString(),
     };
   }
-  const { id, prompt, ...fields } = input;
-  const raw = id
-    ? await apiFetch<RawBot>(`/bots/${id}`, { method: "PATCH", json: { ...fields, systemPrompt: prompt } })
-    : await apiFetch<RawBot>("/bots", {
-        method: "POST",
-        json: { ...fields, slug: branchNameFor(input.name).slice("obot/".length), systemPrompt: prompt },
-      });
-  return fromRawBot(raw);
+  const fields = {
+    name: input.name,
+    ragId: input.ragId,
+    docIds: input.documentIds,
+    role: input.role,
+    tone: input.tone,
+    language: toLanguageCode(input.language),
+    systemPrompt: input.prompt,
+  };
+  if (input.id) {
+    return fromRawBotDetail(await apiFetch<RawBotDetail>(`/bots/${input.id}`, { method: "PATCH", json: fields }));
+  }
+  // 봇 저장 응답은 bot_id · slug · status 만 준다: 나머지는 보낸 값으로 채운다
+  const slug = branchNameFor(input.name).slice("obot/".length);
+  const created = await apiFetch<{ botId: string; slug: string; status: BotStatus }>("/bots", {
+    method: "POST",
+    json: { ...fields, slug },
+  });
+  return { ...input, id: created.botId, slug: created.slug, status: created.status, updatedAt: new Date().toISOString() };
 }
 
 /** 봇 PR 이 만들 브랜치와 바뀌는 파일 */
@@ -156,10 +240,11 @@ export function botPrPlan(bot: Pick<Bot, "slug">) {
   return { branch: `obot/bot-${bot.slug}`, file: `obot_rag/bots/${bot.slug}.md` };
 }
 
-/** 봇 변경 PR: 명세서에는 봇 전용 PR 이 없어 연결된 RAG 의 pull-requests 로 bot_id 와 함께 보낸다 */
-export async function sendBotPr(bot: Pick<Bot, "id" | "ragId">): Promise<{ prNumber: number }> {
+/** 봇 PR: 연결된 RAG 의 pull-requests 에 type bot 으로 보낸다. 목록에는 rag_id 가 없어 상세에서 찾는다 */
+export async function sendBotPr(botId: string): Promise<{ prNumber: number }> {
   if (USE_MOCK) return { prNumber: 13 };
-  return openPullRequest(bot.ragId, { type: "update", botId: bot.id });
+  const bot = await apiFetch<RawBotDetail>(`/bots/${botId}`);
+  return openPullRequest(bot.ragId, { type: "bot", botId });
 }
 
 export async function deleteBot(botId: string): Promise<void> {

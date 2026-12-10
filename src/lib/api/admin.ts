@@ -2,19 +2,20 @@ import { mockAdminStats } from "../mocks";
 import type { AdminPeriod, AdminStats, EmbeddingKind } from "../types";
 import { USE_MOCK, apiFetch } from "./client";
 
-// 명세서: GET /admin/stats?period= · GET /admin/recent?limit=. 표에서 잘려 안 보이는 필드 이름은 백엔드 확인 필요
+// 명세서: GET /admin/stats?period= · GET /admin/recent?limit=
 interface RawStats {
   users: number;
   rags: number;
   documents: number;
   bots: number;
   pullRequests: number;
-  embedTokens: number;
+  embeddingTokens: number;
 }
 
+// 최근 목록에는 id 가 없다: 화면 key 용으로 순서를 붙인다
 interface RawRecent {
-  rags: { ragId: string; name: string; user: string; documentCount: number; embeddingMode: EmbeddingKind; createdAt: string }[];
-  bots: { botId: string; name: string; user: string; ragName: string; createdAt: string }[];
+  rags: { name: string; user: string; documentCount: number; embeddingMode: EmbeddingKind; createdAt: string }[];
+  bots: { name: string; user: string; ragName: string; createdAt: string }[];
 }
 
 const RECENT_LIMIT = 10;
@@ -50,15 +51,15 @@ export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminS
     documentCount: stats.documents,
     botCount: stats.bots,
     prCount: stats.pullRequests,
-    embedTokenCount: stats.embedTokens,
-    recentRags: recent.rags.map((r) => ({
-      id: r.ragId,
+    embedTokenCount: stats.embeddingTokens,
+    recentRags: recent.rags.map((r, i) => ({
+      id: `recent_rag_${i}`,
       name: r.name,
       owner: r.user,
       documentCount: r.documentCount,
       embedding: r.embeddingMode,
       createdAt: r.createdAt,
     })),
-    recentBots: recent.bots.map((b) => ({ id: b.botId, name: b.name, owner: b.user, ragName: b.ragName, createdAt: b.createdAt })),
+    recentBots: recent.bots.map((b, i) => ({ id: `recent_bot_${i}`, name: b.name, owner: b.user, ragName: b.ragName, createdAt: b.createdAt })),
   };
 }

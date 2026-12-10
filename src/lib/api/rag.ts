@@ -1,6 +1,6 @@
 import { slugFromFileName } from "../data-file";
 import { mockRags } from "../mocks";
-import type { EmbeddingKind, PullRequestSummary, Rag, RagDocument } from "../types";
+import type { DocumentStatus, EmbeddingKind, PullRequestSummary, Rag, RagDocument, RagStatus } from "../types";
 import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
 import { openPullRequest } from "./pull-request";
 import { isBranchAvailable } from "./repo";
@@ -51,32 +51,97 @@ function maskKey(key: string) {
   return `${key.slice(0, 13)}••••••••${key.slice(-4)}`;
 }
 
-// 명세서 응답 (camelCase 로 바꾼 뒤): rag_id · embedding_mode · doc_id 처럼 이름이 다른 필드만 옮긴다
-type RawDocument = Omit<RagDocument, "id"> & { docId: string };
-type RawRag = Omit<Rag, "id" | "embedding" | "documents"> & {
-  ragId: string;
-  embeddingMode: EmbeddingKind;
-  documents?: RawDocument[];
-};
-
-function fromRawDocument({ docId, ...rest }: RawDocument): RagDocument {
-  return { id: docId, ...rest };
+// 명세서 응답 (camelCase 로 바꾼 뒤)
+interface RawDocument {
+  docId: string | null; // 업로드 실패한 파일은 null
+  name?: string;
+  slug?: string;
+  filename?: string;
+  records?: number;
+  status?: DocumentStatus;
+  changed?: boolean; // 교체됐지만 아직 PR 로 안 보냄
+  error?: { code: string; message: string };
 }
 
-function fromRawRag({ ragId, embeddingMode, documents, ...rest }: RawRag): Rag {
-  return { id: ragId, embedding: embeddingMode, documents: (documents ?? []).map(fromRawDocument), ...rest };
+interface RawRagListItem {
+  ragId: string;
+  name: string;
+  documentCount: number;
+  embeddingMode: EmbeddingKind;
+  repo: string;
+  status: RagStatus;
+  prNumber: number | null;
+  updatedAt: string;
+}
+
+interface RawRagDetail {
+  ragId: string;
+  name: string;
+  documents: RawDocument[];
+  embeddingMode: EmbeddingKind;
+  target?: { repo: string; baseBranch: string; headBranch: string; autoRouter: boolean };
+  status?: RagStatus; // 상세 예시에는 없음: 백엔드 확인 필요
+  prNumber?: number | null;
+  pullRequests?: { number?: number }[];
+  createdAt?: string;
+}
+
+function fromRawDocument(raw: RawDocument): RagDocument {
+  if (!raw.docId) throw new ApiError(422, raw.error?.message ?? "파일을 올리지 못했어요", raw.error?.code);
+  return {
+    id: raw.docId,
+    name: raw.name ?? raw.filename ?? "",
+    slug: raw.slug ?? "",
+    fileName: raw.filename ?? "",
+    recordCount: raw.records ?? 0,
+    status: raw.status,
+    ...(raw.changed ? { replaced: true } : {}),
+  };
+}
+
+function fromRawRagListItem(raw: RawRagListItem): Rag {
+  return {
+    id: raw.ragId,
+    name: raw.name,
+    repo: raw.repo,
+    branch: "",
+    embedding: raw.embeddingMode,
+    documents: [],
+    documentCount: raw.documentCount,
+    status: raw.status,
+    prNumber: raw.prNumber ?? 0,
+    embedKeyMasked: "",
+    createdAt: raw.updatedAt,
+  };
 }
 
 export async function getRags(): Promise<Rag[]> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockRags : [];
-  const { rags } = await apiFetch<{ rags: RawRag[] }>("/rags");
-  return rags.map(fromRawRag);
+  const { rags } = await apiFetch<{ rags: RawRagListItem[] }>("/rags");
+  return rags.map(fromRawRagListItem);
 }
 
+/** 상세 + (OBot 임베딩이면) 키. 키는 obot 모드가 아니면 404 라 비워 둔다 */
 export async function getRag(id: string): Promise<Rag | null> {
   if (USE_MOCK) return (MOCK_SAMPLE ? mockRags : []).find((r) => r.id === id) ?? null;
-  const raw = await apiFetchOrNull<RawRag>(`/rags/${id}`);
-  return raw && fromRawRag(raw);
+  const [raw, apiKey] = await Promise.all([
+    apiFetchOrNull<RawRagDetail>(`/rags/${id}`),
+    apiFetchOrNull<{ envName: string; key: string }>(`/rags/${id}/api-key`),
+  ]);
+  if (!raw) return null;
+  const lastPr = raw.pullRequests?.at(-1)?.number;
+  return {
+    id: raw.ragId,
+    name: raw.name,
+    repo: raw.target?.repo ?? "",
+    branch: raw.target?.baseBranch ?? "",
+    embedding: raw.embeddingMode,
+    documents: raw.documents.map(fromRawDocument),
+    status: raw.status ?? "draft",
+    prNumber: raw.prNumber ?? lastPr ?? 0,
+    embedKeyMasked: apiKey ? maskKey(apiKey.key) : "",
+    createdAt: raw.createdAt ?? "",
+  };
 }
 
 // TODO(다음 PR): 명세서는 RAG 를 단계마다 저장한다 (POST /rags → 문서 → 이름 → PR 대상 → 요약 → PR).
@@ -154,8 +219,8 @@ export async function replaceRagDocument(
   if (USE_MOCK) return { fileName: input.fileName, recordCount: input.recordCount };
   const form = new FormData();
   form.append("file", input.file);
-  const doc = await apiFetch<Partial<RawDocument>>(`/rags/${ragId}/documents/${docId}`, { method: "PUT", form });
-  return { fileName: doc.fileName ?? input.fileName, recordCount: doc.recordCount ?? input.recordCount };
+  const doc = await apiFetch<RawDocument>(`/rags/${ragId}/documents/${docId}`, { method: "PUT", form });
+  return { fileName: input.fileName, recordCount: doc.records ?? input.recordCount };
 }
 
 export async function deleteRagDocument(ragId: string, docId: string): Promise<void> {

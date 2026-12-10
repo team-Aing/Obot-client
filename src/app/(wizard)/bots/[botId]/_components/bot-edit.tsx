@@ -59,6 +59,8 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
         await generatePrompt({
           name: form.name,
           role: form.role,
+          ragId: bot.ragId,
+          documentIds: form.documentIds,
           documentNames: rag?.documents.filter((d) => form.documentIds.includes(d.id)).map((d) => d.name) ?? [],
           tone: form.tone,
           language: form.language,
