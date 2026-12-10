@@ -79,6 +79,8 @@ export function BotList({
   const closeToast = useCallback(() => setToast(null), []);
 
   const ragOf = (bot: Bot) => rags.find((r) => r.id === bot.ragId);
+  // 실제 API 봇 목록은 rag_id 없이 repo · rag_name 을 바로 준다
+  const repoOf = (bot: Bot) => ragOf(bot)?.repo ?? bot.repo;
   const unsent = bots.filter(pending).length;
 
   function closeConfirm() {
@@ -98,7 +100,7 @@ export function BotList({
     } finally {
       setSending(false);
     }
-    const rag = ragOf(bot);
+    const repo = repoOf(bot);
     setBots((prev) =>
       prev.map((b) =>
         b.id === bot.id ? { ...b, status: "pr_open", prNumber } : b,
@@ -106,17 +108,18 @@ export function BotList({
     );
     setConfirming(null);
     setToast({
-      message: `PR #${prNumber}을 ${rag?.repo ?? "레포"}에 보냈어요`,
-      action: rag
+      message: `PR #${prNumber}을 ${repo ?? "레포"}에 보냈어요`,
+      action: repo
         ? {
             label: "GitHub에서 보기",
-            href: `https://github.com/${rag.repo}/pull/${prNumber}`,
+            href: `https://github.com/${repo}/pull/${prNumber}`,
           }
         : undefined,
     });
   }
 
   const confirmRag = confirming ? ragOf(confirming) : undefined;
+  const confirmRepo = confirming ? repoOf(confirming) : undefined;
   const plan = confirming ? botPrPlan(confirming) : null;
 
   // 공용 헤더와 같은 배경(bg-canvas, (app) 레이아웃)을 그대로 써서 상단바와 본문 색을 맞춘다
@@ -184,7 +187,7 @@ export function BotList({
                     <StatusChip bot={bot} />
                   </div>
                   <p className="mt-[7px] truncate text-[14.95px] text-app-body">
-                    {botSourceLabel(ragOf(bot), bot.documentIds)}
+                    {botSourceLabel(ragOf(bot), bot)}
                   </p>
                   <p className="mt-[6px] truncate text-[13.16px] text-app-body">
                     POST /obot/bots/{bot.slug}/chat
@@ -225,7 +228,7 @@ export function BotList({
         title={`${confirming?.name ?? ""} ${confirming?.status === "draft" ? "봇" : "수정"}을 레포에 보낼까요?`}
         description={
           <>
-            {confirmRag?.repo}에 PR을 열어요.
+            {confirmRepo}에 PR을 열어요.
             <br />
             바뀌는 건 봇 프롬프트뿐이라 .env는 그대로 둬도 돼요.
           </>
@@ -235,7 +238,7 @@ export function BotList({
           <>
             <dl className="rounded-[12px] bg-bot-summary px-4 py-1 text-sm leading-[1.4]">
               {[
-                ["레포", `${confirmRag?.repo} · ${confirmRag?.branch}`, false],
+                ["레포", [confirmRepo, confirmRag?.branch].filter(Boolean).join(" · "), false],
                 ["OBot이 만들 브랜치", plan.branch, false],
                 ["바뀌는 파일", plan.file, true],
               ].map(([k, v, mono]) => (

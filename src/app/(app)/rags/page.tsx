@@ -28,7 +28,7 @@ const STEPS = ["봇 만들기", "문서 올리기", "임베딩 고르기", "PR �
 // Figma "나의 래그" · "나의 RAG · 처음". 봇을 만들면서 넣은 데이터를 모아 본다
 export default async function RagsPage() {
   const rags = await getRags();
-  const documentCount = rags.reduce((sum, rag) => sum + rag.documents.length, 0);
+  const documentCount = rags.reduce((sum, rag) => sum + (rag.documentCount ?? rag.documents.length), 0);
 
   return (
     <div className="mx-auto w-full max-w-[1022px] px-4 pt-[61px] pb-20 leading-[1.2]">
@@ -88,7 +88,7 @@ export default async function RagsPage() {
               >
                 <span className="flex h-[52.5px] w-[53.75px] shrink-0 flex-col items-center justify-center rounded-[10px] bg-app-soft">
                   <span className="text-xl leading-none font-bold text-app-title">
-                    {rag.documents.length}
+                    {rag.documentCount ?? rag.documents.length}
                   </span>
                   <span className="mt-[5px] text-[10px] leading-none text-app-muted">문서</span>
                 </span>

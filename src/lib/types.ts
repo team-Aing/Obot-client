@@ -55,6 +55,7 @@ export interface Rag {
   prNumber: number;
   embedKeyMasked: string;
   createdAt: string;
+  documentCount?: number; // 실제 API 목록(GET /rags)은 문서 배열 없이 개수만 준다
 }
 
 // RAG 만들기 3단계: PR 을 받을 내 GitHub 레포
@@ -99,6 +100,10 @@ export interface Bot {
   status: BotStatus;
   prNumber?: number;
   updatedAt: string;
+  // 실제 API 목록(GET /bots)에만 있는 값: rag_id · doc_ids 대신 이름을 바로 준다
+  ragName?: string;
+  documentNames?: string[];
+  repo?: string;
 }
 
 export type AdminPeriod = "7d" | "30d" | "all";

@@ -1,7 +1,8 @@
 import { slugFromFileName } from "../data-file";
 import { mockRags } from "../mocks";
-import type { EmbeddingKind, PullRequestSummary, Rag, RagDocument } from "../types";
-import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
+import type { DocumentStatus, EmbeddingKind, PullRequestSummary, Rag, RagDocument, RagStatus } from "../types";
+import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
+import { openPullRequest } from "./pull-request";
 import { isBranchAvailable } from "./repo";
 
 export interface NewRagDocument {
@@ -9,6 +10,9 @@ export interface NewRagDocument {
   fileName: string;
   recordCount: number;
 }
+
+/** 서버에 올리는 문서: 명세서는 파일을 multipart 로 받는다 */
+export type UploadRagDocument = NewRagDocument & { file: File };
 
 export interface CreateRagInput {
   name: string;
@@ -47,16 +51,101 @@ function maskKey(key: string) {
   return `${key.slice(0, 13)}••••••••${key.slice(-4)}`;
 }
 
+// 명세서 응답 (camelCase 로 바꾼 뒤)
+interface RawDocument {
+  docId: string | null; // 업로드 실패한 파일은 null
+  name?: string;
+  slug?: string;
+  filename?: string;
+  records?: number;
+  status?: DocumentStatus;
+  changed?: boolean; // 교체됐지만 아직 PR 로 안 보냄
+  error?: { code: string; message: string };
+}
+
+interface RawRagListItem {
+  ragId: string;
+  name: string;
+  documentCount: number;
+  embeddingMode: EmbeddingKind;
+  repo: string;
+  status: RagStatus;
+  prNumber: number | null;
+  updatedAt: string;
+}
+
+interface RawRagDetail {
+  ragId: string;
+  name: string;
+  documents: RawDocument[];
+  embeddingMode: EmbeddingKind;
+  target?: { repo: string; baseBranch: string; headBranch: string; autoRouter: boolean };
+  status?: RagStatus; // 상세 예시에는 없음: 백엔드 확인 필요
+  prNumber?: number | null;
+  pullRequests?: { number?: number }[];
+  createdAt?: string;
+}
+
+function fromRawDocument(raw: RawDocument): RagDocument {
+  if (!raw.docId) throw new ApiError(422, raw.error?.message ?? "파일을 올리지 못했어요", raw.error?.code);
+  return {
+    id: raw.docId,
+    name: raw.name ?? raw.filename ?? "",
+    slug: raw.slug ?? "",
+    fileName: raw.filename ?? "",
+    recordCount: raw.records ?? 0,
+    status: raw.status,
+    ...(raw.changed ? { replaced: true } : {}),
+  };
+}
+
+function fromRawRagListItem(raw: RawRagListItem): Rag {
+  return {
+    id: raw.ragId,
+    name: raw.name,
+    repo: raw.repo,
+    branch: "",
+    embedding: raw.embeddingMode,
+    documents: [],
+    documentCount: raw.documentCount,
+    status: raw.status,
+    prNumber: raw.prNumber ?? 0,
+    embedKeyMasked: "",
+    createdAt: raw.updatedAt,
+  };
+}
+
 export async function getRags(): Promise<Rag[]> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockRags : [];
-  return apiFetch<Rag[]>("/rags");
+  const { rags } = await apiFetch<{ rags: RawRagListItem[] }>("/rags");
+  return rags.map(fromRawRagListItem);
 }
 
+/** 상세 + (OBot 임베딩이면) 키. 키는 obot 모드가 아니면 404 라 비워 둔다 */
 export async function getRag(id: string): Promise<Rag | null> {
   if (USE_MOCK) return (MOCK_SAMPLE ? mockRags : []).find((r) => r.id === id) ?? null;
-  return apiFetch<Rag>(`/rags/${id}`);
+  const [raw, apiKey] = await Promise.all([
+    apiFetchOrNull<RawRagDetail>(`/rags/${id}`),
+    apiFetchOrNull<{ envName: string; key: string }>(`/rags/${id}/api-key`),
+  ]);
+  if (!raw) return null;
+  const lastPr = raw.pullRequests?.at(-1)?.number;
+  return {
+    id: raw.ragId,
+    name: raw.name,
+    repo: raw.target?.repo ?? "",
+    branch: raw.target?.baseBranch ?? "",
+    embedding: raw.embeddingMode,
+    documents: raw.documents.map(fromRawDocument),
+    status: raw.status ?? "draft",
+    prNumber: raw.prNumber ?? lastPr ?? 0,
+    embedKeyMasked: apiKey ? maskKey(apiKey.key) : "",
+    createdAt: raw.createdAt ?? "",
+  };
 }
 
+// TODO(다음 PR): 명세서는 RAG 를 단계마다 저장한다 (POST /rags → 문서 → 이름 → PR 대상 → 요약 → PR).
+// 위저드를 단계별 호출로 바꿀 때 createRag · issueEmbedKey · createBot 의 실제 API 부분을 바꾼다
 export async function createRag(input: CreateRagInput): Promise<CreatedRag> {
   if (USE_MOCK) {
     if (!(await isBranchAvailable(input.repo, input.newBranch))) {
@@ -98,7 +187,7 @@ export async function createRag(input: CreateRagInput): Promise<CreatedRag> {
     };
   }
   try {
-    return await apiFetch<CreatedRag>("/rags", { method: "POST", body: JSON.stringify(input) });
+    return await apiFetch<CreatedRag>("/rags", { method: "POST", json: input });
   } catch (e) {
     if (e instanceof ApiError && e.code === "BRANCH_EXISTS") throw new BranchExistsError(input.newBranch);
     throw e;
@@ -113,24 +202,25 @@ export async function issueEmbedKey(): Promise<{ key: string; masked: string }> 
 
 // 아래 문서 변경은 OBot 인덱스에 바로 반영되고, 레포에는 sendRagChanges 로 PR 을 보내야 반영된다
 
-export async function addRagDocument(ragId: string, input: NewRagDocument): Promise<RagDocument> {
+export async function addRagDocument(ragId: string, input: UploadRagDocument): Promise<RagDocument> {
   if (USE_MOCK) return toDocument(input);
-  return apiFetch<RagDocument>(`/rags/${ragId}/documents`, {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+  const form = new FormData();
+  form.append("files[]", input.file);
+  form.append("names[]", input.name);
+  const { documents } = await apiFetch<{ documents: RawDocument[] }>(`/rags/${ragId}/documents`, { method: "POST", form });
+  return fromRawDocument(documents[0]);
 }
 
 export async function replaceRagDocument(
   ragId: string,
   docId: string,
-  input: Omit<NewRagDocument, "name">,
+  input: Omit<UploadRagDocument, "name">,
 ): Promise<Pick<RagDocument, "fileName" | "recordCount">> {
   if (USE_MOCK) return { fileName: input.fileName, recordCount: input.recordCount };
-  return apiFetch(`/rags/${ragId}/documents/${docId}`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  });
+  const form = new FormData();
+  form.append("file", input.file);
+  const doc = await apiFetch<RawDocument>(`/rags/${ragId}/documents/${docId}`, { method: "PUT", form });
+  return { fileName: input.fileName, recordCount: doc.records ?? input.recordCount };
 }
 
 export async function deleteRagDocument(ragId: string, docId: string): Promise<void> {
@@ -143,12 +233,13 @@ export async function sendRagChanges(ragId: string): Promise<{ prNumber: number 
     const rag = MOCK_SAMPLE ? mockRags.find((r) => r.id === ragId) : undefined;
     return { prNumber: (rag?.prNumber ?? 0) + 1 };
   }
-  return apiFetch(`/rags/${ragId}/pulls`, { method: "POST" });
+  return openPullRequest(ragId, { type: "update" });
 }
 
 export async function reissueEmbedKey(ragId: string): Promise<{ key: string; masked: string }> {
   if (USE_MOCK) return randomKey();
-  return apiFetch(`/rags/${ragId}/embed-key`, { method: "POST" });
+  const { key } = await apiFetch<{ key: string }>(`/rags/${ragId}/api-key/rotate`, { method: "POST" });
+  return { key, masked: maskKey(key) };
 }
 
 function randomKey() {

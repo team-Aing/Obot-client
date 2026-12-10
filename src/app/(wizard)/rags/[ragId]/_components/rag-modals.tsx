@@ -24,7 +24,7 @@ export function AddDocumentModal({
   onAdded: (doc: RagDocument) => void;
 }) {
   const [name, setName] = useState("");
-  const [file, setFile] = useState<DataFileInfo | null>(null);
+  const [file, setFile] = useState<(DataFileInfo & { file: File }) | null>(null); // 읽은 정보 + 서버에 올릴 원본 파일
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function AddDocumentModal({
   async function pick(f: File | undefined) {
     if (!f) return;
     try {
-      setFile(await inspectDataFile(f));
+      setFile({ ...(await inspectDataFile(f)), file: f });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "파일을 읽지 못했어요");
@@ -56,6 +56,7 @@ export function AddDocumentModal({
         name: name.trim(),
         fileName: file.fileName,
         recordCount: file.recordCount,
+        file: file.file,
       });
       onAdded(doc);
       reset();
