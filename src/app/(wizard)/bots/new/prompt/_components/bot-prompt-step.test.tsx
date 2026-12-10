@@ -51,4 +51,15 @@ describe("BotPromptStep", () => {
     await waitFor(() => expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("너는 다시 만든 도우미야."));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("AI 프롬프트 줄의 글자와 아이콘은 보라색이 아니라 거의 검은 회색이다", () => {
+    const { container } = render(
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={draft} autoNext={false} variant="bot">
+        <BotPromptStep />
+      </Wizard>,
+    );
+    expect(container.querySelector(".text-app-purple")).toBeNull();
+    expect(container.querySelector('img[src*="purple"]')).toBeNull();
+    expect(screen.getByText("AI가 다듬은 시스템 프롬프트").parentElement?.className).toContain("text-app-title");
+  });
 });
