@@ -1,6 +1,23 @@
 import { mockAdminStats } from "../mocks";
-import type { AdminPeriod, AdminStats } from "../types";
+import type { AdminPeriod, AdminStats, EmbeddingKind } from "../types";
 import { USE_MOCK, apiFetch } from "./client";
+
+// 명세서: GET /admin/stats?period= · GET /admin/recent?limit=. 표에서 잘려 안 보이는 필드 이름은 백엔드 확인 필요
+interface RawStats {
+  users: number;
+  rags: number;
+  documents: number;
+  bots: number;
+  pullRequests: number;
+  embedTokens: number;
+}
+
+interface RawRecent {
+  rags: { ragId: string; name: string; user: string; documentCount: number; embeddingMode: EmbeddingKind; createdAt: string }[];
+  bots: { botId: string; name: string; user: string; ragName: string; createdAt: string }[];
+}
+
+const RECENT_LIMIT = 10;
 
 const DAYS: Record<AdminPeriod, number | null> = { "7d": 7, "30d": 30, all: null };
 
@@ -23,5 +40,25 @@ export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminS
       recentBots: mockAdminStats.recentBots.filter((b) => Date.parse(b.createdAt) >= since),
     };
   }
-  return apiFetch<AdminStats>(`/admin/stats?period=${period}`);
+  const [stats, recent] = await Promise.all([
+    apiFetch<RawStats>(`/admin/stats?period=${period}`),
+    apiFetch<RawRecent>(`/admin/recent?limit=${RECENT_LIMIT}`),
+  ]);
+  return {
+    userCount: stats.users,
+    ragCount: stats.rags,
+    documentCount: stats.documents,
+    botCount: stats.bots,
+    prCount: stats.pullRequests,
+    embedTokenCount: stats.embedTokens,
+    recentRags: recent.rags.map((r) => ({
+      id: r.ragId,
+      name: r.name,
+      owner: r.user,
+      documentCount: r.documentCount,
+      embedding: r.embeddingMode,
+      createdAt: r.createdAt,
+    })),
+    recentBots: recent.bots.map((b) => ({ id: b.botId, name: b.name, owner: b.user, ragName: b.ragName, createdAt: b.createdAt })),
+  };
 }

@@ -38,19 +38,48 @@ async function toApiError(res: Response) {
   return new ApiError(res.status, text || res.statusText);
 }
 
-export async function apiFetch<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+// 명세서 필드는 snake_case (rag_id, embedding_mode), 화면 코드는 camelCase. 경계에서 한 번만 바꾼다
+function convertKeys(value: unknown, key: (k: string) => string): unknown {
+  if (Array.isArray(value)) return value.map((v) => convertKeys(v, key));
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [key(k), convertKeys(v, key)]));
+  }
+  return value;
+}
+
+export const toCamel = (value: unknown) => convertKeys(value, (k) => k.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase()));
+export const toSnake = (value: unknown) => convertKeys(value, (k) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+
+export interface ApiInit {
+  method?: string;
+  json?: unknown; // snake_case 로 바꿔 JSON 으로 보낸다
+  form?: FormData; // multipart (파일 업로드). Content-Type 은 브라우저가 boundary 와 함께 붙인다
+}
+
+export async function apiFetch<T>(path: string, { method, json, form }: ApiInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
+    method,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...init.headers },
+    ...(form
+      ? { body: form }
+      : json !== undefined
+        ? { body: JSON.stringify(toSnake(json)), headers: { "Content-Type": "application/json" } }
+        : {}),
   });
 
   if (!res.ok) {
     throw await toApiError(res);
   }
   if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  return toCamel(await res.json()) as T;
+}
+
+/** 없는 항목(404)이면 null */
+export async function apiFetchOrNull<T>(path: string): Promise<T | null> {
+  try {
+    return await apiFetch<T>(path);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
 }

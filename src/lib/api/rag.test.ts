@@ -54,6 +54,7 @@ describe("rag api (mock)", () => {
       name: "반품 정책",
       fileName: "returns.csv",
       recordCount: 18,
+      file: new File(["a,b"], "returns.csv"),
     });
     expect(doc).toMatchObject({ name: "반품 정책", slug: "returns", recordCount: 18 });
   });

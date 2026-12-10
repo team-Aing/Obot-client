@@ -91,7 +91,7 @@ export function BotList({
     setSendError(null);
     let prNumber: number;
     try {
-      ({ prNumber } = await sendBotPr(bot.id));
+      ({ prNumber } = await sendBotPr(bot));
     } catch {
       setSendError("PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.");
       return;

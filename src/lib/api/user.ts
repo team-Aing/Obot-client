@@ -6,16 +6,19 @@ import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 export type OAuthProvider = "github" | "datagsm";
 
-/** OAuth 시작 URL. 인증이 끝나면 /signup 으로 돌아와 계정을 확인한다 */
+/**
+ * OAuth 시작 URL. 목업은 /signup 에서 가짜 세션을 만든다.
+ * 실제 API 는 콜백(/auth/{provider}/callback)이 세션 쿠키를 붙여 첫 가입이면 /welcome, 아니면 / 로 보낸다 (/ 는 proxy 가 /bots 로)
+ */
 export function getLoginUrl(provider: OAuthProvider): string {
   if (USE_MOCK) return "/signup";
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  return `${base}/auth/${provider}?redirect=/signup`;
+  return `${base}/auth/${provider}/login`;
 }
 
 /**
- * GitHub 인증 후 OBot 계정을 만들거나 찾는다.
- * isNewUser 면 가입 완료 화면(/welcome), 아니면 바로 /rags 로 보낸다
+ * 목업 전용: 가입 화면(/signup)에서 세션을 만들고 새 사용자인지 알려 준다.
+ * 실제 API 에는 가입 호출이 없다 (콜백이 계정을 만들고 바로 /welcome 으로 보낸다)
  */
 export async function completeSignup(): Promise<{ isNewUser: boolean }> {
   if (USE_MOCK) {
@@ -24,28 +27,83 @@ export async function completeSignup(): Promise<{ isNewUser: boolean }> {
     if (typeof document !== "undefined") document.cookie = `${SESSION_COOKIE}=mock; path=/`;
     return { isNewUser: true };
   }
-  return apiFetch<{ isNewUser: boolean }>("/auth/signup", { method: "POST" });
+  throw new Error("실제 API 는 로그인 콜백이 가입까지 처리해요");
+}
+
+interface RawMe {
+  userId: string;
+  githubLogin: string;
+  name?: string;
+  avatarUrl?: string;
+  role?: User["role"];
 }
 
 export async function getMe(): Promise<User> {
   if (USE_MOCK) return mockUser;
-  return apiFetch<User>("/users/me");
+  const me = await apiFetch<RawMe>("/users/me");
+  return { id: me.userId, name: me.name ?? me.githubLogin, avatarUrl: me.avatarUrl ?? "", role: me.role ?? "user" };
+}
+
+// 명세서 설정 값은 소문자 (예: default_llm "openai"). 화면은 고르는 글자 그대로
+const EMBEDDING_API: Record<BotDefaults["embedding"], string> = { OBot: "obot", Voyage: "voyage", OpenAI: "openai" };
+const LLM_API: Record<BotDefaults["llm"], string> = { Claude: "claude", GPT: "openai", OBot: "obot" };
+
+function fromApi<K extends string>(table: Record<K, string>, value: string | undefined, fallback: K): K {
+  return (Object.keys(table) as K[]).find((k) => table[k] === value) ?? fallback;
+}
+
+interface RawSettings {
+  defaultEmbedding?: string;
+  defaultLlm?: string;
+  defaultBranch?: string;
+  embedTokens?: UserSettings["embedTokens"]; // 명세서에 없음: 키는 RAG 마다 (/rags/{id}/api-key)
+}
+
+function toDefaults(raw: RawSettings): BotDefaults {
+  return {
+    embedding: fromApi(EMBEDDING_API, raw.defaultEmbedding, "OBot"),
+    llm: fromApi(LLM_API, raw.defaultLlm, "Claude"),
+    branchName: raw.defaultBranch ?? "obot/setup",
+  };
+}
+
+interface RawInstallation {
+  account: string;
+  repoCount?: number;
+  url?: string;
 }
 
 export async function getSettings(): Promise<UserSettings> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockSettings : mockNewUserSettings;
-  return apiFetch<UserSettings>("/users/me/settings");
+  const [settings, { installations }, rags, { bots }] = await Promise.all([
+    apiFetch<RawSettings>("/users/me/settings"),
+    apiFetch<{ installations: RawInstallation[] }>("/github/installations"),
+    apiFetch<{ ragCount: number; documentCount: number }>("/rags"),
+    apiFetch<{ bots: unknown[] }>("/bots"),
+  ]);
+  return {
+    github: installations.map((i) => ({
+      login: i.account,
+      repoCount: i.repoCount ?? 0,
+      url: i.url ?? `https://github.com/${i.account}`,
+    })),
+    defaults: toDefaults(settings),
+    embedTokens: settings.embedTokens ?? [],
+    counts: { rags: rags.ragCount, documents: rags.documentCount, bots: bots.length },
+  };
 }
 
+/** 명세서: PATCH /users/me/settings 에 바꿀 필드만 보낸다. 응답은 설정 조회와 같다 */
 export async function updateBotDefaults(patch: Partial<BotDefaults>): Promise<BotDefaults> {
   if (USE_MOCK) return { ...mockSettings.defaults, ...patch };
-  return apiFetch<BotDefaults>("/users/me/settings/defaults", {
-    method: "PATCH",
-    body: JSON.stringify(patch),
-  });
+  const body: RawSettings = {};
+  if (patch.embedding) body.defaultEmbedding = EMBEDDING_API[patch.embedding];
+  if (patch.llm) body.defaultLlm = LLM_API[patch.llm];
+  if (patch.branchName !== undefined) body.defaultBranch = patch.branchName;
+  return toDefaults(await apiFetch<RawSettings>("/users/me/settings", { method: "PATCH", json: body }));
 }
 
-/** 레포별 OBot 임베딩 토큰 다시 발급. 이전 토큰은 바로 멈춘다 */
+/** 레포별 OBot 임베딩 토큰 다시 발급. 이전 토큰은 바로 멈춘다. 명세서에 없음: 백엔드 확인 필요 (키는 RAG 마다) */
 export async function reissueEmbedToken(repo: string): Promise<{ token: string; masked: string }> {
   if (USE_MOCK) {
     const hex = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -57,7 +115,7 @@ export async function reissueEmbedToken(repo: string): Promise<{ token: string; 
 
 export async function deleteAccount(): Promise<void> {
   if (USE_MOCK) return;
-  await apiFetch<void>("/users/me", { method: "DELETE" });
+  await apiFetch<void>("/users/me", { method: "DELETE", json: { confirm: "삭제" } });
 }
 
 /** GitHub App 설치 · 계정 추가 */

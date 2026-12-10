@@ -59,7 +59,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
       return;
     }
     try {
-      const result = await replaceRagDocument(rag.id, docId, info);
+      const result = await replaceRagDocument(rag.id, docId, { ...info, file });
       markChanged(docs.map((d) => (d.id === docId ? { ...d, ...result, replaced: true } : d)));
     } catch {
       setToast({ message: "문서를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
