@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { botSourceLabel } from "@/components/bot-form";
+import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { botPrPlan, sendBotPr } from "@/lib/api/bot";
@@ -53,6 +54,8 @@ export function BotList({
     ),
   );
   const [confirming, setConfirming] = useState<Bot | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     message: string;
     action?: { label: string; href?: string; onClick?: () => void };
@@ -77,8 +80,23 @@ export function BotList({
   const ragOf = (bot: Bot) => rags.find((r) => r.id === bot.ragId);
   const unsent = bots.filter(pending).length;
 
+  function closeConfirm() {
+    setConfirming(null);
+    setSendError(null);
+  }
+
   async function send(bot: Bot) {
-    const { prNumber } = await sendBotPr(bot.id);
+    setSending(true);
+    setSendError(null);
+    let prNumber: number;
+    try {
+      ({ prNumber } = await sendBotPr(bot.id));
+    } catch {
+      setSendError("PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.");
+      return;
+    } finally {
+      setSending(false);
+    }
     const rag = ragOf(bot);
     setBots((prev) =>
       prev.map((b) =>
@@ -115,12 +133,8 @@ export function BotList({
           <div>
             <h1 className="text-[52.62px] font-bold text-app-title">봇</h1>
             <p className="mt-[13px] text-[17.94px] text-app-muted">
-              봇 {bots.length}개 ·{" "}
-              {bots.length === 0
-                ? `데이터 ${rags.length}개`
-                : unsent > 0
-                  ? `레포에 보내지 않은 수정 ${unsent}개`
-                  : "모두 레포에 보냈어요"}
+              봇 {bots.length}개
+              {bots.length > 0 && (unsent > 0 ? ` · 레포에 보내지 않은 수정 ${unsent}개` : " · 모두 레포에 보냈어요")}
             </p>
           </div>
           {bots.length > 0 && (
@@ -141,7 +155,7 @@ export function BotList({
         </div>
 
         {bots.length === 0 ? (
-          <EmptyBots hasRag={rags.length > 0} />
+          <EmptyBots />
         ) : (
           <ul className="mt-9 overflow-hidden rounded-[19px] bg-bot-card">
             {bots.map((bot) => (
@@ -205,7 +219,7 @@ export function BotList({
 
       <Modal
         open={confirming !== null}
-        onOpenChange={(open) => !open && setConfirming(null)}
+        onOpenChange={(open) => !open && closeConfirm()}
         width={480}
         title={`${confirming?.name ?? ""} ${confirming?.status === "new" ? "봇" : "수정"}을 레포에 보낼까요?`}
         description={
@@ -240,14 +254,15 @@ export function BotList({
                 </div>
               ))}
             </dl>
+            {sendError && <ErrorText>{sendError}</ErrorText>}
             <ModalActions>
               <ModalButton
                 variant="secondary"
-                onClick={() => setConfirming(null)}
+                onClick={closeConfirm}
               >
                 취소
               </ModalButton>
-              <ModalButton onClick={() => send(confirming)} className="gap-2">
+              <ModalButton onClick={() => send(confirming)} disabled={sending} className="gap-2">
                 <Image
                   unoptimized
                   src="/icons/pr-white.svg"
@@ -265,10 +280,11 @@ export function BotList({
   );
 }
 
-const EMPTY_STEPS = ["데이터 만들기", "역할 적기", "프롬프트 확인", "PR 보내기"];
+// 봇을 먼저 만들고, 그 봇이 쓸 문서는 만드는 중에 넣는다
+const EMPTY_STEPS = ["역할 적기", "프롬프트 확인", "문서 넣기", "임베딩 고르기", "PR 보내기"];
 
 // Figma "봇 목록 · 처음 (만든 봇이 없을 때)"
-function EmptyBots({ hasRag }: { hasRag: boolean }) {
+function EmptyBots() {
   return (
     <section className="mt-9 flex flex-col items-center gap-5 rounded-[16px] bg-white px-10 pt-16 pb-14 text-center">
       <span className="flex size-[60px] items-center justify-center rounded-full bg-app-icon-bg">
@@ -285,15 +301,13 @@ function EmptyBots({ hasRag }: { hasRag: boolean }) {
           아직 만든 봇이 없어요
         </h2>
         <p className="text-[15px] leading-[1.6] text-app-muted">
-          봇은 데이터에 올린 문서로만 답해요.
+          봇은 넣어 준 문서로만 답해요.
           <br />
-          {hasRag
-            ? "만들어 둔 데이터를 고르고 역할만 적으면 바로 봇을 만들 수 있어요."
-            : "데이터를 먼저 만들면, 역할만 적어서 바로 봇을 만들 수 있어요."}
+          역할을 적고 문서를 넣으면 바로 봇을 만들 수 있어요.
         </p>
       </div>
       <Link
-        href={hasRag ? "/bots/new/input" : "/rags/new/embedding"}
+        href="/bots/new/input"
         className="flex h-[50px] items-center gap-2 rounded-full bg-app-btn px-[26px] text-base leading-[1.4] font-semibold text-white"
       >
         <Image
@@ -304,7 +318,7 @@ function EmptyBots({ hasRag }: { hasRag: boolean }) {
           height={16}
           className="p-[2.67px]"
         />
-        {hasRag ? "봇 만들기" : "데이터 먼저 만들기"}
+        첫 봇 만들기
       </Link>
       <ol className="flex flex-wrap items-center justify-center gap-2">
         {EMPTY_STEPS.map((step, i) => (

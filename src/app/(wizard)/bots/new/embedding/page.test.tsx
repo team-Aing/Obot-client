@@ -1,20 +1,27 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import RagEmbeddingStep from "./page";
+import BotEmbeddingStep from "./page";
 
 const draft = { embedding: "custom" };
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/components/wizard", () => ({ useWizardDraft: () => ({ draft, setDraft: vi.fn() }) }));
 
 // Figma "임베딩" (338:654): 유료를 골라도 API 종류를 묻지 않는다
-describe("RagEmbeddingStep", () => {
+describe("BotEmbeddingStep", () => {
   it("유료를 골라도 '어떤 API를 쓰나요?'를 보여주지 않는다", () => {
-    render(<RagEmbeddingStep />);
+    render(<BotEmbeddingStep />);
     expect(screen.queryByText("어떤 API를 쓰나요?")).not.toBeInTheDocument();
   });
 
   it("유료를 고르면 바로 '내 API로 계속'을 누를 수 있다", () => {
-    render(<RagEmbeddingStep />);
+    render(<BotEmbeddingStep />);
     expect(screen.getByRole("button", { name: "내 API로 계속" })).toBeEnabled();
+  });
+
+  it("봇 만들기에서 문서 다음 단계라, 계속을 누르면 레포 선택으로 간다", () => {
+    render(<BotEmbeddingStep />);
+    fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
+    expect(push).toHaveBeenCalledWith("/bots/new/repo");
   });
 });

@@ -7,11 +7,11 @@ const VALUE: BotFormValue = { name: "", ragId: "", documentIds: [], role: "", to
 
 // Figma "봇 만들기 · 연결할 RAG가 없을 때" · "봇 수정" 입력칸 (RAG 는 화면에서 "데이터"라고 부른다)
 describe("BotForm", () => {
-  it("연결할 데이터가 없으면 데이터 만들기로 보낸다", () => {
+  it("연결할 데이터가 없으면 새 봇 만들기로 보낸다 (문서는 봇을 만들면서 넣는다)", () => {
     render(<BotForm value={VALUE} onChange={vi.fn()} rags={[]} />);
     expect(screen.getByText("답할 때 쓸 데이터와 문서")).toBeInTheDocument();
     expect(screen.getByText("연결할 문서가 아직 없어요")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "데이터 만들기" })).toHaveAttribute("href", "/rags/new/embedding");
+    expect(screen.getByRole("link", { name: "새 봇 만들기" })).toHaveAttribute("href", "/bots/new/input");
     expect(screen.getByPlaceholderText("예: 쇼핑몰 상품 안내 봇이야. 손님이 원하는 조건에 맞는 상품을 추천해 줘.")).toBeInTheDocument();
     expect(screen.queryByText(/RAG/)).not.toBeInTheDocument();
   });

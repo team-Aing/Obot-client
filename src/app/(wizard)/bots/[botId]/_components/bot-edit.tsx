@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "cn";
 import { BotForm, type BotFormValue } from "@/components/bot-form";
+import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
 import { TimeAgo } from "@/components/time-ago";
@@ -37,6 +38,8 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
   const [generating, setGenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null); // 아래 버튼 근처에 띄우는 실패 안내
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const rag = rags.find((r) => r.id === form.ragId);
   const lines = prompt.split("\n").filter((l) => l.trim());
@@ -44,35 +47,53 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
 
   async function regenerate() {
     setGenerating(true);
-    setPrompt(
-      await generatePrompt({
-        name: form.name,
-        role: form.role,
-        documentNames: rag?.documents.filter((d) => form.documentIds.includes(d.id)).map((d) => d.name) ?? [],
-        tone: form.tone,
-        language: form.language,
-      }),
-    );
-    setGenerating(false);
+    setError(null);
+    try {
+      setPrompt(
+        await generatePrompt({
+          name: form.name,
+          role: form.role,
+          documentNames: rag?.documents.filter((d) => form.documentIds.includes(d.id)).map((d) => d.name) ?? [],
+          tone: form.tone,
+          language: form.language,
+        }),
+      );
+    } catch {
+      setError("프롬프트를 다시 만들지 못했어요. 지금 프롬프트는 그대로예요.");
+    } finally {
+      setGenerating(false);
+    }
   }
 
   async function save() {
     setBusy(true);
-    const saved = await saveBot({ id: bot.id, ...form, prompt });
-    router.push(`/bots?saved=${saved.id}&name=${encodeURIComponent(saved.name)}`);
+    setError(null);
+    try {
+      const saved = await saveBot({ id: bot.id, ...form, prompt });
+      router.push(`/bots?saved=${saved.id}&name=${encodeURIComponent(saved.name)}`);
+    } catch {
+      setError("저장하지 못했어요. 잠시 뒤 다시 해 주세요.");
+      setBusy(false);
+    }
   }
 
   async function remove() {
     setBusy(true);
-    await deleteBot(bot.id);
-    router.push("/bots");
+    setDeleteError(null);
+    try {
+      await deleteBot(bot.id);
+      router.push("/bots");
+    } catch {
+      setDeleteError("삭제하지 못했어요. 잠시 뒤 다시 해 주세요.");
+      setBusy(false);
+    }
   }
 
   const canSave = form.name.trim() && form.documentIds.length > 0 && prompt.trim() && !generating;
 
   return (
-    <div className="relative min-h-dvh flex-1 bg-bot-bg pb-20 leading-[1.2]">
-      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-purple sm:right-8">
+    <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
+      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-title sm:right-8">
         취소
       </Link>
 
@@ -151,6 +172,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
             변경사항 저장
           </button>
         </div>
+        {error && <ErrorText className="mt-3 text-center">{error}</ErrorText>}
         <div className="mt-7 flex justify-center">
           <button
             type="button"
@@ -165,7 +187,10 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
 
       <Modal
         open={deleting}
-        onOpenChange={setDeleting}
+        onOpenChange={(open) => {
+          setDeleting(open);
+          if (!open) setDeleteError(null);
+        }}
         title={`${bot.name}${josa(bot.name, "을", "를")} 삭제할까요?`}
         description={
           <>
@@ -181,6 +206,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
             POST /obot/bots/{bot.slug}/chat 주소도 함께 없어져요
           </p>
         </div>
+        {deleteError && <ErrorText>{deleteError}</ErrorText>}
         <ModalActions>
           <ModalButton variant="secondary" onClick={remove} disabled={busy}>
             삭제하기

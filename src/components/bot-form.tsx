@@ -6,34 +6,49 @@ import { cn } from "cn";
 import { TONE_LABEL } from "@/lib/api/bot";
 import type { BotTone, Rag } from "@/lib/types";
 
-export interface BotFormValue {
+/** 봇 만들기 첫 단계에서 묻는 것: 데이터는 그 뒤 단계에서 넣는다 */
+export interface BotBasics {
   name: string;
-  ragId: string;
-  documentIds: string[];
   role: string;
   tone: BotTone;
   language: string;
 }
 
+/** 봇 수정: 이미 연결된 데이터에서 쓸 문서도 고른다 */
+export interface BotFormValue extends BotBasics {
+  ragId: string;
+  documentIds: string[];
+}
+
 const LANGUAGES = ["한국어", "English", "日本語"];
 
 // Figma "봇 만들기" · "봇 수정" 입력칸 (봇 이름 · 답할 때 쓸 데이터와 문서 · 봇 역할 · 말투와 언어)
+// rags 를 넘기지 않으면(봇 만들기 첫 단계) 데이터 칸을 빼고 그린다: 문서는 다음 단계에서 넣는다
+export function BotForm<V extends BotBasics>(props: {
+  value: V;
+  onChange: (patch: Partial<V>) => void;
+  rags?: undefined;
+}): React.ReactElement;
+export function BotForm(props: {
+  value: BotFormValue;
+  onChange: (patch: Partial<BotFormValue>) => void;
+  rags: Rag[];
+}): React.ReactElement;
 export function BotForm({
   value,
   onChange,
   rags,
 }: {
-  value: BotFormValue;
+  value: BotBasics & Partial<BotFormValue>;
   onChange: (patch: Partial<BotFormValue>) => void;
-  rags: Rag[];
+  rags?: Rag[];
 }) {
-  const rag = rags.find((r) => r.id === value.ragId);
+  const documentIds = value.documentIds ?? [];
+  const rag = rags?.find((r) => r.id === value.ragId);
 
   function toggleDoc(id: string) {
     onChange({
-      documentIds: value.documentIds.includes(id)
-        ? value.documentIds.filter((d) => d !== id)
-        : [...value.documentIds, id],
+      documentIds: documentIds.includes(id) ? documentIds.filter((d) => d !== id) : [...documentIds, id],
     });
   }
 
@@ -48,8 +63,8 @@ export function BotForm({
         className="h-[51.4px] rounded-[16px] bg-bot-card px-[21px] text-[16.06px] text-app-title outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
       />
 
-      <Label className="mt-[30px]">답할 때 쓸 데이터와 문서</Label>
-      {rags.length === 0 ? (
+      {rags && <Label className="mt-[30px]">답할 때 쓸 데이터와 문서</Label>}
+      {!rags ? null : rags.length === 0 ? (
         <div className="flex items-center gap-3.5 rounded-[16px] bg-bot-card p-[21px]">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bot-avatar">
             <Image unoptimized src="/icons/db-sm.svg" alt="" width={15.83} height={17.42} />
@@ -59,11 +74,11 @@ export function BotForm({
             <span className="text-[13px] text-app-muted">봇은 있는 문서로만 답해요.</span>
           </span>
           <Link
-            href="/rags/new/embedding"
+            href="/bots/new/input"
             className="flex h-[38px] shrink-0 items-center gap-2 rounded-full border border-app-outline bg-white px-3.5 text-sm leading-[1.4] font-semibold text-app-title"
           >
             <Image unoptimized src="/icons/plus-dark.svg" alt="" width={9.33} height={9.33} className="m-[2.3px]" />
-            데이터 만들기
+            새 봇 만들기
           </Link>
         </div>
       ) : (
@@ -93,10 +108,10 @@ export function BotForm({
             </span>
           </label>
           <div className="px-[21px] pt-4 pb-4">
-            <p className="text-[11.24px] text-app-muted">쓸 문서 · {value.documentIds.length}개 골랐어요</p>
+            <p className="text-[11.24px] text-app-muted">쓸 문서 · {documentIds.length}개 골랐어요</p>
             <div className="mt-[11px] flex flex-wrap gap-[7.5px]">
               {rag?.documents.map((doc) => {
-                const on = value.documentIds.includes(doc.id);
+                const on = documentIds.includes(doc.id);
                 return (
                   <button
                     key={doc.id}

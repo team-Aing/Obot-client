@@ -3,34 +3,40 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { botSourceLabel } from "@/components/bot-form";
+import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
-import { TONE_LABEL, generatePrompt, saveBot } from "@/lib/api/bot";
-import type { Rag } from "@/lib/types";
+import { TONE_LABEL, generatePrompt } from "@/lib/api/bot";
 import type { BotDraft } from "../../draft";
 
 const SKELETON = [360, 0, 470, 520, 330, 260, 420];
 
-export function BotConfirmStep({ rags }: { rags: Rag[] }) {
+// 봇 만들기 2단계: 적은 역할을 AI가 시스템 프롬프트로 다듬는다. 문서는 다음 단계에서 넣는다
+export function BotPromptStep() {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [generating, setGenerating] = useState(!draft.prompt);
-  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const started = useRef(false);
-  const rag = rags.find((r) => r.id === draft.ragId);
 
   const generate = useCallback(async () => {
     setGenerating(true);
-    const prompt = await generatePrompt({
-      name: draft.name,
-      role: draft.role,
-      documentNames: rag?.documents.filter((d) => draft.documentIds.includes(d.id)).map((d) => d.name) ?? [],
-      tone: draft.tone,
-      language: draft.language,
-    });
-    setDraft({ prompt });
-    setGenerating(false);
-  }, [draft.name, draft.role, draft.documentIds, draft.tone, draft.language, rag, setDraft]);
+    setFailed(false);
+    try {
+      const prompt = await generatePrompt({
+        name: draft.name,
+        role: draft.role,
+        documentNames: draft.documents.map((d) => d.name),
+        tone: draft.tone,
+        language: draft.language,
+      });
+      setDraft({ prompt });
+    } catch {
+      // 이미 다듬은 프롬프트가 있으면 그대로 두고 실패만 알린다
+      setFailed(true);
+    } finally {
+      setGenerating(false);
+    }
+  }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, setDraft]);
 
   useEffect(() => {
     if (started.current || draft.prompt) return;
@@ -38,16 +44,8 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
     generate();
   }, [generate, draft.prompt]);
 
-  async function save() {
-    setSaving(true);
-    const { prompt, ...rest } = draft;
-    const bot = await saveBot({ ...rest, prompt });
-    router.push(`/bots?saved=${bot.id}&name=${encodeURIComponent(bot.name)}`);
-  }
-
   const rows = [
     { label: "봇 이름", value: draft.name },
-    { label: "연결", value: botSourceLabel(rag, draft.documentIds) },
     { label: "말투 · 언어", value: `${TONE_LABEL[draft.tone]} · ${draft.language}` },
   ];
 
@@ -55,14 +53,20 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
     <div className="mx-auto max-w-[764.25px] pt-[45px]">
       <div className="text-center">
         <h1 className="text-[44.25px] font-bold text-app-title">
-          {generating ? "프롬프트를 다듬고 있어요" : "이렇게 다듬었어요"}
+          {generating ? "프롬프트를 다듬고 있어요" : failed && !draft.prompt ? "프롬프트를 만들지 못했어요" : "이렇게 다듬었어요"}
         </h1>
         <p className="mt-[19px] text-[17.94px] leading-[1.6] text-app-body">
           {generating ? (
             <>
-              적어 주신 역할과 고른 문서를 살펴보고 있어요.
+              적어 주신 역할과 말투를 살펴보고 있어요.
               <br />
               보통 10초 안에 끝나요.
+            </>
+          ) : failed && !draft.prompt ? (
+            <>
+              잠깐 문제가 생겼어요.
+              <br />
+              다시 만들기를 누르면 처음부터 다시 다듬어요.
             </>
           ) : (
             <>
@@ -112,6 +116,11 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
             ),
           )}
         </div>
+      ) : failed && !draft.prompt ? (
+        <div className="flex min-h-[364.8px] flex-col items-center justify-center gap-3 rounded-[16.74px] bg-bot-card px-[23px] py-[29px] text-center">
+          <ErrorText className="text-[15px]">AI가 응답하지 않았어요. 위의 다시 만들기를 눌러 주세요.</ErrorText>
+          <p className="text-[13.16px] text-app-muted">적어 주신 역할과 말투는 그대로 있어요.</p>
+        </div>
       ) : (
         <textarea
           value={draft.prompt}
@@ -121,21 +130,24 @@ export function BotConfirmStep({ rags }: { rags: Rag[] }) {
           className="min-h-[364.8px] w-full rounded-[16.74px] bg-bot-card px-[23px] py-[24px] text-[16.15px] leading-[1.85] text-app-title outline-none focus:ring-[1.5px] focus:ring-app-btn"
         />
       )}
+      {failed && draft.prompt && (
+        <ErrorText className="mt-3 px-[19px]">프롬프트를 다시 만들지 못했어요. 지금 프롬프트는 그대로예요.</ErrorText>
+      )}
       <p className="mt-3 px-[19px] text-[13.16px] text-app-muted">
-        {generating ? "연결한 문서 이름과 말투·언어 설정을 반영하고 있어요." : "연결한 문서 이름과 말투·언어 설정이 반영돼 있어요."}
+        {generating ? "적어 주신 역할과 말투·언어 설정을 반영하고 있어요." : "적어 주신 역할과 말투·언어 설정이 반영돼 있어요."}
       </p>
 
       <div className="mt-[47px] flex flex-col items-center gap-[13px]">
         <button
           type="button"
-          disabled={generating || saving || !draft.prompt.trim()}
-          onClick={save}
+          disabled={generating || !draft.prompt.trim()}
+          onClick={() => router.push("/bots/new/docs")}
           className="h-[55px] w-[247.57px] rounded-[12px] bg-app-btn text-[17.94px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
-          저장
+          문서 올리러 가기
         </button>
         <p className="text-[13.16px] text-app-muted">
-          {generating ? "다 만들면 고쳐 쓸 수 있어요" : `저장한 봇은 ${rag?.name ?? "데이터"}의 다음 PR에 함께 들어가요.`}
+          {generating ? "다 만들면 고쳐 쓸 수 있어요" : "다음 단계에서 이 봇이 답할 때 쓸 문서를 넣어요."}
         </p>
       </div>
     </div>

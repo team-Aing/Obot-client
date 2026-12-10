@@ -1,7 +1,8 @@
 import { mockBots } from "../mocks";
 import { branchNameFor } from "../text";
-import type { Bot, BotTone } from "../types";
-import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
+import type { Bot, BotTone, PullRequestSummary, Rag } from "../types";
+import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
+import { BranchExistsError, createRag, type CreateRagInput } from "./rag";
 
 export const TONE_LABEL: Record<BotTone, string> = {
   friendly: "친근하게",
@@ -51,7 +52,9 @@ export async function generatePrompt(input: PromptInput): Promise<string> {
     return [
       `너는 "${input.name}"야. ${input.role.trim()}`,
       "",
-      `- 연결된 문서(${input.documentNames.join(", ")})에 있는 내용으로만 답하고, 없으면 모른다고 말해.`,
+      input.documentNames.length > 0
+        ? `- 연결된 문서(${input.documentNames.join(", ")})에 있는 내용으로만 답하고, 없으면 모른다고 말해.`
+        : "- 연결한 문서에 있는 내용으로만 답하고, 없으면 모른다고 말해.",
       "- 답에 쓴 정보는 어느 문서에서 찾았는지 함께 알려줘.",
       `- ${TONE_RULE[input.tone]}, ${input.language}로 짧게 답해.`,
       "- 관계없는 질문에는 정중하게 다른 질문을 부탁해.",
@@ -62,6 +65,54 @@ export async function generatePrompt(input: PromptInput): Promise<string> {
     body: JSON.stringify(input),
   });
   return prompt;
+}
+
+export interface CreateBotInput {
+  name: string;
+  role: string;
+  tone: BotTone;
+  language: string;
+  prompt: string;
+  rag: CreateRagInput; // 이 봇이 답할 때 쓸 데이터: 봇과 함께 만들어 같은 PR에 넣는다
+}
+
+export interface CreatedBot {
+  bot: Bot;
+  rag: Rag;
+  pr: PullRequestSummary;
+}
+
+/** 봇 만들기 마지막 단계: 봇 + 그 봇이 쓸 데이터를 만들고 레포에 PR 하나를 연다 */
+export async function createBot(input: CreateBotInput): Promise<CreatedBot> {
+  if (USE_MOCK) {
+    const { rag, pr } = await createRag(input.rag);
+    const slug = branchNameFor(input.name).slice("obot/".length);
+    const bot: Bot = {
+      id: `bot_${Date.now()}`,
+      slug,
+      name: input.name,
+      ragId: rag.id,
+      documentIds: rag.documents.map((d) => d.id),
+      role: input.role,
+      tone: input.tone,
+      language: input.language,
+      prompt: input.prompt,
+      status: "open",
+      prNumber: pr.number,
+      updatedAt: new Date().toISOString(),
+    };
+    // 봇 프롬프트 파일은 데이터 파일들 다음, .env.example 앞에 넣는다
+    const files = [...pr.files];
+    const at = files.findIndex((f) => f.path === ".env.example");
+    files.splice(at < 0 ? files.length : at, 0, { path: botPrPlan(bot).file, tag: "자동 생성" });
+    return { bot, rag, pr: { ...pr, title: `obot: ${input.name} 챗봇 추가`, files } };
+  }
+  try {
+    return await apiFetch<CreatedBot>("/bots", { method: "POST", body: JSON.stringify(input) });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) throw new BranchExistsError(input.rag.newBranch);
+    throw e;
+  }
 }
 
 export async function saveBot(input: SaveBotInput): Promise<Bot> {

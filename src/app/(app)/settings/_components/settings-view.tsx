@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
+import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { GITHUB_APP_INSTALL_URL, deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
@@ -30,20 +31,48 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone?: "error" } | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+  const [busy, setBusy] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null); // 열려 있는 확인 창 안에 띄우는 실패 안내
   const dark = mounted && resolvedTheme === "dark";
 
   async function changeDefault(patch: Partial<BotDefaults>) {
-    setDefaults(await updateBotDefaults({ ...defaults, ...patch }));
+    try {
+      setDefaults(await updateBotDefaults({ ...defaults, ...patch }));
+    } catch {
+      setToast({ message: "기본값을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    }
+  }
+
+  // 확인 창의 버튼: 실패하면 창을 열어 둔 채 안내하고 다시 누를 수 있게 한다
+  // 성공하면 로그아웃 · 계정 삭제는 페이지를 떠나므로 버튼을 막아 둔 채로 둔다 (토큰 재발급은 reissue 가 직접 푼다)
+  async function attempt(action: () => Promise<void>, failMessage: string) {
+    setBusy(true);
+    setModalError(null);
+    try {
+      await action();
+    } catch {
+      setModalError(failMessage);
+      setBusy(false);
+    }
+  }
+
+  function closeModals() {
+    setConfirmLogout(false);
+    setReissuing(null);
+    setConfirmDelete(false);
+    setDeleteText("");
+    setModalError(null);
   }
 
   async function reissue(repo: string) {
     const { token, masked } = await reissueEmbedToken(repo);
     setTokens((prev) => prev.map((t) => (t.repo === repo ? { ...t, masked } : t)));
     await navigator.clipboard?.writeText(`OBOT_EMBED_KEY=${token}`);
-    setReissuing(null);
-    setToast("새 토큰을 복사했어요. 내 서비스 .env에 바로 넣어 주세요");
+    setBusy(false);
+    closeModals();
+    setToast({ message: "새 토큰을 복사했어요. 내 서비스 .env에 바로 넣어 주세요" });
   }
 
   // 로그아웃 · 계정 삭제 뒤에는 router.push 대신 페이지를 새로 불러온다 (Next 문서 guides/preserving-ui-state 권장).
@@ -57,14 +86,15 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
 
   async function removeAccount() {
     await deleteAccount();
-    await logout();
+    // 계정은 이미 지워졌으니 세션 정리가 실패해도 처음 화면으로 보낸다
+    await logout().catch(() => {});
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 로그아웃은 일부러 새로 불러온다 (위 주석)
     window.location.href = "/";
   }
 
   return (
     <div className="mx-auto w-full max-w-[796px] px-4 pt-16 pb-24 leading-[1.2]">
-      <Toast message={toast} onClose={closeToast} />
+      <Toast message={toast?.message ?? null} tone={toast?.tone} onClose={closeToast} />
       <h1 className="text-[48.28px] font-bold text-app-text">설정</h1>
 
       <section className="mt-12 flex items-center gap-[19.4px] rounded-[14.5px] bg-white px-[21.7px] py-5">
@@ -221,7 +251,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
 
       <Modal
         open={confirmLogout}
-        onOpenChange={setConfirmLogout}
+        onOpenChange={(open) => (open ? setConfirmLogout(true) : closeModals())}
         title="로그아웃할까요?"
         description={
           <>
@@ -231,17 +261,20 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           </>
         }
       >
+        {modalError && <ErrorText>{modalError}</ErrorText>}
         <ModalActions>
-          <ModalButton variant="secondary" onClick={() => setConfirmLogout(false)}>
+          <ModalButton variant="secondary" onClick={closeModals}>
             취소
           </ModalButton>
-          <ModalButton onClick={signOut}>로그아웃</ModalButton>
+          <ModalButton disabled={busy} onClick={() => attempt(signOut, "로그아웃하지 못했어요. 잠시 뒤 다시 해 주세요.")}>
+            로그아웃
+          </ModalButton>
         </ModalActions>
       </Modal>
 
       <Modal
         open={reissuing !== null}
-        onOpenChange={(open) => !open && setReissuing(null)}
+        onOpenChange={(open) => !open && closeModals()}
         title="토큰을 다시 발급할까요?"
         description={
           <>
@@ -250,11 +283,18 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           </>
         }
       >
+        {modalError && <ErrorText>{modalError}</ErrorText>}
         <ModalActions>
-          <ModalButton variant="secondary" onClick={() => setReissuing(null)}>
+          <ModalButton variant="secondary" onClick={closeModals}>
             취소
           </ModalButton>
-          <ModalButton variant="danger" onClick={() => reissuing && reissue(reissuing)}>
+          <ModalButton
+            variant="danger"
+            disabled={busy}
+            onClick={() =>
+              reissuing && attempt(() => reissue(reissuing), "토큰을 발급하지 못했어요. 지금 토큰은 그대로예요.")
+            }
+          >
             다시 발급하기
           </ModalButton>
         </ModalActions>
@@ -262,10 +302,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
 
       <Modal
         open={confirmDelete}
-        onOpenChange={(open) => {
-          setConfirmDelete(open);
-          if (!open) setDeleteText("");
-        }}
+        onOpenChange={(open) => (open ? setConfirmDelete(true) : closeModals())}
         title="OBot 계정을 삭제할까요?"
         description="삭제하면 되돌릴 수 없어요. 아래 내용이 모두 사라져요."
         icon={
@@ -303,11 +340,16 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
             className="h-12 rounded-[10px] border-[1.5px] border-app-btn bg-white px-4 text-[15px] leading-[1.4] text-app-text outline-none"
           />
         </label>
+        {modalError && <ErrorText>{modalError}</ErrorText>}
         <ModalActions>
-          <ModalButton variant="secondary" onClick={() => setConfirmDelete(false)}>
+          <ModalButton variant="secondary" onClick={closeModals}>
             취소
           </ModalButton>
-          <ModalButton className="bg-set-danger-btn text-white" disabled={deleteText.trim() !== "삭제"} onClick={removeAccount}>
+          <ModalButton
+            className="bg-set-danger-btn text-white"
+            disabled={busy || deleteText.trim() !== "삭제"}
+            onClick={() => attempt(removeAccount, "계정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.")}
+          >
             계정 삭제
           </ModalButton>
         </ModalActions>

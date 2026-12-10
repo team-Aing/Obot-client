@@ -39,7 +39,7 @@ interface WizardProps<T> {
   initialDraft: T;
   /** true 면 아래에 "다음" 버튼을 붙인다. false 면 각 단계 페이지가 직접 버튼을 그린다 */
   autoNext?: boolean;
-  /** "bot": Figma 봇 만들기 틀 (보라색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
+  /** "bot": 봇 만들기 틀 (거의 검은 회색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
   variant?: "default" | "bot";
   children: React.ReactNode;
 }
@@ -53,7 +53,6 @@ export function Wizard<T extends object>({
   variant = "default",
   children,
 }: WizardProps<T>) {
-  const bot = variant === "bot";
   const pathname = usePathname();
   const router = useRouter();
   const [draft, setDraftState] = useState<T>(initialDraft);
@@ -70,22 +69,24 @@ export function Wizard<T extends object>({
   );
   const prev = steps[index - 1];
   const next = steps[index + 1];
+  const bot = variant === "bot";
 
   return (
     <DraftContext.Provider value={{ draft, setDraft } as DraftContextValue<unknown>}>
-      <div className={cn("relative min-h-dvh flex-1 pb-20 leading-[1.2]", bot ? "bg-bot-bg" : "bg-canvas")}>
+      {/* 배경은 헤더 있는 화면과 같은 bg-canvas: 봇 만들기 6단계가 한 화면처럼 이어진다 */}
+      <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
         {prev ? (
           <Link
             href={prev.href}
             className={cn(
               "absolute left-4 flex items-center",
               bot
-                ? "top-[19px] gap-[7px] text-[15.55px] text-app-purple sm:left-8"
+                ? "top-[19px] gap-[7px] text-[15.55px] text-app-title sm:left-8"
                 : "top-[44px] gap-2.5 text-[15.77px] text-app-back sm:left-[54px]",
             )}
           >
             {bot ? (
-              <Image unoptimized src="/icons/chevron-left-purple.svg" alt="" width={9.18} height={17.54} />
+              <Image unoptimized src="/icons/chevron-left-dark.svg" alt="" width={9.18} height={17.54} />
             ) : (
               <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
             )}
@@ -97,7 +98,7 @@ export function Wizard<T extends object>({
           onClick={() => setConfirmCancel(true)}
           className={cn(
             "absolute right-4",
-            bot ? "top-[19px] text-[15px] text-app-purple sm:right-8" : "top-[44px] text-[15.42px] text-app-back sm:right-[54px]",
+            bot ? "top-[19px] text-[15px] text-app-title sm:right-8" : "top-[44px] text-[15.42px] text-app-back sm:right-[54px]",
           )}
         >
           취소

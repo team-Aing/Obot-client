@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { cn } from "cn";
 import { WizardHeading, WizardNext, useWizardDraft } from "@/components/wizard";
 import { ACCEPT_DATA_FILES, fileExt, inspectDataFile } from "@/lib/data-file";
-import type { DraftDocument, RagDraft } from "../draft";
+import type { DraftDocument, BotDraft } from "../draft";
 import { DocCard } from "./_components/doc-card";
 
 // TODO: 백엔드 제한이 정해지면 맞추기
@@ -15,9 +15,9 @@ const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 10MB, 10,000건까지";
 const baseName = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 
 // Figma "문서 업로드" · "처음 들어왔을 때" · "파일 다시 읽는 중"
-export default function RagDocsStep() {
+export default function BotDocsStep() {
   const router = useRouter();
-  const { draft, setDraft } = useWizardDraft<RagDraft>();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -79,7 +79,7 @@ export default function RagDocsStep() {
     }));
     setDraft((prev) => ({
       documents: [...prev.documents, ...added.map((a) => a.doc)],
-      name: prev.name || baseName(list[0].name),
+      ragName: prev.ragName || baseName(list[0].name),
     }));
     added.forEach(({ doc, file }) => read(doc.id, file));
   }
@@ -94,13 +94,13 @@ export default function RagDocsStep() {
       ? "문서를 1개 이상 올리면 계속할 수 있어요"
       : reading
         ? "문서를 다 읽으면 계속할 수 있어요"
-        : unnamed || !draft.name.trim()
-          ? "RAG와 문서 이름을 채우면 계속할 수 있어요"
+        : unnamed || !draft.ragName.trim()
+          ? "데이터와 문서 이름을 채우면 계속할 수 있어요"
           : undefined;
 
   return (
     <div className="mx-auto max-w-[672px] pt-7">
-      <WizardHeading title="문서를 올려 주세요">
+      <WizardHeading title="봇이 답할 때 쓸 문서를 올려 주세요">
         문서 하나가 검색 단위 하나예요.
         <br />
         문서마다 이름을 붙이면 따로따로 찾아요.
@@ -171,8 +171,8 @@ export default function RagDocsStep() {
           <label className="mt-[38px] block">
             <span className="block px-[14px] text-[11.84px] text-app-muted">데이터 이름</span>
             <input
-              value={draft.name}
-              onChange={(e) => setDraft({ name: e.target.value })}
+              value={draft.ragName}
+              onChange={(e) => setDraft({ ragName: e.target.value })}
               placeholder="예: 상품 안내"
               className="mt-[11.5px] h-[50.32px] w-full rounded-[14.8px] bg-white px-[15px] text-[16.28px] text-app-title outline-none placeholder:text-app-faint focus:ring-[1.5px] focus:ring-app-btn"
             />
@@ -217,7 +217,7 @@ export default function RagDocsStep() {
             <WizardNext
               disabled={Boolean(hint) || errorCount > 0}
               hint={hint}
-              onClick={() => router.push("/rags/new/repo")}
+              onClick={() => router.push("/bots/new/embedding")}
             />
           </div>
         </>

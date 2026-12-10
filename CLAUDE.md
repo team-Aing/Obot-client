@@ -14,7 +14,7 @@ Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 + shadcn(base-ui). 
 ## 구조 규칙
 
 - 라우트 그룹: `(marketing)` 로그인 전 · `(app)` 헤더 있는 로그인 후 화면 · `(wizard)` 헤더 없는 화면 (단계 화면 · RAG 상세) · `admin/`
-- 로그인 후 첫 화면은 `/rags` (대시보드 없음). 인증 리다이렉트는 `src/proxy.ts`에서 한다 (Next 16에서 `middleware.ts` 대신 사용).
+- 로그인 후 첫 화면은 `/bots` (대시보드 없음). 봇을 먼저 만들고, 그 봇이 쓸 데이터(RAG)는 봇 만들기 안에서 넣는다: `/bots/new/` 입력 → 프롬프트 → 문서 → 임베딩 → 레포 → PR. 따로 데이터를 만드는 화면은 없다. 인증 리다이렉트는 `src/proxy.ts`에서 한다 (Next 16에서 `middleware.ts` 대신 사용).
 - 백엔드 호출은 `src/lib/api/*`에서만 한다. `NEXT_PUBLIC_API_BASE_URL`가 없으면 각 함수가 `src/lib/mocks.ts`를 반환한다. API가 나오면 함수 안쪽만 바꾼다.
 - 응답 타입은 `src/lib/types.ts`에 둔다.
 - `components/ui/`에는 여러 화면에서 반복되는 모양만 둔다. 파일명은 shadcn 규칙대로 소문자 kebab-case.

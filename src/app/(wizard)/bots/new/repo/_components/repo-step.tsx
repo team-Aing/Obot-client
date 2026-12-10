@@ -10,14 +10,14 @@ import { TimeAgo } from "@/components/time-ago";
 import { Toast } from "@/components/ui/toast";
 import { branchNameFor } from "@/lib/text";
 import type { Repo } from "@/lib/types";
-import type { RagDraft } from "../../draft";
+import type { BotDraft } from "../../draft";
 
 const ROUTER_LINES = ["# app/main.py", "+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
 
 // justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
 export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; justConnected?: boolean }) {
   const router = useRouter();
-  const { draft, setDraft } = useWizardDraft<RagDraft>();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<string | null>(
     justConnected ? `GitHub 레포 ${repos.length}개가 연결됐어요. PR 받을 레포를 골라 주세요` : null,
@@ -46,7 +46,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
 
   // 연결하고 돌아온 표시는 주소에서 지운다 (새로고침해도 알림이 다시 뜨지 않게)
   useEffect(() => {
-    if (justConnected) router.replace("/rags/new/repo", { scroll: false });
+    if (justConnected) router.replace("/bots/new/repo", { scroll: false });
   }, [justConnected, router]);
 
   return (
@@ -197,7 +197,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
         <button
           type="button"
           disabled={!selected || !draft.baseBranch.trim() || !draft.newBranch.trim()}
-          onClick={() => router.push("/rags/new/confirm")}
+          onClick={() => router.push("/bots/new/confirm")}
           className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
           계속

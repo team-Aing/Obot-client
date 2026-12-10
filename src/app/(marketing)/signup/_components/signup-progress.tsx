@@ -27,7 +27,7 @@ export function SignupProgress() {
         if (cancelled) return;
         setStep(3);
         await sleep(400);
-        if (!cancelled) router.replace(isNewUser ? "/welcome" : "/rags");
+        if (!cancelled) router.replace(isNewUser ? "/welcome" : "/bots");
       } catch {
         if (!cancelled) setError(true);
       }

@@ -3,10 +3,10 @@ import { SESSION_COOKIE } from "@/lib/session";
 import { DELETE, GET } from "./route";
 
 describe("mock 로그인", () => {
-  it("세션 쿠키를 만들고 나의 RAG로 보낸다", () => {
+  it("세션 쿠키를 만들고 봇 목록으로 보낸다", () => {
     const res = GET(new Request("http://localhost:3000/api/mock-login"));
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/rags");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/bots");
     expect(res.headers.get("set-cookie")).toContain(`${SESSION_COOKIE}=`);
   });
 

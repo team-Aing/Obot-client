@@ -50,6 +50,6 @@ describe("RepoStep", () => {
 
   it("연결하고 돌아온 표시는 주소에서 지워서 새로고침해도 다시 뜨지 않는다", () => {
     render(<RepoStep repos={repos} justConnected />);
-    expect(replace).toHaveBeenCalledWith("/rags/new/repo", { scroll: false });
+    expect(replace).toHaveBeenCalledWith("/bots/new/repo", { scroll: false });
   });
 });

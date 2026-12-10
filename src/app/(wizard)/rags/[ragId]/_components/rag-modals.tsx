@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { ErrorText } from "@/components/ui/error-text";
 import { FileCard } from "@/components/ui/file-card";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { addRagDocument } from "@/lib/api/rag";
@@ -25,12 +26,15 @@ export function AddDocumentModal({
   const [name, setName] = useState("");
   const [file, setFile] = useState<DataFileInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   function reset() {
     setName("");
     setFile(null);
     setError(null);
+    setSubmitError(null);
   }
 
   async function pick(f: File | undefined) {
@@ -45,13 +49,21 @@ export function AddDocumentModal({
 
   async function submit() {
     if (!file || !name.trim()) return;
-    const doc = await addRagDocument(ragId, {
-      name: name.trim(),
-      fileName: file.fileName,
-      recordCount: file.recordCount,
-    });
-    onAdded(doc);
-    reset();
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const doc = await addRagDocument(ragId, {
+        name: name.trim(),
+        fileName: file.fileName,
+        recordCount: file.recordCount,
+      });
+      onAdded(doc);
+      reset();
+    } catch {
+      setSubmitError("문서를 올리지 못했어요. 잠시 뒤 다시 해 주세요.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -123,11 +135,12 @@ export function AddDocumentModal({
         </p>
       </div>
 
+      {submitError && <ErrorText>{submitError}</ErrorText>}
       <ModalActions>
         <ModalButton variant="secondary" onClick={() => onOpenChange(false)}>
           취소
         </ModalButton>
-        <ModalButton onClick={submit} disabled={!file || !name.trim()}>
+        <ModalButton onClick={submit} disabled={submitting || !file || !name.trim()}>
           추가하기
         </ModalButton>
       </ModalActions>
@@ -140,10 +153,14 @@ export function DeleteDocumentModal({
   doc,
   onCancel,
   onConfirm,
+  busy,
+  error,
 }: {
   doc: RagDocument | null;
   onCancel: () => void;
   onConfirm: (doc: RagDocument) => void;
+  busy?: boolean;
+  error?: string | null; // 삭제 요청이 실패했을 때 안내
 }) {
   return (
     <Modal
@@ -167,8 +184,9 @@ export function DeleteDocumentModal({
               POST /obot/rag/{doc.slug}/chat 주소도 함께 없어져요
             </p>
           </div>
+          {error && <ErrorText>{error}</ErrorText>}
           <ModalActions>
-            <ModalButton variant="secondary" onClick={() => onConfirm(doc)}>
+            <ModalButton variant="secondary" disabled={busy} onClick={() => onConfirm(doc)}>
               삭제하기
             </ModalButton>
             <ModalButton variant="dark" onClick={onCancel}>
@@ -187,11 +205,15 @@ export function ReissueKeyModal({
   onOpenChange,
   keyMasked,
   onConfirm,
+  busy,
+  error,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   keyMasked: string;
   onConfirm: () => void;
+  busy?: boolean;
+  error?: string | null; // 재발급 요청이 실패했을 때 안내
 }) {
   return (
     <Modal
@@ -213,11 +235,12 @@ export function ReissueKeyModal({
           <span className="font-mono text-sm text-app-amber-ink">{keyMasked}</span>
         </div>
       </div>
+      {error && <ErrorText>{error}</ErrorText>}
       <ModalActions>
         <ModalButton variant="secondary" onClick={() => onOpenChange(false)}>
           취소
         </ModalButton>
-        <ModalButton variant="danger" onClick={onConfirm}>
+        <ModalButton variant="danger" disabled={busy} onClick={onConfirm}>
           다시 발급하기
         </ModalButton>
       </ModalActions>

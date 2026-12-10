@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { useWizardDraft } from "@/components/wizard";
 import type { EmbeddingKind } from "@/lib/types";
-import type { RagDraft } from "../draft";
+import type { BotDraft } from "../draft";
 
 const OPTIONS: {
   value: EmbeddingKind;
@@ -31,9 +31,9 @@ const OPTIONS: {
 ];
 
 // Figma "임베딩" (36:930 무료 선택 · 338:654 유료 선택). 유료여도 API 종류는 묻지 않는다
-export default function RagEmbeddingStep() {
+export default function BotEmbeddingStep() {
   const router = useRouter();
-  const { draft, setDraft } = useWizardDraft<RagDraft>();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
 
   return (
     <div className="mx-auto max-w-[724px] pt-[49px]">
@@ -94,7 +94,7 @@ export default function RagEmbeddingStep() {
 
 
       <p className="mt-5 text-center text-[12.6px] leading-[21px] text-app-muted">
-        답변 AI 비용은 따로예요. 4단계에서 Ollama를 고르면 답변도 무료로 쓸 수 있어요.
+        답변 AI 비용은 따로예요. 마지막 단계에서 Ollama를 고르면 답변도 무료로 쓸 수 있어요.
         <br />
         방식을 바꾸면 인덱스를 다시 만들어야 해요.
       </p>
@@ -102,7 +102,7 @@ export default function RagEmbeddingStep() {
       <div className="mt-9 flex justify-center">
         <button
           type="button"
-          onClick={() => router.push("/rags/new/docs")}
+          onClick={() => router.push("/bots/new/repo")}
           className="h-[47.88px] w-[210px] rounded-[10px] bg-brand text-base font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
           {draft.embedding === "obot" ? "무료로 계속" : "내 API로 계속"}
