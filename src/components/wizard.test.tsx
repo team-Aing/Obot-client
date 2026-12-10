@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Activity, useEffect } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Wizard, useWizardDraft } from "./wizard";
 
 let pathname = "/bots/new/input";
@@ -81,20 +84,154 @@ describe("Wizard 그만두기", () => {
     return <input aria-label="이름" value={draft.name} onChange={(e) => setDraft({ name: e.target.value })} />;
   }
 
-  it("그만두기를 누르면 확인 창을 닫고 입력값을 비운 뒤 나간다", () => {
+  // 보이는 동안 입력값을 비우면 그 단계 화면이 빈 값으로 다시 일을 시작한다(다듬기 단계가 빈 프롬프트를 만듦).
+  // 그래서 나가기만 하고, 화면이 숨겨질 때 비운다
+  it("그만두기를 누르면 확인 창을 닫고 나가고, 다시 들어오면 입력값이 비어 있다", () => {
     pathname = "/bots/new/input";
-    render(
-      <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={{ name: "" }} autoNext={false} variant="bot">
-        <NameField />
-      </Wizard>,
+    const ui = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={{ name: "" }} autoNext={false} variant="bot">
+          <NameField />
+        </Wizard>
+      </Activity>
     );
+    const { rerender } = render(ui("visible"));
     fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "그만두기" }));
 
     expect(push).toHaveBeenCalledWith("/bots");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("이름")).toHaveValue("쇼핑 도우미"); // 떠나는 동안엔 그대로
+
+    rerender(ui("hidden"));
+    rerender(ui("visible"));
     expect(screen.getByLabelText("이름")).toHaveValue("");
+  });
+});
+
+// 봇 만들기 중 새로고침하거나 탭을 다시 열어도(같은 탭) 입력한 내용이 남아 있어야 한다
+describe("Wizard 입력값 저장", () => {
+  const KEY = "test:draft";
+  afterEach(() => window.sessionStorage.clear());
+
+  type Draft = { name: string; status: string };
+  const INITIAL: Draft = { name: "", status: "ready" };
+
+  function Fields() {
+    const { draft, setDraft, finishDraft } = useWizardDraft<Draft>();
+    return (
+      <>
+        <input aria-label="이름" value={draft.name} onChange={(e) => setDraft({ name: e.target.value })} />
+        <p>상태: {draft.status}</p>
+        <button type="button" onClick={finishDraft}>
+          다 만들었어요
+        </button>
+      </>
+    );
+  }
+
+  function renderSaved(restoreDraft?: (saved: Draft) => Draft) {
+    return render(
+      <Wizard
+        title="봇 만들기"
+        steps={STEPS}
+        cancelHref="/bots"
+        initialDraft={INITIAL}
+        autoNext={false}
+        storageKey={KEY}
+        restoreDraft={restoreDraft}
+      >
+        <Fields />
+      </Wizard>,
+    );
+  }
+
+  it("입력한 내용은 새로 그려도(새로고침) 그대로 돌아온다", () => {
+    pathname = "/bots/new/input";
+    const first = renderSaved();
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    first.unmount();
+
+    renderSaved();
+    expect(screen.getByLabelText("이름")).toHaveValue("쇼핑 도우미");
+  });
+
+  it("되살릴 때 restoreDraft 로 멈춘 상태를 고칠 수 있다", () => {
+    window.sessionStorage.setItem(KEY, JSON.stringify({ name: "a", status: "reading" }));
+    renderSaved((saved) => ({ ...saved, status: saved.status === "reading" ? "error" : saved.status }));
+    expect(screen.getByText("상태: error")).toBeInTheDocument();
+  });
+
+  it("저장된 값이 깨져 있으면 처음 값으로 시작한다", () => {
+    window.sessionStorage.setItem(KEY, "{깨짐");
+    renderSaved();
+    expect(screen.getByLabelText("이름")).toHaveValue("");
+  });
+
+  it("그만두기를 누르면 저장한 내용도 지운다", () => {
+    pathname = "/bots/new/input";
+    renderSaved();
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "그만두기" }));
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("다 만들고 나면 저장본을 지우고, 그 뒤 바뀐 값은 저장하지 않는다", () => {
+    renderSaved();
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    fireEvent.click(screen.getByRole("button", { name: "다 만들었어요" }));
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    // 완료 화면은 지금 입력값을 그대로 보여 준다
+    expect(screen.getByLabelText("이름")).toHaveValue("쇼핑 도우미");
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "다른 봇" } });
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("새로고침 직후(서버 화면 → 하이드레이션)에도 단계 화면은 되살린 값으로 처음 그려진다", async () => {
+    window.sessionStorage.setItem(KEY, JSON.stringify({ name: "저장된 봇", status: "ready" }));
+    const seen: string[] = [];
+    function Probe() {
+      const { draft } = useWizardDraft<Draft>();
+      // 다듬기 단계처럼 처음 그려질 때 값을 보고 일을 시작하는 화면
+      useEffect(() => {
+        seen.push(draft.name);
+      }, []); // eslint-disable-line react-hooks/exhaustive-deps
+      return <p>이름: {draft.name}</p>;
+    }
+    const ui = (
+      <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={INITIAL} autoNext={false} storageKey={KEY}>
+        <Probe />
+      </Wizard>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(ui);
+    document.body.appendChild(container);
+    const root = await act(async () => hydrateRoot(container, ui));
+    expect(seen).toEqual(["저장된 봇"]);
+    expect(container.textContent).toContain("이름: 저장된 봇");
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("다 만든 뒤 봇 만들기를 떠나면(숨겨지면) 다음엔 처음부터 시작한다", () => {
+    const ui = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={INITIAL} autoNext={false} storageKey={KEY}>
+          <Fields />
+        </Wizard>
+      </Activity>
+    );
+    const { rerender } = render(ui("visible"));
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    fireEvent.click(screen.getByRole("button", { name: "다 만들었어요" }));
+    rerender(ui("hidden"));
+    rerender(ui("visible"));
+    expect(screen.getByLabelText("이름")).toHaveValue("");
+    // 다시 적으면 다시 저장된다
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "새 봇" } });
+    expect(window.sessionStorage.getItem(KEY)).toContain("새 봇");
   });
 });
 

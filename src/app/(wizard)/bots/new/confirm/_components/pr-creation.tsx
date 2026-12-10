@@ -25,7 +25,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // TODO: 서버가 진행 상황을 알려 주면 그 값으로 단계를 움직이기. 지금은 요청 중에 순서대로 보여 준다
 export function PrCreation({ envText, onBack }: { envText: string; onBack: () => void }) {
   const router = useRouter();
-  const { draft, setDraft } = useWizardDraft<BotDraft>();
+  const { draft, setDraft, finishDraft } = useWizardDraft<BotDraft>();
   const [phase, setPhase] = useState<Phase>({ kind: "running", step: 0, uploaded: 0 });
   const started = useRef(false);
 
@@ -69,6 +69,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
         );
         return;
       }
+      finishDraft(); // PR 이 생겼다: 저장본을 지워서 새로고침해도 같은 봇을 또 만들지 않는다
       for (let i = 1; i <= fileCount; i++) {
         await sleep(250);
         setPhase({ kind: "running", step: 2, uploaded: i });
@@ -77,7 +78,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
       await sleep(600);
       setPhase({ kind: "done", result: outcome.result });
     },
-    [draft, fileCount],
+    [draft, fileCount, finishDraft],
   );
 
   useEffect(() => {

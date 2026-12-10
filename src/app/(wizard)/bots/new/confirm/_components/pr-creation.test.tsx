@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Wizard } from "@/components/wizard";
 import { createBot } from "@/lib/api/bot";
+import { mockBots, mockRags } from "@/lib/mocks";
 import { INITIAL_BOT_DRAFT } from "../../draft";
 import { BOT_WIZARD_STEPS } from "../../steps";
 import { PrCreation } from "./pr-creation";
@@ -69,3 +70,47 @@ describe("PrCreation 실패", () => {
     expect(push).toHaveBeenCalledWith("/bots/new/repo");
   });
 });
+
+// PR 이 만들어지면 저장해 둔 입력값을 지운다: 새로고침해서 같은 봇을 또 만들지 않게
+describe("PrCreation 완료", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
+  });
+
+  it("봇과 PR을 만들면 저장해 둔 입력값을 지운다", async () => {
+    window.sessionStorage.setItem("obot:bot-draft", JSON.stringify(draft));
+    vi.mocked(createBot).mockResolvedValueOnce({
+      bot: mockBots[0],
+      rag: mockRags[0],
+      pr: {
+        number: 7,
+        title: "OBot: 반품 도우미",
+        url: "https://github.com/acme/shop-api/pull/7",
+        head: "obot/banpum-doumi",
+        base: "main",
+        files: [],
+        additions: 10,
+        deletions: 0,
+        mergeable: true,
+      },
+    });
+    render(
+      <Wizard
+        title="봇 만들기"
+        steps={BOT_WIZARD_STEPS}
+        cancelHref="/bots"
+        initialDraft={INITIAL_BOT_DRAFT}
+        storageKey="obot:bot-draft"
+        autoNext={false}
+      >
+        <PrCreation envText="" onBack={vi.fn()} />
+      </Wizard>,
+    );
+    await flush();
+    expect(screen.getByRole("link", { name: "내 봇으로 가기" })).toBeInTheDocument();
+    expect(window.sessionStorage.getItem("obot:bot-draft")).toBeNull();
+  });
+});
+

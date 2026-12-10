@@ -7,8 +7,9 @@ import { BOT_WIZARD_STEPS } from "../../steps";
 import { BotPromptStep } from "./bot-prompt-step";
 
 const push = vi.fn();
+const replace = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => ({ push, replace }),
   usePathname: () => "/bots/new/prompt",
 }));
 vi.mock("@/lib/api/bot", async (importOriginal) => ({
@@ -63,3 +64,18 @@ describe("BotPromptStep", () => {
     expect(screen.getByText("AI가 다듬은 시스템 프롬프트").parentElement?.className).toContain("text-app-title");
   });
 });
+
+// 이름 · 역할 없이 이 단계에 오면(주소로 바로 오거나 입력값이 비었을 때) 빈 프롬프트를 만들지 않고 입력 단계로 보낸다
+describe("BotPromptStep 입력 없이 왔을 때", () => {
+  it("프롬프트를 만들지 않고 입력 단계로 보낸다", () => {
+    vi.mocked(generatePrompt).mockClear();
+    render(
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={INITIAL_BOT_DRAFT} autoNext={false}>
+        <BotPromptStep />
+      </Wizard>,
+    );
+    expect(generatePrompt).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith("/bots/new/input");
+  });
+});
+
