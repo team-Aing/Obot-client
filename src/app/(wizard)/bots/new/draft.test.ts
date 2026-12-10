@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOM_EMBED_KEY, INITIAL_BOT_DRAFT, embeddingSummary } from "./draft";
+import { CUSTOM_EMBED_KEY, INITIAL_BOT_DRAFT, embeddingSummary, restoreBotDraft } from "./draft";
 
 const base = INITIAL_BOT_DRAFT;
 
@@ -16,3 +16,24 @@ describe("embeddingSummary", () => {
     expect(CUSTOM_EMBED_KEY).toBe("EMBEDDING_API_KEY");
   });
 });
+
+// 새로고침하면 읽던 파일은 사라진다: 읽는 중이던 문서는 다시 고르라고 알려 준다
+describe("restoreBotDraft", () => {
+  it("읽는 중이던 문서는 오류로 바꾸고 다시 골라 달라고 한다", () => {
+    const doc = {
+      id: "d1",
+      name: "상품",
+      fileName: "a.csv",
+      ext: "csv",
+      recordCount: 0,
+      fieldCount: 0,
+      status: "reading" as const,
+      progress: 0.4,
+    };
+    const ready = { ...doc, id: "d2", status: "ready" as const, progress: 1, recordCount: 3 };
+    const restored = restoreBotDraft({ ...INITIAL_BOT_DRAFT, documents: [doc, ready] });
+    expect(restored.documents[0]).toMatchObject({ status: "error", error: expect.stringMatching(/다시 골라/) });
+    expect(restored.documents[1]).toEqual(ready);
+  });
+});
+

@@ -50,6 +50,19 @@ export const INITIAL_BOT_DRAFT: BotDraft = {
   autoRouter: true,
 };
 
+// 저장해 둔 입력값을 되살릴 때: 새로고침하면 읽던 파일은 사라지니, 읽는 중이던 문서는 다시 고르게 한다
+export function restoreBotDraft(saved: BotDraft): BotDraft {
+  if (!saved.documents.some((d) => d.status === "reading")) return saved;
+  return {
+    ...saved,
+    documents: saved.documents.map((d) =>
+      d.status === "reading"
+        ? { ...d, status: "error", progress: 0, error: "새로고침해서 읽기가 멈췄어요. 파일을 다시 골라 주세요." }
+        : d,
+    ),
+  };
+}
+
 // 내 임베딩 API: API 종류는 묻지 않고 .env 의 공통 키 하나에 넣는다 (Figma 338:654)
 export const CUSTOM_EMBED_KEY = "EMBEDDING_API_KEY";
 export const CUSTOM_EMBED_LABEL = "내 임베딩 API";

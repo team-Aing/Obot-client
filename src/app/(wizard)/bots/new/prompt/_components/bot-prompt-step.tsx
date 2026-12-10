@@ -38,11 +38,18 @@ export function BotPromptStep() {
     }
   }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, setDraft]);
 
+  const missingInput = !draft.name.trim() || !draft.role.trim();
+
+  // 이름 · 역할 없이 왔으면(주소로 바로 옴 등) 빈 프롬프트를 만들지 않고 입력 단계로 보낸다
   useEffect(() => {
-    if (started.current || draft.prompt) return;
+    if (missingInput && !draft.prompt) router.replace("/bots/new/input");
+  }, [missingInput, draft.prompt, router]);
+
+  useEffect(() => {
+    if (started.current || draft.prompt || missingInput) return;
     started.current = true;
     generate();
-  }, [generate, draft.prompt]);
+  }, [generate, draft.prompt, missingInput]);
 
   const rows = [
     { label: "봇 이름", value: draft.name },

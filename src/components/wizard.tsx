@@ -3,14 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { josa } from "@/lib/text";
+import { createDraftStore } from "./wizard-store";
 
 // Figma 단계 화면 틀: 왼쪽 위 뒤로(이전 단계 이름) · 오른쪽 위 취소 · "n / N" + 진행 막대
-// 입력값 관리가 복잡해지면 Zustand + sessionStorage 로 옮길 것
+// 입력값은 storageKey 가 있으면 sessionStorage 에도 남아서 새로고침해도 이어서 한다 (wizard-store.ts)
 
 export interface WizardStep {
   href: string;
@@ -22,7 +23,11 @@ type DraftPatch<T> = Partial<T> | ((prev: T) => Partial<T>);
 type DraftContextValue<T> = {
   draft: T;
   setDraft: (patch: DraftPatch<T>) => void;
+  /** 다 만들었을 때 부른다: 저장본을 지우고, 봇 만들기를 떠나면 다음엔 처음부터 시작한다 */
+  finishDraft: () => void;
 };
+
+const subscribeNothing = () => () => {};
 
 const DraftContext = createContext<DraftContextValue<unknown> | null>(null);
 
@@ -37,6 +42,10 @@ interface WizardProps<T> {
   steps: WizardStep[];
   cancelHref: string;
   initialDraft: T;
+  /** 있으면 입력값을 이 이름으로 sessionStorage 에 저장해 두고, 새로고침하면 되살린다 */
+  storageKey?: string;
+  /** 저장본을 되살릴 때 고칠 것 (예: 새로고침으로 멈춘 "읽는 중" 상태) */
+  restoreDraft?: (saved: T) => T;
   /** true 면 아래에 "다음" 버튼을 붙인다. false 면 각 단계 페이지가 직접 버튼을 그린다 */
   autoNext?: boolean;
   /** "bot": 봇 만들기 틀 (거의 검은 회색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
@@ -49,28 +58,46 @@ export function Wizard<T extends object>({
   steps,
   cancelHref,
   initialDraft,
+  storageKey,
+  restoreDraft,
   autoNext = true,
   variant = "default",
   children,
 }: WizardProps<T>) {
   const pathname = usePathname();
   const router = useRouter();
-  const [draft, setDraftState] = useState<T>(initialDraft);
+  const [store] = useState(() => createDraftStore(initialDraft, storageKey, restoreDraft));
+  const draft = useSyncExternalStore(store.subscribe, store.get, store.getInitial);
+  // 서버 화면 · 하이드레이션 때는 저장본을 아직 못 읽는다. 그때 단계 화면을 그리면 빈 값으로 일을 시작해
+  // (예: 다듬기 단계가 빈 이름으로 프롬프트를 새로 만들어 덮어씀) 저장한 값을 읽은 뒤에 그린다
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const showStep = !storageKey || hydrated;
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   // Next 16 은 나간 화면을 숨겨 둔다(Activity). 숨겨질 때 확인 창을 닫아 두어야
-  // 다시 들어왔을 때 "그만둘까요?" 창이 떠 있지 않다 (Next 문서 guides/preserving-ui-state)
-  useLayoutEffect(() => () => setConfirmCancel(false), []);
+  // 다시 들어왔을 때 "그만둘까요?" 창이 떠 있지 않다 (Next 문서 guides/preserving-ui-state).
+  // 그만두거나 다 만든 뒤 떠날 때는 입력값을 비워서 다음 봇은 처음부터 만든다
+  useLayoutEffect(
+    () => () => {
+      setConfirmCancel(false);
+      if (store.finished()) store.reset();
+    },
+    [store],
+  );
 
   function quit() {
     setConfirmCancel(false);
-    setDraftState(initialDraft); // 입력한 내용은 저장하지 않는다고 안내했으니 다음엔 처음부터
+    // 입력한 내용은 저장하지 않는다고 안내했으니 저장본을 지운다. 메모리 값은 화면이 숨겨질 때 비운다:
+    // 보이는 동안 비우면 그 단계가 빈 값으로 다시 일을 시작한다 (다듬기 단계가 빈 프롬프트를 만듦)
+    store.finish();
     router.push(cancelHref);
   }
   const setDraft = useCallback(
-    (patch: DraftPatch<T>) =>
-      setDraftState((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) })),
-    [],
+    (patch: DraftPatch<T>) => {
+      const prev = store.get();
+      store.set({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) });
+    },
+    [store],
   );
 
   const index = Math.max(
@@ -82,7 +109,7 @@ export function Wizard<T extends object>({
   const bot = variant === "bot";
 
   return (
-    <DraftContext.Provider value={{ draft, setDraft } as DraftContextValue<unknown>}>
+    <DraftContext.Provider value={{ draft, setDraft, finishDraft: store.finish } as DraftContextValue<unknown>}>
       {/* 배경은 헤더 있는 화면과 같은 bg-canvas: 봇 만들기 6단계가 한 화면처럼 이어진다 */}
       <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
         {prev ? (
@@ -135,7 +162,7 @@ export function Wizard<T extends object>({
           </ol>
         </div>
 
-        <main className="mx-auto w-full px-4">{children}</main>
+        <main className="mx-auto w-full px-4">{showStep ? children : null}</main>
 
         {autoNext && next && (
           <div className="mt-10 flex justify-center">
