@@ -223,6 +223,16 @@ export async function replaceRagDocument(
   return { fileName: input.fileName, recordCount: doc.records ?? input.recordCount };
 }
 
+/** 문서 이름만 바꾼다 (화면 표시용). slug · 챗봇 API 주소는 그대로 */
+export async function renameRagDocument(ragId: string, docId: string, name: string): Promise<Pick<RagDocument, "name">> {
+  if (USE_MOCK) return { name };
+  const doc = await apiFetch<{ docId: string; name: string; slug: string }>(`/rags/${ragId}/documents/${docId}`, {
+    method: "PATCH",
+    json: { name },
+  });
+  return { name: doc.name };
+}
+
 export async function deleteRagDocument(ragId: string, docId: string): Promise<void> {
   if (USE_MOCK) return;
   return apiFetch(`/rags/${ragId}/documents/${docId}`, { method: "DELETE" });

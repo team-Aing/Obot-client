@@ -14,9 +14,9 @@ import {
 import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
 import { josa } from "@/lib/text";
 import type { Rag, RagDocument } from "@/lib/types";
-import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, ReissueKeyModal } from "./rag-modals";
+import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, ReissueKeyModal, RenameDocumentModal } from "./rag-modals";
 
-type DocState = RagDocument & { added?: boolean };
+type DocState = RagDocument & { added?: boolean; renamed?: boolean };
 
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
@@ -32,13 +32,14 @@ export function RagDetail({ rag }: { rag: Rag }) {
 
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DocState | null>(null);
+  const [renaming, setRenaming] = useState<DocState | null>(null);
   const [reissuing, setReissuing] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
 
   const replaceInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
 
-  const changed = docs.filter((d) => d.replaced || d.added);
+  const changed = docs.filter((d) => d.replaced || d.added || d.renamed);
   const changeCount = changed.length + deletedCount;
   const prUrl = (n: number) => `https://github.com/${rag.repo}/pull/${n}`;
   const closeToast = useCallback(() => setToast(null), []);
@@ -176,9 +177,9 @@ export function RagDetail({ rag }: { rag: Rag }) {
             >
               <p className="flex items-center gap-1.5 text-[15px] font-semibold text-app-text">
                 <span className="truncate">{doc.name}</span>
-                {(doc.replaced || doc.added) && (
+                {(doc.replaced || doc.added || doc.renamed) && (
                   <span className="shrink-0 rounded-[5px] bg-app-purple-soft px-[7px] py-[3px] text-[10.5px] font-bold text-app-purple">
-                    {doc.added ? "추가됨" : "교체됨"}
+                    {doc.added ? "추가됨" : doc.replaced ? "교체됨" : "이름 바뀜"}
                   </span>
                 )}
               </p>
@@ -195,6 +196,9 @@ export function RagDetail({ rag }: { rag: Rag }) {
                   className="font-semibold text-app-strong"
                 >
                   교체
+                </button>
+                <button type="button" onClick={() => setRenaming(doc)} className="font-semibold text-app-strong">
+                  이름 수정
                 </button>
                 <button type="button" onClick={() => setDeleting(doc)} className="text-app-danger">
                   삭제
@@ -305,6 +309,15 @@ export function RagDetail({ rag }: { rag: Rag }) {
         onAdded={(doc) => {
           markChanged([...docs, { ...doc, added: true }]);
           setAdding(false);
+        }}
+      />
+      <RenameDocumentModal
+        ragId={rag.id}
+        doc={renaming}
+        onCancel={() => setRenaming(null)}
+        onRenamed={(docId, name) => {
+          markChanged(docs.map((d) => (d.id === docId ? { ...d, name, renamed: true } : d)));
+          setRenaming(null);
         }}
       />
       <DeleteDocumentModal
