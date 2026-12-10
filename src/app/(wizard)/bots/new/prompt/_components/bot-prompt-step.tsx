@@ -85,8 +85,8 @@ export function BotPromptStep() {
             key={row.label}
             className="flex min-h-[56.5px] items-center justify-between gap-4 border-b border-app-divider px-[23px] py-3 last:border-b-0"
           >
-            <dt className="shrink-0 text-[16.74px] text-app-text">{row.label}</dt>
-            <dd className="text-right text-[16.15px] text-app-body">{row.value}</dd>
+            <dt className="shrink-0 text-[16.74px] font-medium text-app-text">{row.label}</dt>
+            <dd className="text-right text-[15px] text-app-body">{row.value}</dd>
           </div>
         ))}
       </dl>

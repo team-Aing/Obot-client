@@ -85,8 +85,8 @@ export default function BotPrStep() {
             key={row.label}
             className="flex items-start justify-between gap-4 border-b border-app-divider px-[18px] py-[13.5px] last:border-b-0"
           >
-            <dt className="shrink-0 text-sm text-app-text">{row.label}</dt>
-            <dd className="text-right text-sm text-app-body">{row.value}</dd>
+            <dt className="shrink-0 text-sm font-medium text-app-text">{row.label}</dt>
+            <dd className="text-right text-[13px] text-app-body">{row.value}</dd>
           </div>
         ))}
       </dl>

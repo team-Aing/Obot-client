@@ -124,3 +124,16 @@ describe("SettingsView 실패", () => {
     expect(window.location.href).toBe("http://localhost/settings");
   });
 });
+
+// 이름 · 값 칸: 왼쪽 이름은 굵게, 오른쪽 값은 한 단계 작게 해서 한눈에 구분되게
+describe("SettingsView 이름 · 값 칸", () => {
+  it("왼쪽 이름은 굵고, 오른쪽 값은 이름보다 작다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    const label = screen.getByText("답변 LLM", { selector: "span" });
+    const value = screen.getByRole("combobox", { name: /답변 LLM/ });
+    expect(label.className).toContain("font-medium");
+    expect(label.className).toContain("text-base");
+    expect(value.className).toContain("text-[15px]");
+  });
+});
+

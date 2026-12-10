@@ -18,6 +18,7 @@ vi.mock("@/lib/api/bot", async (importOriginal) => ({
 describe("BotList 빈 화면", () => {
   it("봇이 없으면 데이터가 없어도 바로 봇 만들기로 보낸다", () => {
     render(<BotList initialBots={[]} rags={[]} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Bot" })).toBeInTheDocument();
     expect(screen.getByText("봇 0개")).toBeInTheDocument();
     expect(screen.getByText(/역할을 적고 문서를 넣으면 바로 봇을 만들 수 있어요/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /첫 봇 만들기/ })).toHaveAttribute("href", "/bots/new/input");

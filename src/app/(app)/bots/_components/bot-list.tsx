@@ -131,7 +131,7 @@ export function BotList({
       <div className="mx-auto w-full max-w-[1021px] px-4 pt-[61px] pb-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[52.62px] font-bold text-app-title">봇</h1>
+            <h1 className="text-[52.62px] font-bold text-app-title">Bot</h1>
             <p className="mt-[13px] text-[17.94px] text-app-muted">
               봇 {bots.length}개
               {bots.length > 0 && (unsent > 0 ? ` · 레포에 보내지 않은 수정 ${unsent}개` : " · 모두 레포에 보냈어요")}

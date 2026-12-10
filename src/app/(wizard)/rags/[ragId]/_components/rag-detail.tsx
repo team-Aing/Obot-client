@@ -256,7 +256,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
             <div className="rounded-[19px] bg-white">
               <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[17.03px] text-app-text">OBOT_EMBED_KEY</p>
+                  <p className="text-[17.03px] font-medium text-app-text">OBOT_EMBED_KEY</p>
                   <p className="mt-[5px] truncate text-[13.25px] text-app-muted">{keyMasked}</p>
                 </div>
                 <button
@@ -275,7 +275,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
                 </button>
               </div>
               <div className="flex items-center justify-between px-[22.7px] py-[23px]">
-                <p className="text-[17.03px] text-app-text">사용량</p>
+                <p className="text-[17.03px] font-medium text-app-text">사용량</p>
                 <p className="text-[13.25px] text-app-faint">곧 볼 수 있어요</p>
               </div>
             </div>

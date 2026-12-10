@@ -84,12 +84,12 @@ export function BotForm({
       ) : (
         <div className="rounded-[16px] bg-bot-card">
           <label className="flex h-[52.6px] items-center justify-between gap-4 border-b border-app-divider px-[21px]">
-            <span className="text-[16.06px] text-app-title">데이터</span>
+            <span className="text-[16.06px] font-medium text-app-title">데이터</span>
             <span className="relative flex items-center">
               <select
                 value={value.ragId}
                 onChange={(e) => onChange({ ragId: e.target.value, documentIds: [] })}
-                className="appearance-none bg-transparent pr-5 text-right text-[16.06px] text-app-body outline-none"
+                className="appearance-none bg-transparent pr-5 text-right text-[15px] text-app-body outline-none"
               >
                 {rags.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -167,11 +167,11 @@ export function BotForm({
           </div>
         </div>
         <label className="flex h-[52px] items-center justify-between gap-4 border-t border-app-divider px-[21px]">
-          <span className="text-[16.06px] text-app-title">답변 언어</span>
+          <span className="text-[16.06px] font-medium text-app-title">답변 언어</span>
           <select
             value={value.language}
             onChange={(e) => onChange({ language: e.target.value })}
-            className="appearance-none bg-transparent text-right text-[16.06px] text-app-body outline-none"
+            className="appearance-none bg-transparent text-right text-[15px] text-app-body outline-none"
           >
             {LANGUAGES.map((l) => (
               <option key={l}>{l}</option>

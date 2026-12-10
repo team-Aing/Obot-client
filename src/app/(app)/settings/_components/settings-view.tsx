@@ -140,8 +140,8 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
             rel="noreferrer"
             className="flex h-[59.1px] items-center justify-between gap-4 border-b border-set-line px-[21.7px]"
           >
-            <span className="truncate text-[18.11px] text-app-title">{account.login}</span>
-            <span className="flex shrink-0 items-center gap-2.5 text-[16.9px] text-app-muted">
+            <span className="truncate text-[18.11px] font-medium text-app-title">{account.login}</span>
+            <span className="flex shrink-0 items-center gap-2.5 text-[15px] text-app-muted">
               레포 {account.repoCount}개
               <Image unoptimized src="/icons/chevron-right-gray.svg" alt="" width={7.64} height={13.68} />
             </span>
@@ -169,12 +169,12 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
         />
         <SelectRow label="답변 LLM" value={defaults.llm} options={OPTIONS.llm} onChange={(llm) => changeDefault({ llm })} />
         <label className="flex h-[58.7px] items-center justify-between gap-4 px-[21.7px]">
-          <span className="shrink-0 text-base text-app-title">PR 브랜치 이름</span>
+          <span className="shrink-0 text-base font-medium text-app-title">PR 브랜치 이름</span>
           <input
             value={defaults.branchName}
             onChange={(e) => setDefaults((d) => ({ ...d, branchName: e.target.value }))}
             onBlur={() => changeDefault({ branchName: defaults.branchName.trim() || "obot/setup" })}
-            className="min-w-0 flex-1 bg-transparent text-right text-[18.11px] text-app-body outline-none"
+            className="min-w-0 flex-1 bg-transparent text-right text-[15px] text-app-body outline-none"
           />
         </label>
       </Card>
@@ -198,7 +198,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
             {tokens.map((t) => (
               <div key={t.repo} className="flex min-h-[67.6px] items-center gap-4 border-b border-set-line px-[21.7px] py-3 last:border-b-0">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[18.11px] text-app-title">{t.repo}</p>
+                  <p className="truncate text-[18.11px] font-medium text-app-title">{t.repo}</p>
                   <p className="mt-[2px] text-[13.28px] text-app-muted">{t.masked}</p>
                 </div>
                 <button
@@ -383,11 +383,11 @@ function SelectRow<T extends string>({
 }) {
   return (
     <label className="flex h-[58.7px] items-center justify-between gap-4 border-b border-set-line px-[21.7px]">
-      <span className="text-base text-app-title">{label}</span>
+      <span className="text-base font-medium text-app-title">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="appearance-none bg-transparent text-right text-[18.11px] text-app-body outline-none"
+        className="appearance-none bg-transparent text-right text-[15px] text-app-body outline-none"
       >
         {options.map((o) => (
           <option key={o} value={o}>
