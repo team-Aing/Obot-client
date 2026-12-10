@@ -10,7 +10,7 @@ import type { DraftDocument, BotDraft } from "../draft";
 import { DocCard } from "./_components/doc-card";
 
 // TODO: 백엔드 제한이 정해지면 맞추기
-const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 10MB, 10,000건까지";
+const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 50MB, 10,000건까지";
 
 const baseName = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 

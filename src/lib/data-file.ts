@@ -9,6 +9,9 @@ export interface DataFileInfo {
 
 export const ACCEPT_DATA_FILES = ".csv,.json,.jsonl";
 
+/** 파일 하나에 올릴 수 있는 최대 용량: 50MB */
+export const MAX_DATA_FILE_BYTES = 50 * 1024 * 1024;
+
 function keyCount(value: unknown) {
   return value && typeof value === "object" ? Object.keys(value).length : 0;
 }
@@ -42,6 +45,9 @@ export async function inspectDataFile(
   const ext = file.name.split(".").pop()?.toUpperCase();
   if (ext !== "CSV" && ext !== "JSON" && ext !== "JSONL") {
     throw new Error("CSV · JSON · JSONL 파일만 올릴 수 있어요");
+  }
+  if (file.size > MAX_DATA_FILE_BYTES) {
+    throw new Error("파일이 50MB를 넘어요. 50MB 이하로 나눠서 올려 주세요");
   }
   const text = await readText(file, onProgress);
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
