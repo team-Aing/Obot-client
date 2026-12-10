@@ -138,10 +138,14 @@ describe("SettingsView 이름 · 값 칸", () => {
 });
 
 describe("SettingsView 답변 LLM", () => {
-  it("답변 LLM 은 Claude · GPT 만 고를 수 있다 (Ollama 없음)", () => {
+  it("답변 LLM 은 Claude · GPT · OBot LLM 을 고를 수 있다 (Ollama 없음)", () => {
     render(<SettingsView user={mockUser} settings={mockSettings} />);
     const select = screen.getByRole("combobox", { name: /답변 LLM/ }) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["Claude", "GPT"]);
+    expect([...select.options].map((o) => o.value)).toEqual(["Claude", "GPT", "OBot"]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Claude", "GPT", "OBot LLM (무료)"]);
+    // 임베딩의 OBot 은 그대로 "OBot 임베딩"
+    const embedding = screen.getByRole("combobox", { name: /임베딩/ }) as HTMLSelectElement;
+    expect([...embedding.options].find((o) => o.value === "OBot")?.textContent).toBe("OBot 임베딩 (무료)");
   });
 });
 

@@ -25,6 +25,11 @@ describe("BotEmbeddingStep", () => {
     expect(document.body.textContent).not.toMatch(/ollama/i);
   });
 
+  it("답변도 무료로 쓰려면 OBot LLM 을 고르면 된다고 알려 준다", () => {
+    render(<BotEmbeddingStep />);
+    expect(screen.getByText(/OBot LLM을 고르면 답변도 무료로/)).toBeInTheDocument();
+  });
+
   it("봇 만들기에서 문서 다음 단계라, 계속을 누르면 레포 선택으로 간다", () => {
     render(<BotEmbeddingStep />);
     fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
