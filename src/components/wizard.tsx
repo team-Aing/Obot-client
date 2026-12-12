@@ -23,6 +23,8 @@ type DraftPatch<T> = Partial<T> | ((prev: T) => Partial<T>);
 type DraftContextValue<T> = {
   draft: T;
   setDraft: (patch: DraftPatch<T>) => void;
+  /** 지금 값: 기다리는 요청이 끝난 뒤 최신 값을 읽을 때 (draft 는 그린 순간의 값) */
+  getDraft: () => T;
   /** 다 만들었을 때 부른다: 저장본을 지우고, 봇 만들기를 떠나면 다음엔 처음부터 시작한다 */
   finishDraft: () => void;
 };
@@ -50,6 +52,8 @@ interface WizardProps<T> {
   autoNext?: boolean;
   /** "bot": 봇 만들기 틀 (거의 검은 회색 뒤로/취소, 굵은 진행 막대). 왼쪽 위 로고·제목은 두지 않는다 */
   variant?: "default" | "bot";
+  /** "그만두기"를 눌렀을 때 서버에 만들어 둔 것을 지울 일 (예: 만들던 RAG) */
+  onQuit?: (draft: T) => void;
   children: React.ReactNode;
 }
 
@@ -62,6 +66,7 @@ export function Wizard<T extends object>({
   restoreDraft,
   autoNext = true,
   variant = "default",
+  onQuit,
   children,
 }: WizardProps<T>) {
   const pathname = usePathname();
@@ -87,6 +92,7 @@ export function Wizard<T extends object>({
 
   function quit() {
     setConfirmCancel(false);
+    onQuit?.(store.get());
     // 입력한 내용은 저장하지 않는다고 안내했으니 저장본을 지운다. 메모리 값은 화면이 숨겨질 때 비운다:
     // 보이는 동안 비우면 그 단계가 빈 값으로 다시 일을 시작한다 (다듬기 단계가 빈 프롬프트를 만듦)
     store.finish();
@@ -109,7 +115,7 @@ export function Wizard<T extends object>({
   const bot = variant === "bot";
 
   return (
-    <DraftContext.Provider value={{ draft, setDraft, finishDraft: store.finish } as DraftContextValue<unknown>}>
+    <DraftContext.Provider value={{ draft, setDraft, getDraft: store.get, finishDraft: store.finish } as DraftContextValue<unknown>}>
       {/* 배경은 헤더 있는 화면과 같은 bg-canvas: 봇 만들기 6단계가 한 화면처럼 이어진다 */}
       <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
         {prev ? (
