@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { cn } from "cn";
+import { ErrorText } from "@/components/ui/error-text";
 import { WizardHeading, WizardNext, useWizardDraft } from "@/components/wizard";
 import { ACCEPT_DATA_FILES, fileExt, inspectDataFile } from "@/lib/data-file";
 import type { DraftDocument, BotDraft } from "../draft";
 import { DocCard } from "./_components/doc-card";
+import { useRagDocuments } from "./_components/use-rag-documents";
 
 // TODO: 백엔드 제한이 정해지면 맞추기
 const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 50MB, 10,000건까지";
@@ -21,27 +23,40 @@ export default function BotDocsStep() {
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const { patchDoc, upload, remove, saveNames } = useRagDocuments();
 
   const docs = draft.documents;
   const errorCount = docs.filter((d) => d.status === "error").length;
   const reading = docs.some((d) => d.status === "reading");
   const unnamed = docs.some((d) => !d.name.trim());
 
-  function patchDoc(id: string, patch: Partial<DraftDocument>) {
-    setDraft((prev) => ({
-      documents: prev.documents.map((d) => (d.id === id ? { ...d, ...patch } : d)),
-    }));
-  }
-
+  // 브라우저에서 먼저 읽어 형식 · 건수를 확인하고, 문제없으면 서버에 올린다 (올리는 동안도 "읽는 중")
   async function read(id: string, file: File) {
     try {
       const info = await inspectDataFile(file, (progress) => patchDoc(id, { progress }));
-      patchDoc(id, { ...info, status: "ready", progress: 1, error: undefined });
+      patchDoc(id, { ...info, progress: 1, error: undefined });
     } catch (e) {
       patchDoc(id, {
         status: "error",
         error: e instanceof Error ? e.message : "파일을 읽지 못했어요",
       });
+      return;
+    }
+    await upload(id, file);
+  }
+
+  async function next() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveNames();
+      router.push("/bots/new/embedding");
+    } catch (e) {
+      setSaveError(e instanceof Error && e.message ? e.message : "이름을 저장하지 못했어요. 다시 눌러 주세요");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -189,9 +204,7 @@ export default function BotDocsStep() {
                 index={i}
                 doc={doc}
                 onRename={(name) => patchDoc(doc.id, { name })}
-                onRemove={() =>
-                  setDraft((prev) => ({ documents: prev.documents.filter((d) => d.id !== doc.id) }))
-                }
+                onRemove={() => remove(doc)}
                 onPickFile={() => pick(doc.id)}
               />
             ))}
@@ -213,12 +226,9 @@ export default function BotDocsStep() {
             )}
           </div>
 
-          <div className="mt-[50px]">
-            <WizardNext
-              disabled={Boolean(hint) || errorCount > 0}
-              hint={hint}
-              onClick={() => router.push("/bots/new/embedding")}
-            />
+          <div className="mt-[50px] flex flex-col items-center gap-3">
+            <WizardNext disabled={Boolean(hint) || errorCount > 0 || saving} hint={hint} onClick={next} />
+            {saveError && <ErrorText>{saveError}</ErrorText>}
           </div>
         </>
       )}
