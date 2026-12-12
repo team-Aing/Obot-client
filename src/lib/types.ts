@@ -70,15 +70,16 @@ export interface Repo {
 
 export type PrFileTag = "고정 템플릿" | "자동 생성" | "키 이름만" | "라우터 2줄";
 
+// 명세서 PR 상태 응답에는 제목 · 늘고 줄어든 줄 수가 없다: 받으면 보여 준다
 export interface PullRequestSummary {
   number: number;
-  title: string;
+  title?: string;
   url: string;
   head: string;
   base: string;
   files: { path: string; tag: PrFileTag }[];
-  additions: number;
-  deletions: number;
+  additions?: number;
+  deletions?: number;
   mergeable: boolean;
 }
 

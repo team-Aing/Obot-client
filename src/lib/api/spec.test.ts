@@ -362,6 +362,157 @@ describe("봇", () => {
   });
 });
 
+describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
+  it("① POST /rags 에 embedding_mode 를 보내고 rag_id 를 받는다", async () => {
+    const calls = stubApi(() => Response.json({ rag_id: "rag_8f2k", status: "draft", embedding_mode: "obot" }, { status: 201 }));
+    const { startRag } = await import("./rag");
+    expect(await startRag("obot")).toEqual({ ragId: "rag_8f2k" });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags", body: { embedding_mode: "obot" } });
+  });
+
+  it("임베딩 변경은 PUT /rags/{id}/embedding", async () => {
+    const calls = stubApi(() => ({ embedding_mode: "user", env_keys: [] }));
+    const { setRagEmbedding } = await import("./rag");
+    await setRagEmbedding("rag_1", "user");
+    expect(calls[0]).toMatchObject({ method: "PUT", path: "/rags/rag_1/embedding", body: { embedding_mode: "user" } });
+  });
+
+  it("② 데이터 이름은 PATCH /rags/{id} 에 name 만 보낸다", async () => {
+    const calls = stubApi(() => ({ rag_id: "rag_1", name: "상품 안내", suggested_branch: "obot/sangpum-annae" }));
+    const { nameRag } = await import("./rag");
+    await nameRag("rag_1", "상품 안내");
+    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/rags/rag_1", body: { name: "상품 안내" } });
+  });
+
+  it("③ PR 대상은 PUT /rags/{id}/target 에 repo · base_branch · head_branch · auto_router", async () => {
+    const calls = stubApi(({ body }) => body);
+    const { setRagTarget } = await import("./rag");
+    await setRagTarget("rag_1", { repo: "acme/shop-api", baseBranch: "main", headBranch: "obot/sangpum-annae", autoRouter: true });
+    expect(calls[0]).toMatchObject({
+      method: "PUT",
+      path: "/rags/rag_1/target",
+      body: { repo: "acme/shop-api", base_branch: "main", head_branch: "obot/sangpum-annae", auto_router: true },
+    });
+  });
+
+  it("④ OBot 키는 GET /rags/{id}/api-key, obot 모드가 아니면(404) null", async () => {
+    stubApi(({ path }) => (path === "/rags/rag_1/api-key" ? { env_name: "OBOT_EMBED_KEY", key: "obk_live_8f2c00000000a91f" } : notFound()));
+    const { getRagEmbedKey } = await import("./rag");
+    expect(await getRagEmbedKey("rag_1")).toEqual({ key: "obk_live_8f2c00000000a91f", masked: "obk_live_8f2c••••••••a91f" });
+    expect(await getRagEmbedKey("rag_2")).toBeNull();
+  });
+
+  it("그만두기는 DELETE /rags/{id}", async () => {
+    const calls = stubApi(() => undefined);
+    const { cancelRag } = await import("./rag");
+    await cancelRag("rag_1");
+    expect(calls[0]).toMatchObject({ method: "DELETE", path: "/rags/rag_1" });
+  });
+
+  const botInput = {
+    ragId: "rag_1",
+    documentIds: ["doc_1", "doc_2"],
+    name: "반품 도우미",
+    role: "반품 안내",
+    tone: "polite" as const,
+    language: "한국어",
+    prompt: "너는 반품 도우미야.",
+    target: { repo: "acme/shop-api", baseBranch: "main", headBranch: "obot/banpum-doumi", autoRouter: true },
+  };
+
+  it("PR 은 봇 저장(POST /bots) → type create PR (head_branch) → 상태 조회 순서로 만들고 진행 단계를 알린다", async () => {
+    vi.useFakeTimers();
+    let polls = 0;
+    const calls = stubApi(({ method, path }) => {
+      if (path === "/bots") return Response.json({ bot_id: "bot_9", name: "반품 도우미", slug: "banpum-doumi", status: "draft" }, { status: 201 });
+      if (method === "POST") return Response.json({ pr_id: "pr_31", status: "creating" }, { status: 202 });
+      return ++polls < 2
+        ? { pr_id: "pr_31", status: "creating", number: null, progress: { step: "build_index", done: 1, total: 4 } }
+        : {
+            pr_id: "pr_31",
+            status: "open",
+            number: 31,
+            url: "https://github.com/acme/shop-api/pull/31",
+            branch: "obot/banpum-doumi",
+            progress: { step: "open_pr", done: 4, total: 4 },
+            files: [
+              { path: "obot_rag/data/config.json", kind: "generated" },
+              { path: ".env.example", kind: "env_names" },
+            ],
+            mergeable: true,
+            error: null,
+          };
+    });
+    const { createBot } = await import("./bot");
+    const saved: string[] = [];
+    const progress: number[] = [];
+    const result = createBot(botInput, { onSaved: (b) => saved.push(b.id), onProgress: (done) => progress.push(done) });
+    await vi.runAllTimersAsync();
+    const { bot, pr } = await result;
+
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      "POST /bots",
+      "POST /rags/rag_1/pull-requests",
+      "GET /pull-requests/pr_31",
+      "GET /pull-requests/pr_31",
+    ]);
+    expect(calls[0].body).toMatchObject({ rag_id: "rag_1", doc_ids: ["doc_1", "doc_2"], slug: "banpum-doumi" });
+    expect(calls[1].body).toEqual({ type: "create", head_branch: "obot/banpum-doumi" });
+    expect(saved).toEqual(["bot_9"]);
+    expect(progress).toEqual([1, 4]);
+    expect(bot).toMatchObject({ id: "bot_9", slug: "banpum-doumi", status: "pr_open", prNumber: 31 });
+    expect(pr).toEqual({
+      number: 31,
+      url: "https://github.com/acme/shop-api/pull/31",
+      head: "obot/banpum-doumi",
+      base: "main",
+      files: [
+        { path: "obot_rag/data/config.json", tag: "자동 생성" },
+        { path: ".env.example", tag: "키 이름만" },
+      ],
+      mergeable: true,
+    });
+  });
+
+  it("다시 할 때 저장해 둔 봇은 PATCH /bots/{id} 로 고친다", async () => {
+    vi.useFakeTimers();
+    const calls = stubApi(({ method, path }) => {
+      if (path === "/bots/bot_9") return rawBot;
+      if (method === "POST") return Response.json({ pr_id: "pr_32", status: "creating" }, { status: 202 });
+      return { pr_id: "pr_32", status: "open", number: 32 };
+    });
+    const { createBot } = await import("./bot");
+    const result = createBot({ ...botInput, savedBotId: "bot_9" });
+    await vi.runAllTimersAsync();
+    await result;
+    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/bots/bot_9" });
+  });
+
+  // 409 는 진행 중 PR · 이름 중복 · 브랜치 있음 등 여러 경우다: code 가 BRANCH_EXISTS 일 때만 "브랜치가 이미 있어요"
+  async function prConflict(code: string) {
+    stubApi(({ path }) =>
+      path === "/bots"
+        ? Response.json({ bot_id: "bot_9", slug: "banpum-doumi", status: "draft" }, { status: 201 })
+        : Response.json({ error: { code, message: "충돌" } }, { status: 409 }),
+    );
+    const { createBot } = await import("./bot");
+    const { BranchExistsError } = await import("./rag");
+    const error = await createBot(botInput).catch((e: unknown) => e);
+    return { error, BranchExistsError };
+  }
+
+  it("PR 이 409 BRANCH_EXISTS 면 BranchExistsError (그 브랜치 이름과 함께)", async () => {
+    const { error, BranchExistsError } = await prConflict("BRANCH_EXISTS");
+    expect(error).toBeInstanceOf(BranchExistsError);
+    expect(error).toMatchObject({ branch: "obot/banpum-doumi" });
+  });
+
+  it("다른 409(진행 중 PR 등)는 BranchExistsError 가 아니다", async () => {
+    const { error, BranchExistsError } = await prConflict("PR_IN_PROGRESS");
+    expect(error).not.toBeInstanceOf(BranchExistsError);
+  });
+});
+
 describe("관리자", () => {
   it("통계와 최근 목록을 /admin/stats · /admin/recent 에서 합친다", async () => {
     const calls = stubApi(({ path }) => {

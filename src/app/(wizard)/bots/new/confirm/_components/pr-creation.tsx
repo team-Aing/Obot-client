@@ -12,73 +12,65 @@ import { isBranchAvailable } from "@/lib/api/repo";
 import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
+// step: 지금 하는 단계 (0 문서 정리 · 1 검색 인덱스 · 2 브랜치에 올리기 · 3 PR 열기)
 // failed: 브랜치 이름이 겹침 (이름만 바꾸면 됨) · error: 그 밖의 서버 실패 (그대로 다시 시도)
 type Phase =
-  | { kind: "running"; step: number; uploaded: number }
+  | { kind: "running"; step: number }
   | { kind: "done"; result: CreatedBot }
   | { kind: "failed"; branch: string }
-  | { kind: "error"; branch: string };
+  | { kind: "error"; branch: string; step: number };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const STEP_COUNT = 4;
 
 // Figma "PR 만드는 중" · "PR 완료" · "PR 실패" (단계 표시 없이 화면 전체를 덮는다)
-// TODO: 서버가 진행 상황을 알려 주면 그 값으로 단계를 움직이기. 지금은 요청 중에 순서대로 보여 준다
+// 단계는 서버가 알려 주는 진행 상황(GET /pull-requests/{pr_id} 의 progress)으로 움직인다
 export function PrCreation({ envText, onBack }: { envText: string; onBack: () => void }) {
   const router = useRouter();
-  const { draft, setDraft, finishDraft } = useWizardDraft<BotDraft>();
-  const [phase, setPhase] = useState<Phase>({ kind: "running", step: 0, uploaded: 0 });
+  const { draft, setDraft, getDraft, finishDraft } = useWizardDraft<BotDraft>();
+  const [phase, setPhase] = useState<Phase>({ kind: "running", step: 0 });
   const started = useRef(false);
 
   const recordCount = draft.documents.reduce((sum, d) => sum + d.recordCount, 0);
-  const fileCount = draft.autoRouter ? 6 : 5; // 데이터 파일 + 봇 프롬프트 파일
   const embeddingLabel = draft.embedding === "obot" ? "OBot 임베딩" : CUSTOM_EMBED_LABEL;
 
   const run = useCallback(
-    async (newBranch: string) => {
-      setPhase({ kind: "running", step: 0, uploaded: 0 });
-      const request = createBot({
-        name: draft.name,
-        role: draft.role,
-        tone: draft.tone,
-        language: draft.language,
-        prompt: draft.prompt,
-        rag: {
-          name: draft.ragName,
-          embedding: draft.embedding,
-          documents: draft.documents.map((d) => ({ name: d.name, fileName: d.fileName, recordCount: d.recordCount })),
-          repo: draft.repo,
-          baseBranch: draft.baseBranch,
-          newBranch,
-          autoRouter: draft.autoRouter,
-        },
-      }).then(
-        (result) => ({ ok: true as const, result }),
-        (error: unknown) => ({ ok: false as const, error }),
-      );
-
-      await sleep(700);
-      setPhase({ kind: "running", step: 1, uploaded: 0 });
-      await sleep(700);
-      setPhase({ kind: "running", step: 2, uploaded: 0 });
-      const outcome = await request;
-      if (!outcome.ok) {
-        setPhase(
-          outcome.error instanceof BranchExistsError
-            ? { kind: "failed", branch: newBranch }
-            : { kind: "error", branch: newBranch },
+    async (headBranch: string) => {
+      let step = 0;
+      setPhase({ kind: "running", step });
+      const d = getDraft();
+      try {
+        const result = await createBot(
+          {
+            savedBotId: d.savedBotId,
+            ragId: d.ragId,
+            documentIds: d.documents.flatMap((doc) => (doc.serverId ? [doc.serverId] : [])),
+            name: d.name,
+            role: d.role,
+            tone: d.tone,
+            language: d.language,
+            prompt: d.prompt,
+            target: { repo: d.repo, baseBranch: d.baseBranch, headBranch, autoRouter: d.autoRouter },
+          },
+          {
+            // PR 만 실패해 다시 하면 이 봇을 고친다 (같은 봇을 또 만들지 않게)
+            onSaved: (bot) => setDraft({ savedBotId: bot.id }),
+            onProgress: (done, total) => {
+              step = Math.min(STEP_COUNT - 1, Math.floor((done / Math.max(total, 1)) * STEP_COUNT));
+              setPhase({ kind: "running", step });
+            },
+          },
         );
-        return;
+        finishDraft(); // PR 이 생겼다: 저장본을 지워서 새로고침해도 같은 봇을 또 만들지 않는다
+        setPhase({ kind: "done", result });
+      } catch (error) {
+        setPhase(
+          error instanceof BranchExistsError
+            ? { kind: "failed", branch: headBranch }
+            : { kind: "error", branch: headBranch, step },
+        );
       }
-      finishDraft(); // PR 이 생겼다: 저장본을 지워서 새로고침해도 같은 봇을 또 만들지 않는다
-      for (let i = 1; i <= fileCount; i++) {
-        await sleep(250);
-        setPhase({ kind: "running", step: 2, uploaded: i });
-      }
-      setPhase({ kind: "running", step: 3, uploaded: fileCount });
-      await sleep(600);
-      setPhase({ kind: "done", result: outcome.result });
     },
-    [draft, fileCount, finishDraft],
+    [getDraft, setDraft, finishDraft],
   );
 
   useEffect(() => {
@@ -88,28 +80,21 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
   }, [run, draft.newBranch]);
 
   const failed = phase.kind === "failed" || phase.kind === "error";
-  const step = phase.kind === "running" ? phase.step : failed ? 2 : 4;
+  const step = phase.kind === "running" || phase.kind === "error" ? phase.step : failed ? 2 : STEP_COUNT;
   const state = (i: number): StepState => (i < step ? "done" : i === step ? (failed ? "failed" : "doing") : "todo");
   const branch = failed ? phase.branch : draft.newBranch;
+  const errorMeta = (i: number) => (phase.kind === "error" && step === i ? "실패" : undefined);
 
   const steps = (
     <ol className="w-full rounded-[16px] bg-white px-6 py-1">
-      <StepRow state={state(0)} label={`문서 ${draft.documents.length}개 정리하기`} meta={`레코드 ${recordCount}건`} />
-      <StepRow state={state(1)} label="검색 인덱스 만들기" meta={embeddingLabel} />
+      <StepRow state={state(0)} label={`문서 ${draft.documents.length}개 정리하기`} meta={errorMeta(0) ?? `레코드 ${recordCount}건`} />
+      <StepRow state={state(1)} label="검색 인덱스 만들기" meta={errorMeta(1) ?? embeddingLabel} />
       <StepRow
         state={state(2)}
-        label={failed ? `${branch} 브랜치 만들기` : `${branch} 브랜치에 파일 올리기`}
-        meta={
-          phase.kind === "error"
-            ? "실패"
-            : failed
-            ? "이미 있는 이름이에요"
-            : phase.kind === "running" && phase.step === 2
-              ? `${fileCount}개 중 ${phase.uploaded}개`
-              : undefined
-        }
+        label={phase.kind === "failed" ? `${branch} 브랜치 만들기` : `${branch} 브랜치에 파일 올리기`}
+        meta={phase.kind === "failed" ? "이미 있는 이름이에요" : errorMeta(2)}
       />
-      <StepRow state={state(3)} label={`${draft.repo}에 PR 열기`} />
+      <StepRow state={state(3)} label={`${draft.repo}에 PR 열기`} meta={errorMeta(3)} />
     </ol>
   );
 
@@ -352,7 +337,7 @@ function Failed({
 }
 
 function Done({ result, envText, draft }: { result: CreatedBot; envText: string; draft: BotDraft }) {
-  const { bot, rag, pr } = result;
+  const { bot, pr } = result;
   const [copied, setCopied] = useState(false);
   const envKey = draft.embedding === "obot" ? "OBOT_EMBED_KEY" : CUSTOM_EMBED_KEY;
 
@@ -362,7 +347,7 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
         <Image unoptimized src="/icons/check-green-lg.svg" alt="" width={23.25} height={17} />
       </span>
       <Heading title="PR을 열었어요">
-        {rag.repo}에 PR #{pr.number}를 보냈어요.
+        {draft.repo}에 PR #{pr.number}를 보냈어요.
         <br />
         머지하면 바로 챗봇을 쓸 수 있어요.
       </Heading>
@@ -373,19 +358,21 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
             <Image unoptimized src="/icons/pr-green.svg" alt="" width={10.25} height={10.25} className="m-[0.9px]" />
             Open
           </span>
-          <span className="text-[17px] leading-[1.4] font-semibold text-app-text">{pr.title}</span>
+          {pr.title && <span className="text-[17px] leading-[1.4] font-semibold text-app-text">{pr.title}</span>}
           <span className="text-[17px] leading-[1.4] text-app-pr-muted">#{pr.number}</span>
         </div>
         <p className="text-[13px] leading-[1.4] text-app-muted">
-          {rag.repo} · {pr.head} → {pr.base}
+          {draft.repo} · {pr.head} → {pr.base}
         </p>
         <div className="rounded-[10px] bg-canvas px-4 pt-1.5 pb-2">
           <div className="flex items-center justify-between py-2 text-xs leading-[1.4]">
             <span className="text-app-muted">변경된 파일 {pr.files.length}개</span>
-            <span className="flex gap-2 font-semibold">
-              <span className="text-app-green">+{pr.additions}</span>
-              <span className="text-app-danger">−{pr.deletions}</span>
-            </span>
+            {pr.additions !== undefined && pr.deletions !== undefined && (
+              <span className="flex gap-2 font-semibold">
+                <span className="text-app-green">+{pr.additions}</span>
+                <span className="text-app-danger">−{pr.deletions}</span>
+              </span>
+            )}
           </div>
           {pr.files.map((file) => (
             <div key={file.path} className="flex items-center justify-between gap-3 py-[9px]">
@@ -454,7 +441,7 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
           </Link>
         </div>
         <Link
-          href={`/rags/${rag.id}`}
+          href={`/rags/${draft.ragId}`}
           className="flex items-center gap-1 text-sm leading-[1.4] font-semibold text-app-accent"
         >
           넣은 문서 보기

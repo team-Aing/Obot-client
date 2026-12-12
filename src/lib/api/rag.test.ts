@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BranchExistsError,
   addRagDocument,
-  createRag,
+  createRagPr,
+  getRagEmbedKey,
+  startRag,
   getRag,
   getRags,
   reissueEmbedKey,
@@ -20,34 +22,30 @@ describe("rag api (mock)", () => {
     expect(await getRag("rag_1")).toBeNull();
   });
 
-  it("createRag 는 PR 이 열린 RAG 와 PR 요약을 돌려준다", async () => {
-    const { rag, pr } = await createRag({
-      name: "상품 안내",
-      embedding: "obot",
-      documents: [{ name: "상품 목록", fileName: "products.csv", recordCount: 128 }],
-      repo: "acme/shop-api",
-      baseBranch: "main",
-      newBranch: "obot/sangpum-annae",
-      autoRouter: true,
-    });
-    expect(rag).toMatchObject({ name: "상품 안내", status: "pr_open", repo: "acme/shop-api", branch: "main" });
-    expect(rag.documents[0]).toMatchObject({ slug: "products", recordCount: 128 });
-    expect(pr).toMatchObject({ number: rag.prNumber, head: "obot/sangpum-annae", base: "main" });
+  const target = { repo: "acme/shop-api", baseBranch: "main", headBranch: "obot/sangpum-annae", autoRouter: true };
+
+  it("startRag 는 새 RAG id 를, getRagEmbedKey 는 키를 돌려준다", async () => {
+    const { ragId } = await startRag("obot");
+    expect(ragId).toMatch(/^rag_/);
+    expect((await getRagEmbedKey(ragId))?.key).toMatch(/^obk_live_/);
+  });
+
+  it("createRagPr 는 진행 단계를 알리고 PR 요약을 돌려준다", async () => {
+    vi.useFakeTimers();
+    const progress: number[] = [];
+    const result = createRagPr("rag_1", target, (done) => progress.push(done));
+    await vi.runAllTimersAsync();
+    const pr = await result;
+    vi.useRealTimers();
+    expect(progress).toEqual([1, 2, 3, 4]);
+    expect(pr).toMatchObject({ head: "obot/sangpum-annae", base: "main", mergeable: true });
     expect(pr.files.map((f) => f.path)).toContain("app/main.py");
   });
 
-  it("createRag 는 브랜치가 이미 있으면 BranchExistsError", async () => {
-    await expect(
-      createRag({
-        name: "상품 안내",
-        embedding: "obot",
-        documents: [],
-        repo: "acme/Flooding-AI-V2",
-        baseBranch: "main",
-        newBranch: "obot/sangpum-annae",
-        autoRouter: false,
-      }),
-    ).rejects.toBeInstanceOf(BranchExistsError);
+  it("createRagPr 는 브랜치가 이미 있으면 BranchExistsError", async () => {
+    await expect(createRagPr("rag_1", { ...target, repo: "acme/Flooding-AI-V2", autoRouter: false })).rejects.toBeInstanceOf(
+      BranchExistsError,
+    );
   });
 
   it("addRagDocument 는 파일 이름으로 slug 를 만든다", async () => {

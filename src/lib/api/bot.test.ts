@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mockBots } from "../mocks";
+import type { Bot } from "../types";
 import { BranchExistsError } from "./rag";
-import { botPrPlan, createBot, deleteBot, generatePrompt, getBot, getBots, saveBot, sendBotPr } from "./bot";
+import { type CreateBotInput, type CreatedBot, botPrPlan, createBot, deleteBot, generatePrompt, getBot, getBots, saveBot, sendBotPr } from "./bot";
 
 describe("bot api (mock)", () => {
   // 목업 기본은 방금 가입한 사용자 (예시 봇은 NEXT_PUBLIC_MOCK_SCENARIO=sample)
@@ -36,34 +37,44 @@ describe("bot api (mock)", () => {
   });
 
   const newBot = {
+    ragId: "rag_1",
+    documentIds: ["doc_1"],
     name: "쇼핑 도우미",
     role: "쇼핑몰 상품 안내 봇이야",
     tone: "friendly" as const,
     language: "한국어",
     prompt: "너는 쇼핑 도우미야.",
-    rag: {
-      name: "상품 안내",
-      embedding: "obot" as const,
-      documents: [{ name: "상품 목록", fileName: "products.csv", recordCount: 128 }],
-      repo: "acme/shop-api",
-      baseBranch: "main",
-      newBranch: "obot/shopping-doumi",
-      autoRouter: true,
-    },
+    target: { repo: "acme/shop-api", baseBranch: "main", headBranch: "obot/shopping-doumi", autoRouter: true },
   };
 
-  it("createBot 은 봇과 그 봇이 쓸 데이터를 PR 하나로 만든다", async () => {
-    const { bot, rag, pr } = await createBot(newBot);
-    expect(bot).toMatchObject({ name: "쇼핑 도우미", ragId: rag.id, status: "pr_open", prNumber: pr.number });
-    expect(bot.documentIds).toEqual(rag.documents.map((d) => d.id));
-    expect(rag).toMatchObject({ name: "상품 안내", repo: "acme/shop-api" });
+  async function create(input: CreateBotInput = newBot, onSaved?: (bot: Bot) => void) {
+    vi.useFakeTimers();
+    const result = createBot(input, { onSaved }).catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    return result;
+  }
+
+  it("createBot 은 봇을 저장하고 그 봇이 쓸 RAG 의 PR 을 연다", async () => {
+    const saved: Bot[] = [];
+    const { bot, pr } = (await create(newBot, (b) => saved.push(b))) as CreatedBot;
+    expect(saved[0]).toMatchObject({ name: "쇼핑 도우미", ragId: "rag_1", documentIds: ["doc_1"], status: "draft" });
+    expect(bot).toMatchObject({ id: saved[0].id, status: "pr_open", prNumber: pr.number });
     expect(pr.files.map((f) => f.path)).toContain(`obot_rag/bots/${bot.slug}.md`);
   });
 
-  it("createBot 은 브랜치가 이미 있으면 BranchExistsError", async () => {
-    await expect(createBot({ ...newBot, rag: { ...newBot.rag, repo: "acme/Flooding-AI-V2", newBranch: "obot/sangpum-annae" } })).rejects.toBeInstanceOf(
-      BranchExistsError,
+  it("createBot 은 브랜치가 이미 있으면 BranchExistsError, 봇은 이미 저장해 둔다", async () => {
+    const saved: Bot[] = [];
+    const error = await create({ ...newBot, target: { ...newBot.target, repo: "acme/Flooding-AI-V2", headBranch: "obot/sangpum-annae" } }, (b) =>
+      saved.push(b),
     );
+    expect(error).toBeInstanceOf(BranchExistsError);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("createBot 은 앞서 저장한 봇이 있으면 그 봇을 고친다", async () => {
+    const { bot } = (await create({ ...newBot, savedBotId: "bot_77" })) as CreatedBot;
+    expect(bot.id).toBe("bot_77");
   });
 
   it("saveBot 은 새 봇이면 new, 있던 봇이면 edited 로 저장한다", async () => {
@@ -89,43 +100,3 @@ describe("bot api (mock)", () => {
     expect(await deleteBot("bot_1")).toBeUndefined();
   });
 });
-
-// 409 는 진행 중 PR · 이름 중복 · 브랜치 있음 등 여러 경우다: code 가 BRANCH_EXISTS 일 때만 "브랜치가 이미 있어요"
-describe("createBot 실제 API 409", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-    vi.resetModules();
-  });
-
-  async function createWith(code: string) {
-    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://api.test/api/v1");
-    vi.resetModules();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ error: { code, message: "충돌" } }), { status: 409 })),
-    );
-    const { createBot } = await import("./bot");
-    const { BranchExistsError } = await import("./rag");
-    const error = await createBot({
-      name: "a",
-      role: "b",
-      tone: "friendly",
-      language: "한국어",
-      prompt: "p",
-      rag: { name: "r", embedding: "obot", documents: [], repo: "acme/x", baseBranch: "main", newBranch: "obot/a", autoRouter: true },
-    }).catch((e: unknown) => e);
-    return { error, BranchExistsError };
-  }
-
-  it("BRANCH_EXISTS 면 BranchExistsError", async () => {
-    const { error, BranchExistsError } = await createWith("BRANCH_EXISTS");
-    expect(error).toBeInstanceOf(BranchExistsError);
-  });
-
-  it("다른 409(이름 중복 등)는 BranchExistsError 가 아니다", async () => {
-    const { error, BranchExistsError } = await createWith("NAME_DUPLICATE");
-    expect(error).not.toBeInstanceOf(BranchExistsError);
-  });
-});
-

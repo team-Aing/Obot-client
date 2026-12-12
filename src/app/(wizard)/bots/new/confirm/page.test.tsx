@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Wizard } from "@/components/wizard";
-import { issueEmbedKey } from "@/lib/api/rag";
+import { getRagEmbedKey } from "@/lib/api/rag";
 import { INITIAL_BOT_DRAFT } from "../draft";
 import { BOT_WIZARD_STEPS } from "../steps";
 import BotPrStep from "./page";
@@ -12,14 +12,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api/rag", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/rag")>()),
-  issueEmbedKey: vi.fn(async () => ({ key: "obk_live_new", masked: "obk_live_••••" })),
+  getRagEmbedKey: vi.fn(async () => ({ key: "obk_live_new", masked: "obk_live_••••" })),
 }));
 
 describe("BotPrStep 임베딩 키", () => {
   it("OBot 임베딩 키를 받지 못하면 알려 주고 다시 받을 수 있다", async () => {
-    vi.mocked(issueEmbedKey).mockRejectedValueOnce(new Error("server down"));
+    vi.mocked(getRagEmbedKey).mockRejectedValueOnce(new Error("server down"));
     render(
-      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={INITIAL_BOT_DRAFT} autoNext={false}>
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={{ ...INITIAL_BOT_DRAFT, ragId: "rag_1" }} autoNext={false}>
         <BotPrStep />
       </Wizard>,
     );

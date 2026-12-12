@@ -2,7 +2,7 @@ import { slugFromFileName } from "../data-file";
 import { mockRags } from "../mocks";
 import type { DocumentStatus, EmbeddingKind, PullRequestSummary, Rag, RagDocument, RagStatus } from "../types";
 import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
-import { openPullRequest } from "./pull-request";
+import { BranchExistsError, openPullRequest, type PrProgress } from "./pull-request";
 import { isBranchAvailable } from "./repo";
 
 export interface NewRagDocument {
@@ -14,28 +14,7 @@ export interface NewRagDocument {
 /** 서버에 올리는 문서: 명세서는 파일을 multipart 로 받는다 */
 export type UploadRagDocument = NewRagDocument & { file: File };
 
-export interface CreateRagInput {
-  name: string;
-  embedding: EmbeddingKind;
-  documents: NewRagDocument[];
-  repo: string;
-  baseBranch: string; // PR 을 받을 브랜치
-  newBranch: string; // OBot 이 만들 브랜치
-  autoRouter: boolean; // app/main.py 에 라우터 두 줄 넣기
-}
-
-export interface CreatedRag {
-  rag: Rag;
-  pr: PullRequestSummary;
-}
-
-/** OBot 이 만들 브랜치가 레포에 이미 있을 때 */
-export class BranchExistsError extends Error {
-  constructor(public branch: string) {
-    super(`${branch} 브랜치가 이미 있어요`);
-    this.name = "BranchExistsError";
-  }
-}
+export { BranchExistsError };
 
 function toDocument(input: NewRagDocument): RagDocument {
   return {
@@ -144,60 +123,99 @@ export async function getRag(id: string): Promise<Rag | null> {
   };
 }
 
-// TODO(다음 PR): 명세서는 RAG 를 단계마다 저장한다 (POST /rags → 문서 → 이름 → PR 대상 → 요약 → PR).
-// 위저드를 단계별 호출로 바꿀 때 createRag · issueEmbedKey · createBot 의 실제 API 부분을 바꾼다
-export async function createRag(input: CreateRagInput): Promise<CreatedRag> {
+// 봇 만들기 위저드는 RAG 를 단계마다 저장한다 (명세서 RAG 만들기 ① ~ ④):
+// 문서 단계에서 startRag → 문서 올리기 → nameRag, 임베딩 단계 setRagEmbedding, 레포 단계 setRagTarget,
+// 마지막 단계 getRagEmbedKey · createRagPr. 그만두면 cancelRag
+
+/** RAG 만들기 ①: 고른 임베딩 방식으로 draft 를 만든다 (obot 이면 서버가 OBot 키를 발급) */
+export async function startRag(embedding: EmbeddingKind): Promise<{ ragId: string }> {
+  if (USE_MOCK) return { ragId: `rag_${crypto.randomUUID().slice(0, 8)}` };
+  const { ragId } = await apiFetch<{ ragId: string }>("/rags", { method: "POST", json: { embeddingMode: embedding } });
+  return { ragId };
+}
+
+/** draft 일 때만 바꿀 수 있다. 바꾸면 서버가 인덱스를 다시 만든다 */
+export async function setRagEmbedding(ragId: string, embedding: EmbeddingKind): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(`/rags/${ragId}/embedding`, { method: "PUT", json: { embeddingMode: embedding } });
+}
+
+/** RAG 만들기 ②: 데이터 이름. 이름이 겹치면 409 */
+export async function nameRag(ragId: string, name: string): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(`/rags/${ragId}`, { method: "PATCH", json: { name } });
+}
+
+export interface RagTarget {
+  repo: string;
+  baseBranch: string; // PR 을 받을 브랜치
+  headBranch: string; // OBot 이 만들 브랜치
+  autoRouter: boolean; // app/main.py 에 라우터 두 줄 넣기
+}
+
+/** RAG 만들기 ③: PR 대상. 쓰기 권한이 없는 레포면 403 */
+export async function setRagTarget(ragId: string, target: RagTarget): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(`/rags/${ragId}/target`, { method: "PUT", json: target });
+}
+
+/** OBot 임베딩 키 (.env 에 넣을 값). obot 모드가 아니면 null */
+export async function getRagEmbedKey(ragId: string): Promise<{ key: string; masked: string } | null> {
+  if (USE_MOCK) return randomKey();
+  const apiKey = await apiFetchOrNull<{ envName: string; key: string }>(`/rags/${ragId}/api-key`);
+  return apiKey && { key: apiKey.key, masked: maskKey(apiKey.key) };
+}
+
+/**
+ * RAG 만들기 ④: PR 을 연다 (같은 RAG 에 저장한 봇도 함께 들어간다).
+ * 브랜치 이름을 바꿔 다시 할 때도 head_branch 를 함께 보낸다
+ */
+export async function createRagPr(
+  ragId: string,
+  target: RagTarget,
+  onProgress?: PrProgress,
+): Promise<PullRequestSummary> {
   if (USE_MOCK) {
-    if (!(await isBranchAvailable(input.repo, input.newBranch))) {
-      throw new BranchExistsError(input.newBranch);
+    if (!(await isBranchAvailable(target.repo, target.headBranch))) throw new BranchExistsError(target.headBranch);
+    for (let done = 1; done <= 4; done++) {
+      await new Promise((r) => setTimeout(r, 600));
+      onProgress?.(done, 4);
     }
-    const prNumber = 12;
-    const rag: Rag = {
-      id: `rag_${Date.now()}`,
-      name: input.name,
-      repo: input.repo,
-      branch: input.baseBranch,
-      embedding: input.embedding,
-      documents: input.documents.map(toDocument),
-      status: "pr_open",
-      prNumber,
-      embedKeyMasked: maskKey("obk_live_8f2c00000000a91f"),
-      createdAt: new Date().toISOString(),
-    };
     const files: PullRequestSummary["files"] = [
       { path: "obot_rag/", tag: "고정 템플릿" },
       { path: "obot_rag/data/config.json", tag: "자동 생성" },
       { path: "obot_rag/data/prompt.md", tag: "자동 생성" },
       { path: ".env.example", tag: "키 이름만" },
     ];
-    if (input.autoRouter) files.push({ path: "app/main.py", tag: "라우터 2줄" });
+    if (target.autoRouter) files.push({ path: "app/main.py", tag: "라우터 2줄" });
+    const number = 12;
     return {
-      rag,
-      pr: {
-        number: prNumber,
-        title: "obot: RAG 챗봇 세팅 추가",
-        url: `https://github.com/${input.repo}/pull/${prNumber}`,
-        head: input.newBranch,
-        base: input.baseBranch,
-        files,
-        additions: 412,
-        deletions: 0,
-        mergeable: true,
-      },
+      number,
+      title: "obot: RAG 챗봇 세팅 추가",
+      url: `https://github.com/${target.repo}/pull/${number}`,
+      head: target.headBranch,
+      base: target.baseBranch,
+      files,
+      additions: 412,
+      deletions: 0,
+      mergeable: true,
     };
   }
-  try {
-    return await apiFetch<CreatedRag>("/rags", { method: "POST", json: input });
-  } catch (e) {
-    if (e instanceof ApiError && e.code === "BRANCH_EXISTS") throw new BranchExistsError(input.newBranch);
-    throw e;
-  }
+  const pr = await openPullRequest(ragId, { type: "create", headBranch: target.headBranch }, onProgress);
+  return {
+    number: pr.prNumber,
+    url: pr.url ?? `https://github.com/${target.repo}/pull/${pr.prNumber}`,
+    head: pr.branch ?? target.headBranch,
+    base: target.baseBranch,
+    files: pr.files,
+    mergeable: pr.mergeable,
+  };
 }
 
-/** RAG 만들기 4단계에서 미리 발급해 .env 에 넣을 OBot 임베딩 키 */
-export async function issueEmbedKey(): Promise<{ key: string; masked: string }> {
-  if (USE_MOCK) return randomKey();
-  return apiFetch("/embed-keys", { method: "POST" });
+/** 만들기를 그만둘 때: draft · 올린 문서 · 발급한 키를 지운다 (draft 가 아니면 409) */
+export async function cancelRag(ragId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(`/rags/${ragId}`, { method: "DELETE" });
 }
 
 // 아래 문서 변경은 OBot 인덱스에 바로 반영되고, 레포에는 sendRagChanges 로 PR 을 보내야 반영된다
@@ -243,7 +261,8 @@ export async function sendRagChanges(ragId: string): Promise<{ prNumber: number 
     const rag = MOCK_SAMPLE ? mockRags.find((r) => r.id === ragId) : undefined;
     return { prNumber: (rag?.prNumber ?? 0) + 1 };
   }
-  return openPullRequest(ragId, { type: "update" });
+  const { prNumber } = await openPullRequest(ragId, { type: "update" });
+  return { prNumber };
 }
 
 export async function reissueEmbedKey(ragId: string): Promise<{ key: string; masked: string }> {

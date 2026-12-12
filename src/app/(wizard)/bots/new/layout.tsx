@@ -1,6 +1,7 @@
 "use client";
 
 import { Wizard } from "@/components/wizard";
+import { cancelRag } from "@/lib/api/rag";
 import { INITIAL_BOT_DRAFT, restoreBotDraft, type BotDraft } from "./draft";
 import { BOT_WIZARD_STEPS } from "./steps";
 
@@ -18,6 +19,10 @@ export default function NewBotLayout({ children }: { children: React.ReactNode }
       restoreDraft={restoreBotDraft}
       autoNext={false}
       variant="bot"
+      // 서버에 만들던 RAG(draft · 올린 문서 · 키)도 지운다. 실패해도 나가는 건 막지 않는다
+      onQuit={(draft) => {
+        if (draft.ragId) cancelRag(draft.ragId).catch(() => {});
+      }}
     >
       {children}
     </Wizard>
