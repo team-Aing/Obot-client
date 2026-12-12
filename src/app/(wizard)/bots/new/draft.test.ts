@@ -30,10 +30,24 @@ describe("restoreBotDraft", () => {
       status: "reading" as const,
       progress: 0.4,
     };
-    const ready = { ...doc, id: "d2", status: "ready" as const, progress: 1, recordCount: 3 };
+    const ready = { ...doc, id: "d2", status: "ready" as const, progress: 1, recordCount: 3, serverId: "doc_2" };
     const restored = restoreBotDraft({ ...INITIAL_BOT_DRAFT, documents: [doc, ready] });
     expect(restored.documents[0]).toMatchObject({ status: "error", error: expect.stringMatching(/다시 골라/) });
     expect(restored.documents[1]).toEqual(ready);
   });
-});
 
+  it("서버에 올리지 못한 채 남은 문서도 다시 골라 달라고 한다 (파일은 새로고침하면 사라진다)", () => {
+    const doc = {
+      id: "d1",
+      name: "상품",
+      fileName: "a.csv",
+      ext: "csv",
+      recordCount: 3,
+      fieldCount: 2,
+      status: "ready" as const,
+      progress: 1,
+    };
+    const restored = restoreBotDraft({ ...INITIAL_BOT_DRAFT, documents: [doc] });
+    expect(restored.documents[0]).toMatchObject({ status: "error", error: expect.stringMatching(/다시 골라/) });
+  });
+});

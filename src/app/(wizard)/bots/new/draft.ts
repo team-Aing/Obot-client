@@ -3,6 +3,7 @@ import type { EmbeddingKind, BotTone } from "@/lib/types";
 // 봇 만들기 단계 간 공유하는 입력값
 // 순서: 봇 입력 → 프롬프트 다듬기 → 문서 업로드 → 임베딩 → 레포 선택 → PR 생성
 // 데이터(RAG)는 따로 먼저 만들지 않고, 봇을 만들면서 그 봇이 쓸 문서를 넣는다
+// 서버에는 단계마다 저장한다: 문서 단계에서 RAG 를 만들고 문서를 올린다 (lib/api/rag.ts startRag ~ createRagPr)
 
 export interface DraftDocument {
   id: string;
@@ -14,6 +15,8 @@ export interface DraftDocument {
   status: "reading" | "ready" | "error";
   progress: number; // 0~1
   error?: string;
+  serverId?: string; // 서버에 올린 문서 id (doc_id)
+  savedName?: string; // 서버에 저장된 문서 이름: 다르면 다음 단계로 갈 때 고친다
 }
 
 export interface BotDraft {
@@ -32,6 +35,11 @@ export interface BotDraft {
   newBranch: string;
   newBranchEdited: boolean; // 직접 고쳤으면 봇 이름이 바뀌어도 그대로 둔다
   autoRouter: boolean;
+  // 서버에 저장한 값
+  ragId: string; // 문서 단계에서 처음 파일을 넣을 때 만든다
+  savedRagName: string;
+  savedEmbedding?: EmbeddingKind;
+  savedBotId?: string; // PR 만 실패했을 때 다시 하면 이 봇을 고친다
 }
 
 export const INITIAL_BOT_DRAFT: BotDraft = {
@@ -48,17 +56,19 @@ export const INITIAL_BOT_DRAFT: BotDraft = {
   newBranch: "",
   newBranchEdited: false,
   autoRouter: true,
+  ragId: "",
+  savedRagName: "",
 };
 
-// 저장해 둔 입력값을 되살릴 때: 새로고침하면 읽던 파일은 사라지니, 읽는 중이던 문서는 다시 고르게 한다
+// 저장해 둔 입력값을 되살릴 때: 새로고침하면 파일은 사라진다.
+// 읽는 중이었거나 아직 서버에 올리지 못한 문서는 다시 고르게 한다
 export function restoreBotDraft(saved: BotDraft): BotDraft {
-  if (!saved.documents.some((d) => d.status === "reading")) return saved;
+  const lost = (d: DraftDocument) => d.status === "reading" || (d.status === "ready" && !d.serverId);
+  if (!saved.documents.some(lost)) return saved;
   return {
     ...saved,
     documents: saved.documents.map((d) =>
-      d.status === "reading"
-        ? { ...d, status: "error", progress: 0, error: "새로고침해서 읽기가 멈췄어요. 파일을 다시 골라 주세요." }
-        : d,
+      lost(d) ? { ...d, status: "error", progress: 0, error: "새로고침해서 읽기가 멈췄어요. 파일을 다시 골라 주세요." } : d,
     ),
   };
 }
