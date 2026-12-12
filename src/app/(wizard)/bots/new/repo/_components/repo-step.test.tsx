@@ -1,16 +1,21 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/client";
+import { setRagTarget } from "@/lib/api/rag";
 import type { Repo } from "@/lib/types";
 import { RepoStep } from "./repo-step";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
+vi.mock("@/lib/api/rag", () => ({ setRagTarget: vi.fn(async () => {}) }));
 vi.mock("@/components/wizard", () => ({
   WizardHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
   useWizardDraft: () => {
     const [draft, set] = useState({
       name: "상품 안내",
+      ragId: "rag_1",
       repo: "",
       baseBranch: "main",
       newBranch: "",
@@ -51,5 +56,29 @@ describe("RepoStep", () => {
   it("연결하고 돌아온 표시는 주소에서 지워서 새로고침해도 다시 뜨지 않는다", () => {
     render(<RepoStep repos={repos} justConnected />);
     expect(replace).toHaveBeenCalledWith("/bots/new/repo", { scroll: false });
+  });
+});
+
+// 명세서 RAG 만들기 ③: 계속을 누르면 PR 대상을 저장한다
+describe("RepoStep PR 대상 저장", () => {
+  it("레포 · 브랜치 · 라우터 연결을 저장하고 마지막 단계로 간다", async () => {
+    render(<RepoStep repos={repos} />);
+    fireEvent.click(screen.getByRole("button", { name: "계속" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/confirm"));
+    expect(setRagTarget).toHaveBeenCalledWith("rag_1", {
+      repo: "acme/shop-api",
+      baseBranch: "main",
+      headBranch: "obot/sangpum-annae",
+      autoRouter: true,
+    });
+  });
+
+  it("쓰기 권한이 없으면(403) 알려 주고 머문다", async () => {
+    push.mockClear();
+    vi.mocked(setRagTarget).mockRejectedValueOnce(new ApiError(403, "forbidden"));
+    render(<RepoStep repos={repos} />);
+    fireEvent.click(screen.getByRole("button", { name: "계속" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("이 레포에 쓸 권한이 없어요");
+    expect(push).not.toHaveBeenCalled();
   });
 });
