@@ -2,8 +2,11 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { cn } from "cn";
+import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
+import { setRagEmbedding } from "@/lib/api/rag";
 import type { EmbeddingKind } from "@/lib/types";
 import type { BotDraft } from "../draft";
 
@@ -34,6 +37,27 @@ const OPTIONS: {
 export default function BotEmbeddingStep() {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<BotDraft>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // 문서 단계에서 만든 RAG 와 방식이 다를 때만 바꾼다 (바꾸면 서버가 인덱스를 다시 만든다)
+  async function next() {
+    const { ragId, embedding, savedEmbedding } = draft;
+    setError(null);
+    if (ragId && embedding !== savedEmbedding) {
+      setSaving(true);
+      try {
+        await setRagEmbedding(ragId, embedding);
+        setDraft({ savedEmbedding: embedding });
+      } catch (e) {
+        setError(e instanceof Error && e.message ? e.message : "임베딩 방식을 바꾸지 못했어요. 다시 눌러 주세요");
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+    router.push("/bots/new/repo");
+  }
 
   return (
     <div className="mx-auto max-w-[724px] pt-[49px]">
@@ -99,14 +123,16 @@ export default function BotEmbeddingStep() {
         방식을 바꾸면 인덱스를 다시 만들어야 해요.
       </p>
 
-      <div className="mt-9 flex justify-center">
+      <div className="mt-9 flex flex-col items-center gap-3">
         <button
           type="button"
-          onClick={() => router.push("/bots/new/repo")}
+          disabled={saving}
+          onClick={next}
           className="h-[47.88px] w-[210px] rounded-[10px] bg-brand text-base font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
           {draft.embedding === "obot" ? "무료로 계속" : "내 API로 계속"}
         </button>
+        {error && <ErrorText>{error}</ErrorText>}
       </div>
     </div>
   );
