@@ -28,6 +28,11 @@ export class ApiError extends Error {
   }
 }
 
+/** 백엔드가 이유를 알려 준 에러(code 있음)면 그 문구, 아니면(연결 끊김 등) fallback */
+export function apiErrorMessage(e: unknown, fallback: string) {
+  return e instanceof ApiError && e.code ? e.message : fallback;
+}
+
 async function toApiError(res: Response) {
   const text = await res.text().catch(() => "");
   try {

@@ -65,8 +65,13 @@ interface RawRagDetail {
   createdAt?: string;
 }
 
+/** 업로드 응답은 200 이어도 파일마다 실패할 수 있다 (status error) */
+function fileError(raw: Pick<RawDocument, "error">) {
+  return new ApiError(422, raw.error?.message ?? "파일을 올리지 못했어요", raw.error?.code);
+}
+
 function fromRawDocument(raw: RawDocument): RagDocument {
-  if (!raw.docId) throw new ApiError(422, raw.error?.message ?? "파일을 올리지 못했어요", raw.error?.code);
+  if (!raw.docId) throw fileError(raw);
   return {
     id: raw.docId,
     name: raw.name ?? raw.filename ?? "",
@@ -227,7 +232,13 @@ export async function addRagDocument(ragId: string, input: UploadRagDocument): P
   form.append("files", input.file);
   form.append("names", input.name);
   const { documents } = await apiFetch<{ documents: RawDocument[] }>(`/rags/${ragId}/documents`, { method: "POST", form });
-  return fromRawDocument(documents[0]);
+  const [doc] = documents;
+  if (doc.status === "error" && doc.docId) {
+    // 내용을 못 읽은 문서가 서버에 남아 있으면 PR 을 만들 수 없다: 지우고 실패로 알린다
+    await deleteRagDocument(ragId, doc.docId).catch(() => {});
+    throw fileError(doc);
+  }
+  return fromRawDocument(doc);
 }
 
 export async function replaceRagDocument(
@@ -239,6 +250,7 @@ export async function replaceRagDocument(
   const form = new FormData();
   form.append("file", input.file);
   const doc = await apiFetch<RawDocument>(`/rags/${ragId}/documents/${docId}`, { method: "PUT", form });
+  if (doc.status === "error") throw fileError(doc);
   return { fileName: input.fileName, recordCount: doc.records ?? input.recordCount };
 }
 

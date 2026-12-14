@@ -185,6 +185,26 @@ describe("RAG", () => {
     expect(error).toMatchObject({ code: "INVALID_FILE", message: "JSON·JSONL·CSV만 올릴 수 있어요" });
   });
 
+  // 파일은 올라갔지만 백엔드가 내용을 못 읽은 경우: 문서가 error 상태로 남아 있으면 PR 을 만들 수 없다
+  it("백엔드가 파일을 읽지 못했으면 남은 문서를 지우고 그 이유로 에러", async () => {
+    const calls = stubApi(({ method }) =>
+      method === "DELETE"
+        ? undefined
+        : { documents: [{ doc_id: "doc_9", filename: "a.json", status: "error", error: { code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요" } }] },
+    );
+    const { addRagDocument } = await import("./rag");
+    const error = await addRagDocument("rag_1", { name: "a", fileName: "a.json", recordCount: 1, file: new File(["{"], "a.json") }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요" });
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["POST /rags/rag_1/documents", "DELETE /rags/rag_1/documents/doc_9"]);
+  });
+
+  it("바꾼 파일을 백엔드가 읽지 못했으면 그 이유로 에러", async () => {
+    stubApi(() => ({ doc_id: "doc_1", status: "error", error: { code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요" } }));
+    const { replaceRagDocument } = await import("./rag");
+    const error = await replaceRagDocument("rag_1", "doc_1", { fileName: "a.json", recordCount: 1, file: new File(["{"], "a.json") }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요" });
+  });
+
   it("문서 교체는 PUT multipart file 로 보내고 records 를 건수로 쓴다", async () => {
     const calls = stubApi(() => ({ doc_id: "doc_1", status: "ok", records: 1300 }));
     const { replaceRagDocument } = await import("./rag");

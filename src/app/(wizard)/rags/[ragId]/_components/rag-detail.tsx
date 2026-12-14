@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { cn } from "cn";
 import { Toast } from "@/components/ui/toast";
+import { apiErrorMessage } from "@/lib/api/client";
 import {
   deleteRagDocument,
   replaceRagDocument,
@@ -62,8 +63,8 @@ export function RagDetail({ rag }: { rag: Rag }) {
     try {
       const result = await replaceRagDocument(rag.id, docId, { ...info, file });
       markChanged(docs.map((d) => (d.id === docId ? { ...d, ...result, replaced: true } : d)));
-    } catch {
-      setToast({ message: "문서를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    } catch (e) {
+      setToast({ message: apiErrorMessage(e, "문서를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요."), tone: "error" });
     }
   }
 
