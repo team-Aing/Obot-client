@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
-import { issueEmbedKey } from "@/lib/api/rag";
+import { getRagEmbedKey } from "@/lib/api/rag";
 import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, embeddingSummary, type BotDraft } from "../draft";
 import { EnvKeyList, LLM_KEYS } from "./_components/env-key-list";
 import { PrCreation } from "./_components/pr-creation";
@@ -21,8 +21,16 @@ export default function BotPrStep() {
   const [creating, setCreating] = useState(false);
   const closeToast = useCallback(() => setToast(null), []);
 
-  // 처음 들어오면 받아 두고, 실패하면 "다시 받기"로 다시 요청한다
-  const requestKey = useCallback(() => issueEmbedKey().then(setEmbedKey, () => setKeyFailed(true)), []);
+  // RAG 를 만들 때 서버가 발급해 둔 키를 받아 둔다. 실패하면 "다시 받기"로 다시 요청한다
+  const ragId = draft.ragId;
+  const requestKey = useCallback(
+    () =>
+      (ragId ? getRagEmbedKey(ragId) : Promise.resolve(null)).then(
+        (key) => (key ? setEmbedKey(key) : setKeyFailed(true)),
+        () => setKeyFailed(true),
+      ),
+    [ragId],
+  );
 
   function fetchKey() {
     setKeyFailed(false);

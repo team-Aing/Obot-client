@@ -1,11 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { setRagEmbedding } from "@/lib/api/rag";
 import BotEmbeddingStep from "./page";
 
-const draft = { embedding: "user" };
+const draft: { embedding: string; ragId?: string; savedEmbedding?: string } = { embedding: "user" };
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/components/wizard", () => ({ useWizardDraft: () => ({ draft, setDraft: vi.fn() }) }));
+vi.mock("@/lib/api/rag", () => ({ setRagEmbedding: vi.fn(async () => {}) }));
+
+afterEach(() => {
+  delete draft.ragId;
+  delete draft.savedEmbedding;
+  vi.clearAllMocks();
+});
 
 // Figma "임베딩" (338:654): 유료를 골라도 API 종류를 묻지 않는다
 describe("BotEmbeddingStep", () => {
@@ -34,5 +42,32 @@ describe("BotEmbeddingStep", () => {
     render(<BotEmbeddingStep />);
     fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
     expect(push).toHaveBeenCalledWith("/bots/new/repo");
+  });
+});
+
+// 문서 단계에서 RAG 를 기본값(OBot)으로 만들었으니, 방식이 다르면 서버에도 바꾼다
+describe("BotEmbeddingStep 서버 저장", () => {
+  it("만든 RAG 와 방식이 다르면 PUT 으로 바꾸고 다음으로 간다", async () => {
+    Object.assign(draft, { ragId: "rag_1", savedEmbedding: "obot" });
+    render(<BotEmbeddingStep />);
+    fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/repo"));
+    expect(setRagEmbedding).toHaveBeenCalledWith("rag_1", "user");
+  });
+
+  it("방식이 같으면 다시 보내지 않는다", () => {
+    Object.assign(draft, { ragId: "rag_1", savedEmbedding: "user" });
+    render(<BotEmbeddingStep />);
+    fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
+    expect(setRagEmbedding).not.toHaveBeenCalled();
+  });
+
+  it("바꾸지 못하면 알려 주고 머문다", async () => {
+    Object.assign(draft, { ragId: "rag_1", savedEmbedding: "obot" });
+    vi.mocked(setRagEmbedding).mockRejectedValueOnce(new Error("draft 가 아니에요"));
+    render(<BotEmbeddingStep />);
+    fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("draft 가 아니에요");
+    expect(push).not.toHaveBeenCalled();
   });
 });

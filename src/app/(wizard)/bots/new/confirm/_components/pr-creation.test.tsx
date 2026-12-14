@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Wizard } from "@/components/wizard";
 import { createBot } from "@/lib/api/bot";
-import { mockBots, mockRags } from "@/lib/mocks";
+import { BranchExistsError } from "@/lib/api/rag";
+import { mockBots } from "@/lib/mocks";
 import { INITIAL_BOT_DRAFT } from "../../draft";
 import { BOT_WIZARD_STEPS } from "../../steps";
 import { PrCreation } from "./pr-creation";
@@ -23,6 +24,10 @@ const draft = {
   role: "반품 안내",
   prompt: "너는 반품 도우미야.",
   ragName: "반품",
+  ragId: "rag_1",
+  documents: [
+    { id: "d1", name: "반품 정책", fileName: "returns.csv", ext: "csv", recordCount: 18, fieldCount: 3, status: "ready" as const, progress: 1, serverId: "doc_1" },
+  ],
   repo: "acme/shop-api",
   newBranch: "obot/banpum-doumi",
 };
@@ -57,7 +62,7 @@ describe("PrCreation 실패", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     await flush();
     expect(createBot).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(createBot).mock.calls[1][0].rag.newBranch).toBe("obot/banpum-doumi");
+    expect(vi.mocked(createBot).mock.calls[1][0].target.headBranch).toBe("obot/banpum-doumi");
   });
 
   it("레포 선택으로 돌아갈 수 있다", async () => {
@@ -83,7 +88,6 @@ describe("PrCreation 완료", () => {
     window.sessionStorage.setItem("obot:bot-draft", JSON.stringify(draft));
     vi.mocked(createBot).mockResolvedValueOnce({
       bot: mockBots[0],
-      rag: mockRags[0],
       pr: {
         number: 7,
         title: "OBot: 반품 도우미",
@@ -114,3 +118,50 @@ describe("PrCreation 완료", () => {
   });
 });
 
+describe("PrCreation 단계별 저장", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("서버에 올린 문서 id 와 RAG id, PR 대상으로 봇을 만든다", async () => {
+    vi.mocked(createBot).mockRejectedValueOnce(new Error("server down"));
+    renderPr();
+    await flush();
+    expect(vi.mocked(createBot).mock.calls.at(-1)?.[0]).toMatchObject({
+      ragId: "rag_1",
+      documentIds: ["doc_1"],
+      name: "반품 도우미",
+      target: { repo: "acme/shop-api", baseBranch: "main", headBranch: "obot/banpum-doumi", autoRouter: true },
+    });
+  });
+
+  it("서버가 알려 준 진행 단계대로 표시한다", async () => {
+    vi.mocked(createBot).mockImplementationOnce(async (_input, { onProgress } = {}) => {
+      onProgress?.(2, 4);
+      return new Promise(() => {}); // 끝나지 않은 채로 둔다
+    });
+    renderPr();
+    await flush();
+    const row = (text: RegExp) => screen.getByText(text).closest("li")!;
+    expect(row(/검색 인덱스 만들기/).querySelector(".animate-spin")).toBeNull();
+    expect(row(/브랜치에 파일 올리기/).querySelector(".animate-spin")).not.toBeNull();
+    expect(row(/PR 열기/).querySelector(".animate-spin")).toBeNull();
+  });
+
+  it("봇은 저장됐는데 브랜치가 겹치면, 다시 만들 때 그 봇을 고친다", async () => {
+    vi.mocked(createBot).mockImplementationOnce(async (_input, { onSaved } = {}) => {
+      onSaved?.({ ...mockBots[0], id: "bot_9" });
+      throw new BranchExistsError("obot/banpum-doumi");
+    });
+    vi.mocked(createBot).mockRejectedValueOnce(new Error("server down"));
+    renderPr();
+    await flush();
+    expect(screen.getByText("이미 있는 이름이에요")).toBeInTheDocument();
+    await flush(); // 새 이름 확인
+    fireEvent.click(screen.getByRole("button", { name: "이 이름으로 다시 만들기" }));
+    await flush();
+    expect(vi.mocked(createBot).mock.calls.at(-1)?.[0]).toMatchObject({
+      savedBotId: "bot_9",
+      target: { headBranch: "obot/banpum-doumi-2" },
+    });
+  });
+});

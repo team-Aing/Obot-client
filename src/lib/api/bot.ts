@@ -1,9 +1,9 @@
 import { mockBots } from "../mocks";
 import { branchNameFor } from "../text";
-import type { Bot, BotStatus, BotTone, PullRequestSummary, Rag } from "../types";
-import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
-import { openPullRequest } from "./pull-request";
-import { BranchExistsError, createRag, type CreateRagInput } from "./rag";
+import type { Bot, BotStatus, BotTone, PullRequestSummary } from "../types";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
+import { openPullRequest, type PrProgress } from "./pull-request";
+import { createRagPr, type RagTarget } from "./rag";
 
 export const TONE_LABEL: Record<BotTone, string> = {
   friendly: "친근하게",
@@ -21,7 +21,7 @@ export interface PromptInput {
   name: string;
   role: string;
   documentNames: string[]; // 목업 문구용
-  ragId?: string; // 명세서 요청 rag_id · doc_ids. 봇 만들기 위저드는 아직 RAG 를 먼저 만들지 않아 비어 있다
+  ragId?: string; // 명세서 요청 rag_id · doc_ids. 봇 만들기 위저드는 프롬프트를 문서보다 먼저 다듬어 비어 있다
   documentIds?: string[];
   tone: BotTone;
   language: string;
@@ -136,7 +136,6 @@ export async function generatePrompt(input: PromptInput): Promise<string> {
       "- 관계없는 질문에는 정중하게 다른 질문을 부탁해.",
     ].join("\n");
   }
-  // TODO(다음 PR): 봇 만들기 위저드가 RAG 를 먼저 만들게 되면 rag_id · doc_ids 도 채워진다
   const { systemPrompt } = await apiFetch<{ systemPrompt: string }>("/bots/prompt-draft", {
     method: "POST",
     json: {
@@ -152,54 +151,49 @@ export async function generatePrompt(input: PromptInput): Promise<string> {
 }
 
 export interface CreateBotInput {
+  savedBotId?: string; // 앞서 저장한 봇 (PR 만 실패해서 다시 할 때): 새로 만들지 않고 고친다
+  ragId: string;
+  documentIds: string[];
   name: string;
   role: string;
   tone: BotTone;
   language: string;
   prompt: string;
-  rag: CreateRagInput; // 이 봇이 답할 때 쓸 데이터: 봇과 함께 만들어 같은 PR에 넣는다
+  target: RagTarget; // 레포 단계에서 저장한 PR 대상 (브랜치는 다시 할 때 바뀔 수 있다)
 }
 
 export interface CreatedBot {
   bot: Bot;
-  rag: Rag;
   pr: PullRequestSummary;
 }
 
 /**
- * 봇 만들기 마지막 단계: 봇 + 그 봇이 쓸 데이터를 만들고 레포에 PR 하나를 연다.
- * TODO(다음 PR): 실제 API 는 명세서의 단계별 호출(RAG 생성 → 문서 → PR 대상 → 봇 저장 → PR)로 바꾼다
+ * 봇 만들기 마지막 단계: 봇을 저장하고(POST /bots · 다시 할 때는 PATCH) 그 봇이 쓸 RAG 의 PR 을 연다.
+ * 저장한 봇은 연결 RAG 의 다음 PR 에 함께 들어간다 (명세서 봇 저장)
  */
-export async function createBot(input: CreateBotInput): Promise<CreatedBot> {
-  if (USE_MOCK) {
-    const { rag, pr } = await createRag(input.rag);
-    const slug = branchNameFor(input.name).slice("obot/".length);
-    const bot: Bot = {
-      id: `bot_${Date.now()}`,
-      slug,
-      name: input.name,
-      ragId: rag.id,
-      documentIds: rag.documents.map((d) => d.id),
-      role: input.role,
-      tone: input.tone,
-      language: input.language,
-      prompt: input.prompt,
-      status: "pr_open",
-      prNumber: pr.number,
-      updatedAt: new Date().toISOString(),
-    };
-    // 봇 프롬프트 파일은 데이터 파일들 다음, .env.example 앞에 넣는다
-    const files = [...pr.files];
-    const at = files.findIndex((f) => f.path === ".env.example");
-    files.splice(at < 0 ? files.length : at, 0, { path: botPrPlan(bot).file, tag: "자동 생성" });
-    return { bot, rag, pr: { ...pr, title: `obot: ${input.name} 챗봇 추가`, files } };
-  }
-  try {
-    return await apiFetch<CreatedBot>("/bots", { method: "POST", json: input });
-  } catch (e) {
-    if (e instanceof ApiError && e.code === "BRANCH_EXISTS") throw new BranchExistsError(input.rag.newBranch);
-    throw e;
-  }
+export async function createBot(
+  input: CreateBotInput,
+  { onSaved, onProgress }: { onSaved?: (bot: Bot) => void; onProgress?: PrProgress } = {},
+): Promise<CreatedBot> {
+  const saved = await saveBot({
+    id: input.savedBotId,
+    name: input.name,
+    ragId: input.ragId,
+    documentIds: input.documentIds,
+    role: input.role,
+    tone: input.tone,
+    language: input.language,
+    prompt: input.prompt,
+  });
+  onSaved?.(saved);
+  const pr = await createRagPr(input.ragId, input.target, onProgress);
+  const bot: Bot = { ...saved, status: "pr_open", prNumber: pr.number };
+  if (!USE_MOCK) return { bot, pr };
+  // 목업: 봇 프롬프트 파일은 데이터 파일들 다음, .env.example 앞에 넣는다
+  const files = [...pr.files];
+  const at = files.findIndex((f) => f.path === ".env.example");
+  files.splice(at < 0 ? files.length : at, 0, { path: botPrPlan(bot).file, tag: "자동 생성" });
+  return { bot, pr: { ...pr, title: `obot: ${input.name} 챗봇 추가`, files } };
 }
 
 export async function saveBot(input: SaveBotInput): Promise<Bot> {
@@ -210,7 +204,7 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
       ...rest,
       id: id ?? `bot_${Date.now()}`,
       slug: existing?.slug ?? branchNameFor(input.name).slice("obot/".length),
-      status: existing ? "modified" : "draft",
+      status: existing || id ? "modified" : "draft",
       updatedAt: new Date().toISOString(),
     };
   }
@@ -244,7 +238,8 @@ export function botPrPlan(bot: Pick<Bot, "slug">) {
 export async function sendBotPr(botId: string): Promise<{ prNumber: number }> {
   if (USE_MOCK) return { prNumber: 13 };
   const bot = await apiFetch<RawBotDetail>(`/bots/${botId}`);
-  return openPullRequest(bot.ragId, { type: "bot", botId });
+  const { prNumber } = await openPullRequest(bot.ragId, { type: "bot", botId });
+  return { prNumber };
 }
 
 export async function deleteBot(botId: string): Promise<void> {

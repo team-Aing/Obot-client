@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "cn";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
+import { ErrorText } from "@/components/ui/error-text";
+import { ApiError } from "@/lib/api/client";
+import { setRagTarget } from "@/lib/api/rag";
 import { GITHUB_APP_INSTALL_URL } from "@/lib/api/repo";
 import { TimeAgo } from "@/components/time-ago";
 import { Toast } from "@/components/ui/toast";
@@ -23,6 +26,8 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
     justConnected ? `GitHub 레포 ${repos.length}개가 연결됐어요. PR 받을 레포를 골라 주세요` : null,
   );
   const closeToast = useCallback(() => setToast(null), []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const recent = justConnected ? undefined : repos.find((r) => r.lastUsed);
 
   const selected = repos.find((r) => r.fullName === draft.repo);
@@ -32,6 +37,32 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
   useEffect(() => {
     if (!draft.newBranchEdited) setDraft({ newBranch: branchNameFor(draft.name) });
   }, [draft.name, draft.newBranchEdited, setDraft]);
+
+  // PR 대상 저장 (명세서 RAG 만들기 ③). 쓰기 권한이 없는 레포면 403
+  async function next() {
+    setSaving(true);
+    setError(null);
+    try {
+      if (!draft.ragId) throw new Error("문서 단계에서 문서를 다시 올려 주세요");
+      await setRagTarget(draft.ragId, {
+        repo: draft.repo,
+        baseBranch: draft.baseBranch.trim(),
+        headBranch: draft.newBranch.trim(),
+        autoRouter: draft.autoRouter,
+      });
+      router.push("/bots/new/confirm");
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 403
+          ? "이 레포에 쓸 권한이 없어요. GitHub App 권한을 확인하거나 다른 레포를 골라 주세요"
+          : e instanceof Error && e.message
+            ? e.message
+            : "PR 대상을 저장하지 못했어요. 다시 눌러 주세요",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function choose(repo: Repo) {
     setDraft({ repo: repo.fullName, baseBranch: repo.defaultBranch, autoRouter: repo.hasApp });
@@ -193,15 +224,16 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
         </>
       )}
 
-      <div className="mt-11 flex justify-center">
+      <div className="mt-11 flex flex-col items-center gap-3">
         <button
           type="button"
-          disabled={!selected || !draft.baseBranch.trim() || !draft.newBranch.trim()}
-          onClick={() => router.push("/bots/new/confirm")}
+          disabled={!selected || !draft.baseBranch.trim() || !draft.newBranch.trim() || saving}
+          onClick={next}
           className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
           계속
         </button>
+        {error && <ErrorText>{error}</ErrorText>}
       </div>
     </div>
   );

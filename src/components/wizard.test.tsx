@@ -108,6 +108,22 @@ describe("Wizard 그만두기", () => {
     rerender(ui("visible"));
     expect(screen.getByLabelText("이름")).toHaveValue("");
   });
+
+  // 봇 만들기는 문서 단계부터 서버에 RAG 를 만들어 둔다: 그만두면 그것도 지우게 알린다
+  it("그만두기를 누르면 onQuit 에 그때 입력값을 넘긴다", () => {
+    pathname = "/bots/new/input";
+    const onQuit = vi.fn();
+    render(
+      <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={{ name: "" }} autoNext={false} onQuit={onQuit}>
+        <NameField />
+      </Wizard>,
+    );
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "쇼핑 도우미" } });
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(onQuit).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "그만두기" }));
+    expect(onQuit).toHaveBeenCalledWith({ name: "쇼핑 도우미" });
+  });
 });
 
 // 봇 만들기 중 새로고침하거나 탭을 다시 열어도(같은 탭) 입력한 내용이 남아 있어야 한다
