@@ -3,7 +3,7 @@ import type { EmbeddingKind, BotTone } from "@/lib/types";
 // 봇 만들기 단계 간 공유하는 입력값
 // 순서: 봇 입력 → 프롬프트 다듬기 → 문서 업로드 → 임베딩 → 레포 선택 → PR 생성
 // 데이터(RAG)는 따로 먼저 만들지 않고, 봇을 만들면서 그 봇이 쓸 문서를 넣는다
-// 서버에는 단계마다 저장한다: 문서 단계에서 RAG 를 만들고 문서를 올린다 (lib/api/rag.ts startRag ~ createRagPr)
+// 서버에는 단계마다 저장한다: 프롬프트 단계에서 RAG 를 만들고, 문서 단계에서 문서를 올린다 (lib/api/rag.ts startRag ~ createRagPr)
 
 export interface DraftDocument {
   id: string;
@@ -36,7 +36,7 @@ export interface BotDraft {
   newBranchEdited: boolean; // 직접 고쳤으면 봇 이름이 바뀌어도 그대로 둔다
   autoRouter: boolean;
   // 서버에 저장한 값
-  ragId: string; // 문서 단계에서 처음 파일을 넣을 때 만든다
+  ragId: string; // 프롬프트 단계에서 만든다
   savedRagName: string;
   savedEmbedding?: EmbeddingKind;
   savedBotId?: string; // PR 만 실패했을 때 다시 하면 이 봇을 고친다

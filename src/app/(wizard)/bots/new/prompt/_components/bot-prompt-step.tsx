@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
 import { TONE_LABEL, generatePrompt } from "@/lib/api/bot";
+import { useEnsureRag } from "../../_components/use-ensure-rag";
 import type { BotDraft } from "../../draft";
 
 const SKELETON = [360, 0, 470, 520, 330, 260, 420];
@@ -14,6 +15,7 @@ const SKELETON = [360, 0, 470, 520, 330, 260, 420];
 export function BotPromptStep() {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<BotDraft>();
+  const ensureRag = useEnsureRag();
   const [generating, setGenerating] = useState(!draft.prompt);
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
@@ -25,6 +27,8 @@ export function BotPromptStep() {
       const prompt = await generatePrompt({
         name: draft.name,
         role: draft.role,
+        ragId: await ensureRag(), // 백엔드는 rag_id 없이는 프롬프트를 만들지 않는다
+        documentIds: draft.documents.flatMap((d) => (d.serverId ? [d.serverId] : [])),
         documentNames: draft.documents.map((d) => d.name),
         tone: draft.tone,
         language: draft.language,
@@ -36,7 +40,7 @@ export function BotPromptStep() {
     } finally {
       setGenerating(false);
     }
-  }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, setDraft]);
+  }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, ensureRag, setDraft]);
 
   const missingInput = !draft.name.trim() || !draft.role.trim();
 

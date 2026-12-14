@@ -15,6 +15,8 @@ describe("bot api (mock)", () => {
     const prompt = await generatePrompt({
       name: "쇼핑 도우미",
       role: "쇼핑몰 상품 안내 봇이야",
+      ragId: "rag_1",
+      documentIds: [],
       documentNames: ["상품 목록", "자주 묻는 질문"],
       tone: "friendly",
       language: "한국어",
@@ -28,6 +30,8 @@ describe("bot api (mock)", () => {
     const prompt = await generatePrompt({
       name: "쇼핑 도우미",
       role: "쇼핑몰 상품 안내 봇이야",
+      ragId: "rag_1",
+      documentIds: [],
       documentNames: [],
       tone: "polite",
       language: "한국어",

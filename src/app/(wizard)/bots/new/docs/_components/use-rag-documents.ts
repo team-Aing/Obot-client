@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { useWizardDraft } from "@/components/wizard";
 import {
   addRagDocument,
@@ -8,42 +8,25 @@ import {
   nameRag,
   renameRagDocument,
   replaceRagDocument,
-  startRag,
 } from "@/lib/api/rag";
+import { useEnsureRag } from "../../_components/use-ensure-rag";
 import type { BotDraft, DraftDocument } from "../../draft";
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 /**
  * 문서 단계의 서버 저장 (명세서 RAG 만들기 ②).
- * 처음 파일을 넣을 때 RAG draft 를 만들고, 읽은 파일은 바로 올린다. 이름은 다음 단계로 갈 때 저장한다
+ * 읽은 파일은 프롬프트 단계에서 만든 RAG 에 바로 올린다 (없으면 만든다). 이름은 다음 단계로 갈 때 저장한다
  */
 export function useRagDocuments() {
   const { setDraft, getDraft } = useWizardDraft<BotDraft>();
-  const creating = useRef<Promise<string> | null>(null);
+  const ensureRag = useEnsureRag();
 
   const patchDoc = useCallback(
     (id: string, patch: Partial<DraftDocument>) =>
       setDraft((prev) => ({ documents: prev.documents.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
     [setDraft],
   );
-
-  // 파일을 여러 개 한 번에 넣어도 RAG 는 하나만 만든다
-  const ensureRag = useCallback(() => {
-    const { ragId, embedding } = getDraft();
-    if (ragId) return Promise.resolve(ragId);
-    creating.current ??= startRag(embedding).then(
-      ({ ragId }) => {
-        setDraft({ ragId, savedEmbedding: embedding });
-        return ragId;
-      },
-      (e: unknown) => {
-        creating.current = null; // 다음 파일에서 다시 시도
-        throw e;
-      },
-    );
-    return creating.current;
-  }, [getDraft, setDraft]);
 
   /** 다 읽은 파일을 올린다. 이미 올린 문서면 파일만 바꾼다 */
   const upload = useCallback(
