@@ -8,8 +8,10 @@ const PUBLIC_PATHS = ["/", "/login"];
 const ALWAYS_OPEN = ["/signup"];
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
   if (ALWAYS_OPEN.includes(pathname)) return NextResponse.next();
+  // 만료된 쿠키는 브라우저에 남아 있다: /bots 로 되돌려 보내면 다시 로그인할 수 없다
+  if (pathname === "/login" && searchParams.has("expired")) return NextResponse.next();
   const isLoggedIn = request.cookies.has(SESSION_COOKIE);
   const isPublic = PUBLIC_PATHS.includes(pathname);
 

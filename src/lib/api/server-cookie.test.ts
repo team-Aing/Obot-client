@@ -38,3 +38,26 @@ describe("서버에서 부를 때 세션 쿠키", () => {
     expect(await cookieSeenByBackend("browser", { obot_session: "abc" })).toBeNull();
   });
 });
+
+describe("로그인이 만료됐을 때 (401)", () => {
+  async function callWithExpiredSession(where: "server" | "browser") {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", TEST_BASE);
+    vi.resetModules();
+    vi.doMock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ error: { code: "UNAUTHORIZED", message: "로그인이 필요해요" } }, { status: 401 }),
+    );
+    if (where === "server") vi.stubGlobal("window", undefined);
+    const { apiFetch } = await import("./client");
+    return apiFetch("/bots").catch((e: unknown) => e);
+  }
+
+  it("서버에서 그리던 화면이면 로그인 화면으로 보낸다", async () => {
+    const error = await callWithExpiredSession("server");
+    expect((error as { digest?: string }).digest).toContain("NEXT_REDIRECT;replace;/login?expired=1;");
+  });
+
+  it("브라우저에서 누른 동작이면 입력값을 잃지 않게 화면을 옮기지 않고 에러로 알린다", async () => {
+    expect(await callWithExpiredSession("browser")).toMatchObject({ status: 401, message: "로그인이 필요해요" });
+  });
+});
