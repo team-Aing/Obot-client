@@ -11,7 +11,11 @@ export interface ApiCall {
   contentType: string | undefined;
 }
 
-export function stubApi(handler: (call: ApiCall) => unknown) {
+/**
+ * GET /users/me 는 내 정보 + CSRF 토큰이라 handler 대신 me 로 답하고 calls 에도 넣지 않는다
+ * (바꾸는 요청마다 먼저 불릴 수 있다. 토큰 동작은 csrf.test.ts 에서 확인)
+ */
+export function stubApi(handler: (call: ApiCall) => unknown, me: object = {}) {
   vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", TEST_BASE);
   vi.resetModules();
   const calls: ApiCall[] = [];
@@ -25,6 +29,7 @@ export function stubApi(handler: (call: ApiCall) => unknown) {
         body: typeof init.body === "string" ? JSON.parse(init.body) : init.body,
         contentType: headers.get("Content-Type") ?? undefined,
       };
+      if (call.method === "GET" && call.path === "/users/me") return Response.json({ csrf_token: "csrf-test", ...me });
       calls.push(call);
       const result = await handler(call);
       if (result instanceof Response) return result;
