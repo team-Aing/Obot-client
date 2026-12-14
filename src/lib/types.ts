@@ -68,7 +68,7 @@ export interface Repo {
   lastUsed?: boolean; // 지난번 RAG 를 이 레포로 만들었으면 true (다시 방문 때 미리 고름)
 }
 
-export type PrFileTag = "고정 템플릿" | "자동 생성" | "키 이름만" | "라우터 2줄";
+export type PrFileTag = "고정 템플릿" | "자동 생성" | "키 이름만" | "라우터 2줄" | "패키지 추가";
 
 // 명세서 PR 상태 응답에는 제목 · 늘고 줄어든 줄 수가 없다: 받으면 보여 준다
 export interface PullRequestSummary {

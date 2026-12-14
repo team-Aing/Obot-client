@@ -41,12 +41,14 @@ export type PrProgress = (done: number, total: number) => void;
 const POLL_MS = 1500;
 const MAX_POLLS = 80; // 2분
 
-// 명세서 예시는 generated · env_names 만 있다. 나머지 이름은 백엔드 확인 필요
+// 백엔드가 붙이는 파일 종류 (Obot-Server app/pipeline/files.py)
 const FILE_TAG: Record<string, PrFileTag> = {
   template: "고정 템플릿",
   generated: "자동 생성",
   env_names: "키 이름만",
   router: "라우터 2줄",
+  bot: "자동 생성", // 봇 프롬프트 파일
+  dependency: "패키지 추가", // pyproject.toml · requirements.txt
 };
 
 function opened(pr: PrJob): OpenedPullRequest | null {
