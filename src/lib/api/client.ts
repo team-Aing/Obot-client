@@ -1,6 +1,8 @@
 // 공통 fetch: baseURL, 인증, 에러 처리
 // 웹 API 는 https://{OBOT_HOST}/api/v1 아래에 있다 (API 명세서): NEXT_PUBLIC_API_BASE_URL 에 /api/v1 까지 넣는다
 
+import { SESSION_COOKIE } from "../session";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 /** API를 아직 붙이지 않았으면 true → 각 함수가 mocks.ts 데이터를 반환 */
@@ -56,8 +58,18 @@ export interface ApiInit {
   form?: FormData; // multipart (파일 업로드). Content-Type 은 브라우저가 boundary 와 함께 붙인다
 }
 
-function send(path: string, { method, json, form }: ApiInit, csrfToken?: string) {
+// Server Component 의 fetch 에는 브라우저 쿠키가 붙지 않는다: 받은 요청의 세션 쿠키를 꺼내 백엔드로 넘긴다
+async function serverSessionCookie(): Promise<string | undefined> {
+  if (typeof window !== "undefined") return undefined;
+  const { cookies } = await import("next/headers"); // 클라이언트 컴포넌트도 이 파일을 쓰므로 서버에서만 불러온다
+  const session = (await cookies()).get(SESSION_COOKIE);
+  return session && `${SESSION_COOKIE}=${session.value}`;
+}
+
+async function send(path: string, { method, json, form }: ApiInit, csrfToken?: string) {
   const headers: Record<string, string> = {};
+  const cookie = await serverSessionCookie();
+  if (cookie) headers.Cookie = cookie;
   if (json !== undefined && !form) headers["Content-Type"] = "application/json";
   if (csrfToken) headers["X-OBot-CSRF"] = csrfToken;
   return fetch(`${BASE_URL}${path}`, {
