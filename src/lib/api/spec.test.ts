@@ -161,7 +161,8 @@ describe("RAG", () => {
     expect(await getRag("nope")).toBeNull();
   });
 
-  it("문서 추가는 multipart files[] · names[] 로 올린다", async () => {
+  // 명세서 글에는 files[] · names[] 지만 백엔드 코드는 files · names 로 받는다 (Obot-Server app/routers/documents.py)
+  it("문서 추가는 multipart files · names 로 올린다", async () => {
     const calls = stubApi(() => ({
       documents: [{ doc_id: "doc_9", name: "반품 정책", slug: "returns", filename: "returns.csv", format: "csv", records: 18, fields: 3, status: "ok" }],
     }));
@@ -170,8 +171,8 @@ describe("RAG", () => {
     const doc = await addRagDocument("rag_1", { name: "반품 정책", fileName: "returns.csv", recordCount: 18, file });
     const form = calls[0].body as FormData;
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/documents" });
-    expect(form.getAll("files[]")).toEqual([file]);
-    expect(form.getAll("names[]")).toEqual(["반품 정책"]);
+    expect(form.getAll("files")).toEqual([file]);
+    expect(form.getAll("names")).toEqual(["반품 정책"]);
     expect(doc).toEqual({ id: "doc_9", name: "반품 정책", slug: "returns", fileName: "returns.csv", recordCount: 18, status: "ok" });
   });
 

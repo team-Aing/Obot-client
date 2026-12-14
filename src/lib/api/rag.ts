@@ -223,8 +223,9 @@ export async function cancelRag(ragId: string): Promise<void> {
 export async function addRagDocument(ragId: string, input: UploadRagDocument): Promise<RagDocument> {
   if (USE_MOCK) return toDocument(input);
   const form = new FormData();
-  form.append("files[]", input.file);
-  form.append("names[]", input.name);
+  // 명세서 글에는 files[] · names[] 지만 백엔드 코드는 files · names 로 받는다 (files[] 는 422)
+  form.append("files", input.file);
+  form.append("names", input.name);
   const { documents } = await apiFetch<{ documents: RawDocument[] }>(`/rags/${ragId}/documents`, { method: "POST", form });
   return fromRawDocument(documents[0]);
 }
