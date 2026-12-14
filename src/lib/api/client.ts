@@ -1,7 +1,8 @@
 // 공통 fetch: baseURL, 인증, 에러 처리
 // 웹 API 는 https://{OBOT_HOST}/api/v1 아래에 있다 (API 명세서): NEXT_PUBLIC_API_BASE_URL 에 /api/v1 까지 넣는다
 
-import { SESSION_COOKIE } from "../session";
+import { redirect } from "next/navigation";
+import { EXPIRED_LOGIN_URL, SESSION_COOKIE } from "../session";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -81,6 +82,8 @@ async function send(path: string, { method, json, form }: ApiInit, csrfToken?: s
 }
 
 async function parse<T>(res: Response): Promise<T> {
+  // 로그인 만료: 서버에서 그리던 화면은 로그인으로 보낸다. 브라우저에서는 입력값을 잃지 않게 에러로만 알린다
+  if (res.status === 401 && typeof window === "undefined") redirect(EXPIRED_LOGIN_URL);
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   return toCamel(await res.json()) as T;
