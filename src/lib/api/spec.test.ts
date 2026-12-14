@@ -34,13 +34,13 @@ describe("인증 · 내 정보 · 설정", () => {
   });
 
   it("GET /users/me 를 화면용 User 로 바꾼다", async () => {
-    stubApi(() => ({ user_id: "u_1", github_login: "lkw-k", name: "이건우", avatar_url: "https://a/1.png", role: "admin", is_new: true }));
+    stubApi(() => undefined, { user_id: "u_1", github_login: "lkw-k", name: "이건우", avatar_url: "https://a/1.png", role: "admin", is_new: true });
     const { getMe } = await import("./user");
     expect(await getMe()).toEqual({ id: "u_1", name: "이건우", avatarUrl: "https://a/1.png", role: "admin" });
   });
 
   it("role 이 없으면 일반 사용자로 본다", async () => {
-    stubApi(() => ({ user_id: "u_1", github_login: "taeyeon" }));
+    stubApi(() => undefined, { user_id: "u_1", github_login: "taeyeon" });
     const { getMe } = await import("./user");
     expect((await getMe()).role).toBe("user");
   });

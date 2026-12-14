@@ -56,22 +56,55 @@ export interface ApiInit {
   form?: FormData; // multipart (파일 업로드). Content-Type 은 브라우저가 boundary 와 함께 붙인다
 }
 
-export async function apiFetch<T>(path: string, { method, json, form }: ApiInit = {}): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+function send(path: string, { method, json, form }: ApiInit, csrfToken?: string) {
+  const headers: Record<string, string> = {};
+  if (json !== undefined && !form) headers["Content-Type"] = "application/json";
+  if (csrfToken) headers["X-OBot-CSRF"] = csrfToken;
+  return fetch(`${BASE_URL}${path}`, {
     method,
     credentials: "include",
-    ...(form
-      ? { body: form }
-      : json !== undefined
-        ? { body: JSON.stringify(toSnake(json)), headers: { "Content-Type": "application/json" } }
-        : {}),
+    headers,
+    body: form ?? (json !== undefined ? JSON.stringify(toSnake(json)) : undefined),
   });
+}
 
-  if (!res.ok) {
-    throw await toApiError(res);
-  }
+async function parse<T>(res: Response): Promise<T> {
+  if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   return toCamel(await res.json()) as T;
+}
+
+// CSRF: 바꾸는 요청(POST · PUT · PATCH · DELETE)은 GET /users/me 의 csrf_token 을 X-OBot-CSRF 로 함께 보내야 한다 (없으면 403)
+const isWrite = (method = "GET") => !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
+
+let csrfToken: Promise<string> | null = null;
+
+function getCsrfToken(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const request = send("/users/me", {})
+    .then((res) => parse<{ csrfToken: string }>(res))
+    .then((me) => me.csrfToken);
+  // 서버에서는 여러 사용자가 이 모듈을 함께 쓰므로 브라우저에서만 기억한다
+  if (typeof window !== "undefined") {
+    csrfToken = request;
+    request.catch(() => {
+      if (csrfToken === request) csrfToken = null; // 다음 요청에서 다시 받는다
+    });
+  }
+  return request;
+}
+
+export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
+  if (!isWrite(init.method)) return parse<T>(await send(path, init));
+
+  const token = await getCsrfToken();
+  const res = await send(path, init, token);
+  if (res.status !== 403) return parse<T>(res);
+
+  // 다른 탭에서 다시 로그인하면 토큰이 바뀐다: 새 토큰이 다를 때만 한 번 더 보낸다. 같으면 권한 문제라 그대로 알린다
+  csrfToken = null;
+  const fresh = await getCsrfToken();
+  return parse<T>(fresh === token ? res : await send(path, init, fresh));
 }
 
 /** 없는 항목(404)이면 null */
