@@ -90,3 +90,10 @@ describe("BotDocsStep 서버 저장", () => {
     expect(await screen.findByText("JSON·JSONL·CSV만 올릴 수 있어요")).toBeInTheDocument();
   });
 });
+
+// 백엔드 제한: 파일당 50MB · 계정 합계 100MB, 건수 제한 없음 (Obot-Server docs/spec.md F-05)
+it("올릴 수 있는 용량을 백엔드 제한대로 안내한다", () => {
+  renderDocs();
+  expect(screen.getByText("JSON · JSONL · CSV · 파일당 50MB, 모두 합쳐 100MB까지")).toBeInTheDocument();
+  expect(screen.queryByText(/10,000건/)).not.toBeInTheDocument();
+});

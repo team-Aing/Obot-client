@@ -11,8 +11,8 @@ import type { DraftDocument, BotDraft } from "../draft";
 import { DocCard } from "./_components/doc-card";
 import { useRagDocuments } from "./_components/use-rag-documents";
 
-// TODO: 백엔드 제한이 정해지면 맞추기
-const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 50MB, 10,000건까지";
+// 백엔드 제한: 파일당 50MB, 계정의 모든 문서를 합쳐 100MB. 건수 제한은 없다
+const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 50MB, 모두 합쳐 100MB까지";
 
 const baseName = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 

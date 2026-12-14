@@ -474,6 +474,26 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     });
   });
 
+  // Obot-Server app/pipeline/files.py 가 붙이는 kind 여섯 가지
+  it("PR 파일 종류(kind)를 화면 태그로 바꾼다", async () => {
+    stubApi(() => ({
+      pr_id: "pr_33",
+      status: "open",
+      number: 33,
+      files: ["template", "generated", "bot", "env_names", "router", "dependency"].map((kind) => ({ path: kind, kind })),
+    }));
+    const { openPullRequest } = await import("./pull-request");
+    const { files } = await openPullRequest("rag_1", { type: "create" });
+    expect(Object.fromEntries(files.map((f) => [f.path, f.tag]))).toEqual({
+      template: "고정 템플릿",
+      generated: "자동 생성",
+      bot: "자동 생성",
+      env_names: "키 이름만",
+      router: "라우터 2줄",
+      dependency: "패키지 추가",
+    });
+  });
+
   it("다시 할 때 저장해 둔 봇은 PATCH /bots/{id} 로 고친다", async () => {
     vi.useFakeTimers();
     const calls = stubApi(({ method, path }) => {
