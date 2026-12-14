@@ -21,8 +21,8 @@ export interface PromptInput {
   name: string;
   role: string;
   documentNames: string[]; // 목업 문구용
-  ragId?: string; // 명세서 요청 rag_id · doc_ids. 봇 만들기 위저드는 프롬프트를 문서보다 먼저 다듬어 비어 있다
-  documentIds?: string[];
+  ragId: string;
+  documentIds: string[]; // 봇 만들기 위저드는 프롬프트를 문서보다 먼저 다듬어 처음에는 비어 있다
   tone: BotTone;
   language: string;
 }
