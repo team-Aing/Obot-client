@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BrandMark } from "@/components/logo";
 import Image from "next/image";
+import Link from "next/link";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LoginButtons } from "./_components/login-buttons";
 
@@ -51,8 +52,15 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-6 text-center text-[12.5px] leading-[normal] text-subtle">
-            {/* TODO: /terms, /privacy 페이지를 만들면 링크로 바꾸고 proxy.ts PUBLIC_PATHS에 추가 */}
-            로그인하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요.
+            로그인하면{" "}
+            <Link href="/terms" className="underline underline-offset-2">
+              이용약관
+            </Link>
+            과{" "}
+            <Link href="/privacy" className="underline underline-offset-2">
+              개인정보 처리방침
+            </Link>
+            에 동의하는 것으로 봐요.
           </p>
         </section>
       </div>
