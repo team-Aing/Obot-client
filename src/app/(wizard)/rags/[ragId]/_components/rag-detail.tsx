@@ -167,7 +167,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
         </div>
 
         {/* Figma "문서 목록 (한 칸)": 흰 카드 한 칸에 문서를 가로로, 두 번째 칸부터 왼쪽 구분선 */}
-        <ul aria-label="문서 목록" className="flex flex-col rounded-[12px] bg-white py-[18px] sm:flex-row">
+        <ul aria-label="문서 목록" className="flex flex-col rounded-[12px] bg-app-surface py-[18px] sm:flex-row">
           {docs.map((doc, i) => (
             <li
               key={doc.id}
@@ -239,7 +239,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
                 href={prUrl(sentPr)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-[45.41px] w-[174.09px] items-center justify-center gap-[6px] rounded-[13.25px] bg-white text-[15.14px] text-app-title"
+                className="flex h-[45.41px] w-[174.09px] items-center justify-center gap-[6px] rounded-[13.25px] bg-app-surface text-[15.14px] text-app-title"
               >
                 GitHub에서 보기
                 <Image unoptimized src="/icons/external.svg" alt="" width={12.5} height={12.5} />
@@ -260,7 +260,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
         {rag.embedding === "obot" && (
           <>
             <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 임베딩 키</p>
-            <div className="rounded-[19px] bg-white">
+            <div className="rounded-[19px] bg-app-surface">
               <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
                 <div className="min-w-0 flex-1">
                   <p className="text-[17.03px] font-medium text-app-text">OBOT_EMBED_KEY</p>

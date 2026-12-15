@@ -51,7 +51,7 @@ export function AdminDashboard({ initialStats }: { initialStats: AdminStats }) {
               onClick={() => choose(p.value)}
               className={cn(
                 "h-[31.48px] min-w-[56.12px] rounded-full px-3 text-[15.06px]",
-                period === p.value ? "bg-white font-bold text-app-text" : "text-app-body",
+                period === p.value ? "bg-app-raised font-bold text-app-text" : "text-app-body",
               )}
             >
               {p.label}

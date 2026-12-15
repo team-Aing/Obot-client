@@ -35,7 +35,7 @@ function SegmentedControl<T extends string>({
           className={cn(
             "flex h-9 flex-1 items-center justify-center rounded-[8px] px-3 text-sm leading-[1.4] font-medium text-app-muted transition-colors",
             value === option.value &&
-              "bg-white font-semibold text-app-text drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.08)]",
+              "bg-app-raised font-semibold text-app-text drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.08)]",
           )}
         >
           {option.label}

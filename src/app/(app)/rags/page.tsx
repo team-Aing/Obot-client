@@ -43,7 +43,7 @@ export default async function RagsPage() {
       </div>
 
       {rags.length === 0 ? (
-        <section className="mt-9 flex flex-col items-center gap-5 rounded-[16px] bg-white px-10 pt-16 pb-14 text-center">
+        <section className="mt-9 flex flex-col items-center gap-5 rounded-[16px] bg-app-surface px-10 pt-16 pb-14 text-center">
           <span className="flex size-[60px] items-center justify-center rounded-full bg-app-icon-bg">
             <Image unoptimized src="/icons/db.svg" alt="" width={23.1} height={25.43} />
           </span>
@@ -67,7 +67,7 @@ export default async function RagsPage() {
                   </span>
                 )}
                 <span className="flex items-center gap-2 rounded-full bg-canvas py-2 pr-[14px] pl-[10px]">
-                  <span className="flex size-5 items-center justify-center rounded-[10px] bg-white text-[11px] leading-[1.4] font-bold text-app-soft-text">
+                  <span className="flex size-5 items-center justify-center rounded-[10px] bg-app-raised text-[11px] leading-[1.4] font-bold text-app-soft-text">
                     {i + 1}
                   </span>
                   <span className="text-[13px] leading-[1.4] font-medium text-app-soft-text">
@@ -79,7 +79,7 @@ export default async function RagsPage() {
           </ol>
         </section>
       ) : (
-        <ul className="mt-9 rounded-[20px] bg-white px-6">
+        <ul className="mt-9 rounded-[20px] bg-app-surface px-6">
           {rags.map((rag) => (
             <li key={rag.id} className="border-b-[1.25px] border-app-divider last:border-b-0">
               <Link

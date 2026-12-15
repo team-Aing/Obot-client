@@ -39,7 +39,7 @@ export function SignupProgress() {
 
   return (
     <div>
-      <ol className="overflow-hidden rounded-[12px] border border-card-line bg-white py-1">
+      <ol className="overflow-hidden rounded-[12px] border border-card-line bg-app-surface py-1">
         {STEPS.map((label, i) => {
           const state = i < step ? "done" : i === step ? "doing" : "todo";
           return (

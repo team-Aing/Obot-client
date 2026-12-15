@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandMark } from "@/components/logo";
 import Image from "next/image";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SignupProgress } from "./_components/signup-progress";
@@ -12,10 +13,10 @@ export default function SignupPage() {
       <SiteHeader />
 
       <div className="flex flex-1 justify-center px-4 py-12 sm:pt-[110px] sm:pb-[124px]">
-        <section className="h-fit w-full max-w-[437px] rounded-[24px] border border-card-line bg-white px-6 pt-[47px] pb-[38px] sm:px-[39.5px]">
+        <section className="h-fit w-full max-w-[437px] rounded-[24px] border border-card-line bg-app-surface px-6 pt-[47px] pb-[38px] sm:px-[39.5px]">
           <div className="flex flex-col items-center text-center">
             {/* 로그인 화면과 같이 예전 O 아이콘 자리(56px)에 오봇 가이드 큐브 마크 */}
-            <Image src="/brand/mark.svg" alt="" width={52} height={56} priority />
+            <BrandMark width={52} height={56} />
             <h1 className="mt-8 text-2xl font-bold text-ink">계정을 만들고 있어요</h1>
             <p className="mt-[23px] text-base text-body">GitHub 프로필로 OBot 계정을 만드는 중이에요.</p>
             <p className="mt-[9px] text-base text-body">잠시만 기다려 주세요.</p>

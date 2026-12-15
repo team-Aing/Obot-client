@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandMark } from "@/components/logo";
 import Image from "next/image";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LoginButtons } from "./_components/login-buttons";
@@ -12,10 +13,10 @@ export default function LoginPage() {
       <SiteHeader />
 
       <div className="flex flex-1 justify-center px-4 py-12 sm:pt-[110px] sm:pb-[124px]">
-        <section className="h-fit w-full max-w-[436px] rounded-[24px] border border-card-line bg-white px-6 py-[47px] sm:px-[39px]">{/* Figma 여백 48·40 에서 테두리 1px 뺀 값 */}
+        <section className="h-fit w-full max-w-[436px] rounded-[24px] border border-card-line bg-app-surface px-6 py-[47px] sm:px-[39px]">{/* Figma 여백 48·40 에서 테두리 1px 뺀 값 */}
           <div className="flex flex-col items-center text-center">
-            {/* Figma "오봇 가이드 · 기본 · 라이트" 큐브 마크, 예전 아이콘 높이 56px에 맞춤 */}
-            <Image src="/brand/mark.svg" alt="" width={52} height={56} priority />
+            {/* Figma "오봇 가이드" 큐브 마크 (다크는 흰 마크), 예전 아이콘 높이 56px에 맞춤 */}
+            <BrandMark width={52} height={56} />
 
 
             <h1 className="mt-8 text-2xl leading-[normal] font-bold text-ink">

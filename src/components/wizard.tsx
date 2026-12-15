@@ -161,7 +161,7 @@ export function Wizard<T extends object>({
                 className={cn(
                   "rounded-full",
                   bot ? "h-1 w-12" : "h-[3px] w-9",
-                  (bot ? i <= index : i === index) ? "bg-app-btn" : "bg-app-disabled",
+                  (bot ? i <= index : i === index) ? "bg-app-btn dark:bg-app-check-ink" : "bg-app-disabled",
                 )}
               />
             ))}

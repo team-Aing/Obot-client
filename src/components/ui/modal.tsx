@@ -27,7 +27,7 @@ export function Modal({
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-app-dim" />
         <Dialog.Popup
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[20px] bg-white px-7 pt-7 pb-6 drop-shadow-[0px_24px_30px_rgba(0,0,0,0.18)] outline-none",
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[20px] bg-app-surface px-7 pt-7 pb-6 drop-shadow-[0px_24px_30px_rgba(0,0,0,0.18)] outline-none",
             { 440: "max-w-[440px]", 480: "max-w-[480px]", 520: "max-w-[520px]" }[width],
           )}
         >

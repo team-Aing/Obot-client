@@ -99,7 +99,7 @@ export default function LandingPage() {
               </a>
               <a
                 href="#how"
-                className={`flex items-center rounded-[10px] border border-line bg-white px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
+                className={`flex items-center rounded-[10px] border border-line bg-app-surface px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
               >
                 어떻게 작동하나요?
               </a>
@@ -113,7 +113,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="bg-white">
+      <section id="features" className="bg-app-surface">
         <PinnedCards
           containerClassName="mx-auto w-full max-w-[1440px] px-4 sm:px-10 lg:pr-[120px] lg:pl-20"
           staticClassName="flex flex-col gap-12 py-24 lg:pt-[287px] lg:pb-[288px]"
@@ -173,7 +173,7 @@ export default function LandingPage() {
             </div>
           ))}
           slides={STEPS.map((s, i) => (
-            <Slide key={s.no} index={i} total={STEPS.length} className="border-t-4 border-inverse bg-white">
+            <Slide key={s.no} index={i} total={STEPS.length} className="border-t-4 border-inverse bg-app-surface">
               <h3 className="text-[30px] leading-[1.35] font-bold tracking-[-0.3px] text-fg-1">
                 {s.title}
               </h3>
@@ -196,7 +196,7 @@ export default function LandingPage() {
           </div>
           <a
             href={getLoginUrl("github")}
-            className={`flex shrink-0 items-center gap-2 rounded-[10px] bg-white px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
+            className={`flex shrink-0 items-center gap-2 rounded-[10px] bg-app-surface px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
           >
             <Image src="/landing/git-branch.svg" alt="" width={18} height={18} unoptimized />
             GitHub로 시작하기

@@ -290,7 +290,7 @@ const EMPTY_STEPS = ["역할 적기", "프롬프트 확인", "문서 넣기", "�
 // Figma "봇 목록 · 처음 (만든 봇이 없을 때)"
 function EmptyBots() {
   return (
-    <section className="mt-9 flex flex-col items-center gap-5 rounded-[16px] bg-white px-10 pt-16 pb-14 text-center">
+    <section className="mt-9 flex flex-col items-center gap-5 rounded-[16px] bg-app-surface px-10 pt-16 pb-14 text-center">
       <span className="flex size-[60px] items-center justify-center rounded-full bg-app-icon-bg">
         <Image
           unoptimized
@@ -342,7 +342,7 @@ function EmptyBots() {
               </span>
             )}
             <span className="flex items-center gap-2 rounded-full bg-canvas py-2 pr-[14px] pl-[10px]">
-              <span className="flex size-5 items-center justify-center rounded-[10px] bg-white text-[11px] leading-[1.4] font-bold text-app-soft-text">
+              <span className="flex size-5 items-center justify-center rounded-[10px] bg-app-raised text-[11px] leading-[1.4] font-bold text-app-soft-text">
                 {i + 1}
               </span>
               <span className="text-[13px] leading-[1.4] font-medium text-app-soft-text">

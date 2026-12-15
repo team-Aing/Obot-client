@@ -151,7 +151,7 @@ export default function BotDocsStep() {
               addFiles(e.dataTransfer.files);
             }}
             className={cn(
-              "flex flex-col items-center gap-3.5 rounded-[16px] border-[1.5px] border-dashed bg-white px-6 pt-10 pb-9 text-center",
+              "flex flex-col items-center gap-3.5 rounded-[16px] border-[1.5px] border-dashed bg-app-surface px-6 pt-10 pb-9 text-center",
               dragging ? "border-app-btn" : "border-app-dashed",
             )}
           >
@@ -165,7 +165,7 @@ export default function BotDocsStep() {
             <button
               type="button"
               onClick={() => pick(null)}
-              className="flex h-10 items-center gap-2 rounded-[10px] border border-app-outline bg-white px-[18px] text-sm leading-[1.4] font-semibold text-app-title"
+              className="flex h-10 items-center gap-2 rounded-[10px] border border-app-outline bg-app-surface px-[18px] text-sm leading-[1.4] font-semibold text-app-title"
             >
               <Image unoptimized src="/icons/file.svg" alt="" width={11.25} height={13.75} className="mx-[1.9px]" />
               파일 고르기
@@ -189,7 +189,7 @@ export default function BotDocsStep() {
               value={draft.ragName}
               onChange={(e) => setDraft({ ragName: e.target.value })}
               placeholder="예: 상품 안내"
-              className="mt-[11.5px] h-[50.32px] w-full rounded-[14.8px] bg-white px-[15px] text-[16.28px] text-app-title outline-none placeholder:text-app-faint focus:ring-[1.5px] focus:ring-app-btn"
+              className="mt-[11.5px] h-[50.32px] w-full rounded-[14.8px] bg-app-surface px-[15px] text-[16.28px] text-app-title outline-none placeholder:text-app-faint focus:ring-[1.5px] focus:ring-app-btn"
             />
           </label>
 
@@ -214,7 +214,7 @@ export default function BotDocsStep() {
             <button
               type="button"
               onClick={() => pick(null)}
-              className="flex h-[35.52px] shrink-0 items-center gap-[7px] rounded-full bg-white px-[17.76px] text-[13.32px] font-bold text-app-accent"
+              className="flex h-[35.52px] shrink-0 items-center gap-[7px] rounded-full bg-app-surface px-[17.76px] text-[13.32px] font-bold text-app-accent"
             >
               <Image unoptimized src="/icons/plus-green.svg" alt="" width={11.96} height={11.96} />
               문서 추가

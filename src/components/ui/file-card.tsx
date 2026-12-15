@@ -20,7 +20,7 @@ export function FileCard({
         className,
       )}
     >
-      <span className="flex size-[38px] shrink-0 items-center justify-center rounded-[8px] bg-white text-[10px] leading-[1.4] font-bold text-app-purple">
+      <span className="flex size-[38px] shrink-0 items-center justify-center rounded-[8px] bg-app-raised text-[10px] leading-[1.4] font-bold text-app-purple">
         {ext}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.4]">

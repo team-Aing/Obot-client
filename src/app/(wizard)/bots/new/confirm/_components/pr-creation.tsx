@@ -86,7 +86,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
   const errorMeta = (i: number) => (phase.kind === "error" && step === i ? "실패" : undefined);
 
   const steps = (
-    <ol className="w-full rounded-[16px] bg-white px-6 py-1">
+    <ol className="w-full rounded-[16px] bg-app-surface px-6 py-1">
       <StepRow state={state(0)} label={`문서 ${draft.documents.length}개 정리하기`} meta={errorMeta(0) ?? `레코드 ${recordCount}건`} />
       <StepRow state={state(1)} label="검색 인덱스 만들기" meta={errorMeta(1) ?? embeddingLabel} />
       <StepRow
@@ -282,7 +282,7 @@ function Failed({
         <label htmlFor="new-branch" className="text-[13px] leading-[1.4] text-app-muted">
           OBot이 만들 브랜치
         </label>
-        <div className="flex h-[50px] items-center gap-3 rounded-[10px] border-[1.5px] border-app-btn bg-white px-4">
+        <div className="flex h-[50px] items-center gap-3 rounded-[10px] border-[1.5px] border-app-btn bg-app-surface px-4">
           <input
             id="new-branch"
             value={name}
@@ -352,7 +352,7 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
         머지하면 바로 챗봇을 쓸 수 있어요.
       </Heading>
 
-      <section className="flex w-full flex-col gap-3.5 rounded-[16px] bg-white px-6 pt-[22px] pb-5">
+      <section className="flex w-full flex-col gap-3.5 rounded-[16px] bg-app-surface px-6 pt-[22px] pb-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="flex items-center gap-1 rounded-full bg-app-green-soft px-[11px] py-[5px] text-xs leading-[1.3] font-semibold text-app-green">
             <Image unoptimized src="/icons/pr-green.svg" alt="" width={10.25} height={10.25} className="m-[0.9px]" />
@@ -396,7 +396,7 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
         )}
       </section>
 
-      <section className="w-full rounded-[16px] bg-white px-6 pt-[18px] pb-1.5">
+      <section className="w-full rounded-[16px] bg-app-surface px-6 pt-[18px] pb-1.5">
         <p className="text-[13px] leading-[1.4] text-app-muted">다음에 할 일</p>
         <ol>
           <NextStep
