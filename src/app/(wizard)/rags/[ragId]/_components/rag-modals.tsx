@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { FileCard } from "@/components/ui/file-card";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
+import { apiErrorMessage } from "@/lib/api/client";
 import { addRagDocument, renameRagDocument } from "@/lib/api/rag";
 import { ACCEPT_DATA_FILES, inspectDataFile, slugFromFileName, type DataFileInfo } from "@/lib/data-file";
 import type { RagDocument } from "@/lib/types";
@@ -60,8 +61,8 @@ export function AddDocumentModal({
       });
       onAdded(doc);
       reset();
-    } catch {
-      setSubmitError("문서를 올리지 못했어요. 잠시 뒤 다시 해 주세요.");
+    } catch (e) {
+      setSubmitError(apiErrorMessage(e, "문서를 올리지 못했어요. 잠시 뒤 다시 해 주세요."));
     } finally {
       setSubmitting(false);
     }

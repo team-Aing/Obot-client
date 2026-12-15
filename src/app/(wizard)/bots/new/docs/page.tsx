@@ -172,7 +172,7 @@ export default function BotDocsStep() {
             </button>
           </div>
           <div className="mt-[17px] flex gap-2.5 rounded-[12px] bg-app-soft px-[18px] py-3.5">
-            <Image unoptimized src="/icons/info-lg.svg" alt="" width={14.67} height={14.67} className="mt-[1.5px] shrink-0" />
+            <Image unoptimized src="/icons/info-lg.svg" alt="" width={14.67} height={14.67} className="mt-[1.5px] shrink-0 self-start" />
             <p className="text-[13px] leading-[1.5] text-app-body">
               파일 하나가 문서 하나가 돼요. 한 행(한 항목)이 상품 하나, 질문 하나처럼 정보 한 건이면 가장 잘 찾아요.
             </p>

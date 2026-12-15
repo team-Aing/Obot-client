@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { addRagDocument, deleteRagDocument, reissueEmbedKey, renameRagDocument, sendRagChanges } from "@/lib/api/rag";
+import { ApiError } from "@/lib/api/client";
+import { addRagDocument, deleteRagDocument, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
 import { RagDetail } from "./rag-detail";
 
@@ -11,6 +12,7 @@ vi.mock("@/lib/api/rag", async (importOriginal) => ({
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),
   renameRagDocument: vi.fn(),
+  replaceRagDocument: vi.fn(),
 }));
 vi.mock("@/lib/data-file", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data-file")>()),
@@ -152,5 +154,35 @@ describe("RagDetail 실패", () => {
     await vi.waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("문서를 올리지 못했어요");
+  });
+});
+
+// 파일 내용이 잘못됐으면 "잠시 뒤 다시" 해도 소용없다: 백엔드가 알려 준 이유를 보여 준다
+describe("RagDetail 파일을 백엔드가 거절했을 때", () => {
+  const rag = mockRags[0];
+  const badFile = async () => {
+    throw new ApiError(422, "JSON 형식이 올바르지 않아요", "INVALID_FILE");
+  };
+
+  it("문서 추가 창에 이유를 보여 준다", async () => {
+    vi.mocked(addRagDocument).mockImplementationOnce(badFile);
+    render(<RagDetail rag={rag} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ 문서 추가" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByPlaceholderText("예: 반품 정책"), { target: { value: "반품 정책" } });
+    fireEvent.change(dialog.querySelector('input[type="file"]')!, { target: { files: [new File(["{"], "a.json")] } });
+    const add = await within(dialog).findByRole("button", { name: "추가하기" });
+    await vi.waitFor(() => expect(add).toBeEnabled());
+    fireEvent.click(add);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("JSON 형식이 올바르지 않아요");
+  });
+
+  it("문서를 바꿀 때도 이유를 보여 준다", async () => {
+    vi.mocked(replaceRagDocument).mockImplementationOnce(badFile);
+    const { container } = render(<RagDetail rag={rag} />);
+    const items = within(screen.getByRole("list", { name: "문서 목록" })).getAllByRole("listitem");
+    fireEvent.click(within(items[0]).getByRole("button", { name: "교체" }));
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File(["{"], "a.json")] } });
+    expect(await screen.findByText("JSON 형식이 올바르지 않아요")).toBeInTheDocument();
   });
 });
