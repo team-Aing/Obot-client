@@ -26,7 +26,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
           {/* Figma 관리자 헤더의 마크 자리(24.64px)에 오봇 가이드 큐브 마크 */}
           <BrandMark width={22.9} height={24.64} />
           <span className="ml-[11px] text-[19.16px] font-bold text-app-text">OBot</span>
-          <span className="ml-2.5 flex h-[21.9px] items-center rounded-full bg-app-purple-soft px-2.5 text-[13px] text-app-purple">
+          {/* 배지는 OBot 초록(설정 · 랜딩 배지와 같은 색) */}
+          <span className="ml-2.5 flex h-[21.9px] items-center rounded-full bg-app-mint-soft px-2.5 text-[13px] text-app-accent">
             관리자
           </span>
         </Link>
