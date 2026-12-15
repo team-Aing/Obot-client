@@ -46,8 +46,9 @@ export default function LoginPage() {
               className="h-[16.1px] w-[13.6px] shrink-0 self-start"
             />
             <div className="-mt-[0.7px]">
-              <p>OBot은 GitHub 이름과 프로필 사진만 사용해요.</p>
-              <p className="mt-[6.5px]">저장소나 코드에는 접근하지 않아요.</p>
+              {/* 로그인은 이름 · 프로필 사진만 받고, 레포 권한은 사용자가 GitHub App 에 연결한 레포에만 있다 */}
+              <p>로그인할 때는 GitHub 이름과 프로필 사진만 받아요.</p>
+              <p className="mt-[6.5px]">레포는 직접 연결한 곳에만 PR을 보내요.</p>
             </div>
           </div>
 

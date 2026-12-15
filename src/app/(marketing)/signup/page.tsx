@@ -29,8 +29,8 @@ export default function SignupPage() {
           <div className="mt-[25px] flex min-h-[78px] gap-[10.7px] rounded-[10px] bg-note px-[24.7px] pt-[20.7px] pb-4 text-[13.5px] text-body">
             <Image src="/icons/lock-body.svg" alt="" width={13.6} height={16.1} unoptimized className="shrink-0 self-start" />
             <p className="flex flex-col gap-[8.5px]">
-              <span>OBot은 GitHub 이름과 프로필 사진만 사용해요.</span>
-              <span>저장소나 코드에는 접근하지 않아요.</span>
+              <span>로그인할 때는 GitHub 이름과 프로필 사진만 받아요.</span>
+              <span>레포는 직접 연결한 곳에만 PR을 보내요.</span>
             </p>
           </div>
 
