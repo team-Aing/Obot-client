@@ -79,7 +79,7 @@ export default function BotEmbeddingStep() {
               aria-checked={selected}
               onClick={() => setDraft({ embedding: option.value })}
               className={cn(
-                "flex min-h-[380px] flex-col rounded-[20px] border-2 bg-white px-[26px] pt-[29px] pb-8 text-left",
+                "flex min-h-[380px] flex-col rounded-[20px] border-2 bg-app-surface px-[26px] pt-[29px] pb-8 text-left",
                 selected ? "border-app-check-ink" : "border-transparent",
               )}
             >
@@ -87,7 +87,7 @@ export default function BotEmbeddingStep() {
                 <span className="text-[12.6px] text-app-accent">{option.label}</span>
                 {selected ? (
                   <span className="flex size-[22.68px] items-center justify-center rounded-full bg-app-check-ink">
-                    <Image unoptimized src="/icons/check-white-md.svg" alt="" width={10.62} height={7.68} />
+                    <Image unoptimized src="/icons/check-white-md.svg" alt="" width={10.62} height={7.68} className="dark:invert" />
                   </span>
                 ) : (
                   <span className="size-[22.68px] rounded-full border-[1.5px] border-app-radio" />

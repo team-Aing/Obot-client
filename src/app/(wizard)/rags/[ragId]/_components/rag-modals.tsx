@@ -85,7 +85,7 @@ export function AddDocumentModal({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="예: 반품 정책"
-          className="h-12 rounded-[10px] border-[1.5px] border-app-divider bg-white px-4 text-[15px] leading-[1.4] text-app-text outline-none placeholder:text-app-faint focus:border-app-btn"
+          className="h-12 rounded-[10px] border-[1.5px] border-app-divider bg-app-surface px-4 text-[15px] leading-[1.4] text-app-text outline-none placeholder:text-app-faint focus:border-app-btn"
         />
         <span className="text-xs leading-[1.4] text-app-faint">
           챗봇 API 주소에 쓰여요 · POST /obot/rag/{file ? slugFromFileName(file.fileName) : "…"}/chat
@@ -217,7 +217,7 @@ function RenameForm({
           onKeyDown={(e) => e.key === "Enter" && submit()}
           aria-label="문서 이름"
           placeholder="예: 반품 정책"
-          className="h-12 rounded-[10px] border-[1.5px] border-app-divider bg-white px-4 text-[15px] leading-[1.4] text-app-text outline-none placeholder:text-app-faint focus:border-app-btn"
+          className="h-12 rounded-[10px] border-[1.5px] border-app-divider bg-app-surface px-4 text-[15px] leading-[1.4] text-app-text outline-none placeholder:text-app-faint focus:border-app-btn"
         />
         <span className="text-xs leading-[1.4] text-app-faint">
           챗봇 API 주소는 그대로예요 · POST /obot/rag/{doc.slug}/chat
@@ -381,7 +381,7 @@ export function NewKeyModal({ newKey, onClose }: { newKey: string | null; onClos
             await navigator.clipboard?.writeText(line);
             setCopied(true);
           }}
-          className="flex h-8 shrink-0 items-center gap-2 rounded-[8px] bg-white px-3 text-[13px] leading-[1.4] font-semibold text-app-title"
+          className="flex h-8 shrink-0 items-center gap-2 rounded-[8px] bg-app-surface px-3 text-[13px] leading-[1.4] font-semibold text-app-title"
         >
           <Image unoptimized src="/icons/copy.svg" alt="" width={11.92} height={11.92} className="m-[0.54px]" />
           {copied ? "복사됨" : "복사"}
@@ -394,7 +394,7 @@ export function NewKeyModal({ newKey, onClose }: { newKey: string | null; onClos
           onChange={(e) => setSaved(e.target.checked)}
           className="peer sr-only"
         />
-        <span className="flex size-5 items-center justify-center rounded-[6px] border-[1.5px] border-app-btn bg-white peer-checked:bg-app-btn peer-focus-visible:ring-2 peer-focus-visible:ring-app-btn/30">
+        <span className="flex size-5 items-center justify-center rounded-[6px] border-[1.5px] border-app-btn bg-app-surface peer-checked:bg-app-btn peer-focus-visible:ring-2 peer-focus-visible:ring-app-btn/30">
           {saved && <Image unoptimized src="/icons/check-white.svg" alt="" width={10.29} height={7.58} />}
         </span>
         <span className="text-sm leading-[1.4] text-app-title">새 키를 내 서비스 .env에 넣었어요</span>

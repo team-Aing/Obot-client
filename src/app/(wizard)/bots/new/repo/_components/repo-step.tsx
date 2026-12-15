@@ -86,7 +86,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
       <WizardHeading title="어디로 PR을 보낼까요?">내 GitHub 레포와 PR을 받을 브랜치를 골라요.</WizardHeading>
 
       {repos.length === 0 ? (
-        <section className="mt-[60px] flex flex-col items-center gap-[18px] rounded-[16px] bg-white px-8 pt-10 pb-9 text-center">
+        <section className="mt-[60px] flex flex-col items-center gap-[18px] rounded-[16px] bg-app-surface px-8 pt-10 pb-9 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-inverse">
             <Image unoptimized src="/icons/github-lg-white.svg" alt="" width={28} height={28} />
           </span>
@@ -126,7 +126,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
           </label>
 
           <SectionLabel>내 레포</SectionLabel>
-          <ul role="radiogroup" aria-label="내 레포" className="rounded-[12.32px] bg-white">
+          <ul role="radiogroup" aria-label="내 레포" className="rounded-[12.32px] bg-app-surface">
             {shown.map((repo) => (
               <li key={repo.fullName} className="border-b-[0.88px] border-app-list-line last:border-b-0">
                 <button
@@ -172,7 +172,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
           )}
 
           <SectionLabel>브랜치</SectionLabel>
-          <div className="rounded-[12.32px] bg-white">
+          <div className="rounded-[12.32px] bg-app-surface">
             <BranchRow
               label="PR을 받을 브랜치"
               value={draft.baseBranch}
@@ -186,7 +186,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
           </div>
 
           <SectionLabel>앱 연결</SectionLabel>
-          <div className="rounded-[12.32px] bg-white px-5 pt-3 pb-[18.5px]">
+          <div className="rounded-[12.32px] bg-app-surface px-5 pt-3 pb-[18.5px]">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[15.84px] text-app-text">챗봇 라우터 자동 연결</p>
@@ -206,7 +206,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
               >
                 <span
                   className={cn(
-                    "absolute top-[2.64px] size-[25.52px] rounded-full bg-white transition-[left]",
+                    "absolute top-[2.64px] size-[25.52px] rounded-full bg-app-knob transition-[left]",
                     draft.autoRouter ? "left-[22.88px]" : "left-[2.64px]",
                   )}
                 />

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Logo } from "./logo";
+import { BrandMark, Logo } from "./logo";
 
 describe("Logo", () => {
   it("새 워드마크 OBot을 보여준다", () => {
@@ -18,11 +18,12 @@ describe("Logo", () => {
     marks.forEach((m) => expect(m).toHaveAttribute("alt", ""));
   });
 
-  it("밝은 배경 전용 화면에서는 다크 모드여도 라이트 로고만 쓴다", () => {
-    const { container } = render(<Logo tone="light" />);
-    const marks = container.querySelectorAll("img");
-    expect([...marks].map((m) => m.getAttribute("src"))).toEqual(["/brand/mark.svg"]);
-    expect(marks[0].className).not.toMatch(/dark:/);
-    expect(screen.getByText("OBot").className).not.toMatch(/text-logo-ink(\s|$)/);
+  it("큰 마크만 따로 쓸 때도 테마에 맞는 마크 하나만 보이게 둘 다 넣는다", () => {
+    const { container } = render(<BrandMark width={52} height={56} />);
+    const marks = [...container.querySelectorAll("img")];
+    expect(marks.map((m) => [m.getAttribute("src"), m.getAttribute("width"), m.className])).toEqual([
+      ["/brand/mark.svg", "52", "dark:hidden"],
+      ["/brand/mark-dark.svg", "52", "hidden dark:block"],
+    ]);
   });
 });

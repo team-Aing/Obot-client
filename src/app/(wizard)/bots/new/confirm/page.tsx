@@ -87,7 +87,7 @@ export default function BotPrStep() {
       </WizardHeading>
 
       <p className="mt-[37px] mb-2 px-[18px] text-[10px] text-app-muted">요약</p>
-      <dl className="rounded-[12px] bg-white">
+      <dl className="rounded-[12px] bg-app-surface">
         {rows.map((row) => (
           <div
             key={row.label}

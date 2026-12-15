@@ -101,7 +101,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
       <Toast message={toast?.message ?? null} tone={toast?.tone} onClose={closeToast} />
       <h1 className="text-[48.28px] font-bold text-app-text">설정</h1>
 
-      <section className="mt-12 flex items-center gap-[19.4px] rounded-[14.5px] bg-white px-[21.7px] py-5">
+      <section className="mt-12 flex items-center gap-[19.4px] rounded-[14.5px] bg-app-surface px-[21.7px] py-5">
         <span className="flex size-[62.76px] shrink-0 items-center justify-center rounded-full bg-set-avatar text-[24.14px] font-bold text-app-title">
           {user.name.charAt(0).toUpperCase()}
         </span>
@@ -231,8 +231,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
       <p className="mt-[18px] mb-[11px] px-[21.7px] text-[13.28px] text-set-label">화면 모드</p>
       <Card>
         <div className="flex h-[67.6px] items-center justify-between px-[21.7px]">
-          {/* 카드는 다크 모드에서도 흰색이라 글자도 Figma 색(#000) 그대로 */}
-          <span className="text-base text-black">다크모드</span>
+          <span className="text-base text-app-text">다크모드</span>
           <button
             type="button"
             role="switch"
@@ -244,7 +243,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           >
             <span
               className={cn(
-                "absolute top-[1.92px] size-[29.96px] rounded-full border border-set-knob-line bg-white transition-[left]",
+                "absolute top-[1.92px] size-[29.96px] rounded-full border border-set-knob-line bg-app-knob transition-[left]",
                 dark ? "left-[26px]" : "left-[1.92px]",
               )}
             />
@@ -348,7 +347,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           <input
             value={deleteText}
             onChange={(e) => setDeleteText(e.target.value)}
-            className="h-12 rounded-[10px] border-[1.5px] border-app-btn bg-white px-4 text-[15px] leading-[1.4] text-app-text outline-none"
+            className="h-12 rounded-[10px] border-[1.5px] border-app-btn bg-app-surface px-4 text-[15px] leading-[1.4] text-app-text outline-none"
           />
         </label>
         {modalError && <ErrorText>{modalError}</ErrorText>}
@@ -374,7 +373,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-[14.5px] bg-white">{children}</div>;
+  return <div className="overflow-hidden rounded-[14.5px] bg-app-surface">{children}</div>;
 }
 
 function Note({ children }: { children: React.ReactNode }) {

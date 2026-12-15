@@ -11,7 +11,7 @@ export type EmbedKeyRow = { name: string; hint: string; masked?: string };
 // Figma "pr생성" (356:179, 옛 키 영역 대안 A) · Env keys · 목록
 export function EnvKeyList({ embedKey, onCopyEmbedKey }: { embedKey: EmbedKeyRow; onCopyEmbedKey?: () => void }) {
   return (
-    <div className="divide-y divide-app-divider overflow-hidden rounded-[10px] bg-white">
+    <div className="divide-y divide-app-divider overflow-hidden rounded-[10px] bg-app-surface">
       <div className="flex items-center justify-between gap-4 py-3 pr-3.5 pl-[18px]">
         <div className="flex flex-col gap-[3px] whitespace-nowrap">
           <span className="font-mono text-xs text-app-text">{embedKey.name}</span>

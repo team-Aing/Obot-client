@@ -31,7 +31,7 @@ export default async function WelcomePage() {
         </div>
       </div>
 
-      <section className="w-full rounded-[16px] bg-white">
+      <section className="w-full rounded-[16px] bg-app-surface">
         <div className="flex items-center justify-between border-b border-onboard-divider px-7 pt-6 pb-5">
           <h2 className="text-lg font-bold text-app-text">첫 챗봇까지 3단계</h2>
           <p className="text-sm text-app-faint">0 / 3 완료</p>
@@ -48,7 +48,7 @@ export default async function WelcomePage() {
                     </span>
                   )}
                   <span className="flex items-center gap-2 rounded-full bg-canvas py-2 pr-[14px] pl-[10px]">
-                    <span className="flex size-5 items-center justify-center rounded-[10px] bg-white text-[11px] leading-[1.4] font-bold text-app-soft-text">
+                    <span className="flex size-5 items-center justify-center rounded-[10px] bg-app-raised text-[11px] leading-[1.4] font-bold text-app-soft-text">
                       {i + 1}
                     </span>
                     <span className="text-[13px] leading-[1.4] font-medium text-app-soft-text">{step}</span>
@@ -73,7 +73,7 @@ export default async function WelcomePage() {
           </Link>
           <Link
             href="/bots"
-            className="flex h-[50px] items-center rounded-full border border-app-disabled bg-white px-[26px] text-base font-semibold text-app-btn"
+            className="flex h-[50px] items-center rounded-full border border-app-disabled bg-app-surface px-[26px] text-base font-semibold text-app-title"
           >
             나중에 할게요
           </Link>

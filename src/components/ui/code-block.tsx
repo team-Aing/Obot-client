@@ -10,7 +10,7 @@ function CodeBlock({
     <pre
       data-slot="code-block"
       className={cn(
-        "overflow-x-auto rounded-lg bg-[#16181D] p-4 font-mono text-sm leading-6 text-white",
+        "overflow-x-auto rounded-lg bg-inverse p-4 font-mono text-sm leading-6 text-white",
         className,
       )}
       {...props}

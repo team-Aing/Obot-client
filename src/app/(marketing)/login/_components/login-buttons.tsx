@@ -29,7 +29,7 @@ export function LoginButtons() {
           if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           setRedirecting(true);
         }}
-        className={`flex h-14 items-center justify-center gap-1.5 rounded-[10px] bg-ink text-base font-bold text-on-inverse transition-colors hover:bg-ink/85 ${FOCUS_RING}`}
+        className={`flex h-14 items-center justify-center gap-1.5 rounded-[10px] bg-inverse text-base font-bold text-on-inverse transition-colors hover:bg-inverse/85 ${FOCUS_RING}`}
       >
         {redirecting ? (
           <>
@@ -59,7 +59,7 @@ export function LoginButtons() {
       </a>
       <a
         href={getLoginUrl("datagsm")}
-        className={`flex h-14 items-center justify-center gap-1.5 rounded-[10px] border-[0.4px] border-black bg-white text-base font-bold text-ink-soft transition-colors hover:bg-note ${FOCUS_RING}`}
+        className={`flex h-14 items-center justify-center gap-1.5 rounded-[10px] border-[0.4px] border-ink bg-app-surface text-base font-bold text-ink-soft transition-colors hover:bg-note ${FOCUS_RING}`}
       >
         {/* Figma 원본 이미지에서 로고 부분만 잘라 보여준다 */}
         <span className="relative size-[17px] shrink-0 overflow-hidden">
@@ -69,7 +69,7 @@ export function LoginButtons() {
             width={122}
             height={100}
             unoptimized
-            className="absolute top-[-63.41%] left-[-90.24%] h-[243.9%] w-[297.56%] max-w-none"
+            className="absolute top-[-63.41%] left-[-90.24%] h-[243.9%] w-[297.56%] max-w-none dark:invert"
           />
         </span>
         DataGSM으로 계속하기

@@ -20,7 +20,7 @@ export function DocCard({
 }) {
   const error = doc.status === "error";
   return (
-    <li className="rounded-[17.76px] bg-white px-[17.8px] pt-[19px] pb-[17.9px]">
+    <li className="rounded-[17.76px] bg-app-surface px-[17.8px] pt-[19px] pb-[17.9px]">
       <div className="flex items-center gap-[14.7px]">
         <span className="flex size-[23.68px] shrink-0 items-center justify-center rounded-full bg-app-soft text-[11.84px] text-app-body">
           {index + 1}
@@ -46,7 +46,7 @@ export function DocCard({
         <span
           className={cn(
             "flex size-[35.52px] shrink-0 items-center justify-center rounded-[7.4px] text-[9.62px] font-bold",
-            error ? "bg-app-danger-tile text-app-danger" : "bg-white text-app-purple",
+            error ? "bg-app-danger-tile text-app-danger" : "bg-app-raised text-app-purple",
           )}
         >
           {doc.ext || "?"}
@@ -63,7 +63,7 @@ export function DocCard({
           {doc.status === "reading" && (
             <div className="mt-[3px] h-1 rounded-[2px] bg-app-track">
               <div
-                className="h-full rounded-[2px] bg-app-btn transition-[width]"
+                className="h-full rounded-[2px] bg-app-btn transition-[width] dark:bg-app-check-ink"
                 style={{ width: `${doc.progress * 100}%` }}
               />
             </div>

@@ -75,7 +75,7 @@ export function BotForm({
           </span>
           <Link
             href="/bots/new/input"
-            className="flex h-[38px] shrink-0 items-center gap-2 rounded-full border border-app-outline bg-white px-3.5 text-sm leading-[1.4] font-semibold text-app-title"
+            className="flex h-[38px] shrink-0 items-center gap-2 rounded-full border border-app-outline bg-app-surface px-3.5 text-sm leading-[1.4] font-semibold text-app-title"
           >
             <Image unoptimized src="/icons/plus-dark.svg" alt="" width={9.33} height={9.33} className="m-[2.3px]" />
             새 봇 만들기
@@ -120,7 +120,7 @@ export function BotForm({
                     onClick={() => toggleDoc(doc.id)}
                     className={cn(
                       "flex h-[32.12px] items-center gap-1.5 rounded-full px-[14px] text-[12.04px]",
-                      on ? "bg-app-btn text-white" : "border border-bot-chip-line bg-white text-app-strong",
+                      on ? "bg-app-btn text-white" : "border border-bot-chip-line bg-app-surface text-app-strong",
                     )}
                   >
                     {on && <Image unoptimized src="/icons/check-white-sm.svg" alt="" width={10.33} height={7.92} />}
@@ -158,7 +158,7 @@ export function BotForm({
                 onClick={() => onChange({ tone })}
                 className={cn(
                   "h-[30.5px] flex-1 rounded-[8px] text-[12.04px]",
-                  value.tone === tone ? "bg-white font-bold text-app-text" : "text-app-soft-text",
+                  value.tone === tone ? "bg-app-raised font-bold text-app-text" : "text-app-soft-text",
                 )}
               >
                 {TONE_LABEL[tone]}
