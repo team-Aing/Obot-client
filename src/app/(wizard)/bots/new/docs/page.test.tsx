@@ -58,7 +58,7 @@ describe("BotDocsStep 서버 저장", () => {
     fireEvent.change(screen.getByLabelText("1번 문서 이름"), { target: { value: "상품 목록" } });
     fireEvent.change(screen.getByPlaceholderText("예: 상품 안내"), { target: { value: "상품 안내" } });
     fireEvent.click(screen.getByRole("button", { name: "계속" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/embedding"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/repo"));
     expect(renameRagDocument).toHaveBeenCalledWith("rag_1", "doc_products", "상품 목록");
     expect(nameRag).toHaveBeenCalledWith("rag_1", "상품 안내");
   });

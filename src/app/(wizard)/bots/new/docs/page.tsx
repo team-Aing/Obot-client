@@ -52,7 +52,7 @@ export default function BotDocsStep() {
     setSaveError(null);
     try {
       await saveNames();
-      router.push("/bots/new/embedding");
+      router.push("/bots/new/repo");
     } catch (e) {
       setSaveError(e instanceof Error && e.message ? e.message : "이름을 저장하지 못했어요. 다시 눌러 주세요");
     } finally {

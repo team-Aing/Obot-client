@@ -152,10 +152,10 @@ export function BotPromptStep() {
         <button
           type="button"
           disabled={generating || !draft.prompt.trim()}
-          onClick={() => router.push("/bots/new/docs")}
+          onClick={() => router.push("/bots/new/embedding")}
           className="h-[55px] w-[247.57px] rounded-[12px] bg-app-btn text-[17.94px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
-          문서 올리러 가기
+          임베딩 고르러 가기
         </button>
         <p className="text-[13.16px] text-app-muted">
           {generating ? "다 만들면 고쳐 쓸 수 있어요" : "다음 단계에서 이 봇이 답할 때 쓸 문서를 넣어요."}

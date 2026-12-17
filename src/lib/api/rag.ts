@@ -129,7 +129,7 @@ export async function getRag(id: string): Promise<Rag | null> {
 }
 
 // 봇 만들기 위저드는 RAG 를 단계마다 저장한다 (명세서 RAG 만들기 ① ~ ④):
-// 프롬프트 단계 startRag, 문서 단계 문서 올리기 → nameRag, 임베딩 단계 setRagEmbedding, 레포 단계 setRagTarget,
+// 프롬프트 단계 startRag, 임베딩 단계 setRagEmbedding, 문서 단계 문서 올리기 → nameRag, 레포 단계 setRagTarget,
 // 마지막 단계 getRagEmbedKey · createRagPr. 그만두면 cancelRag
 
 /** RAG 만들기 ①: 고른 임베딩 방식으로 draft 를 만든다 (obot 이면 서버가 OBot 키를 발급) */

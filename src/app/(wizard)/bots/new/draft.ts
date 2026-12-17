@@ -1,7 +1,7 @@
 import type { EmbeddingKind, BotTone } from "@/lib/types";
 
 // 봇 만들기 단계 간 공유하는 입력값
-// 순서: 봇 입력 → 프롬프트 다듬기 → 문서 업로드 → 임베딩 → 레포 선택 → PR 생성
+// 순서: 봇 입력 → 프롬프트 다듬기 → 임베딩 → 문서 업로드 → 레포 선택 → PR 생성
 // 데이터(RAG)는 따로 먼저 만들지 않고, 봇을 만들면서 그 봇이 쓸 문서를 넣는다
 // 서버에는 단계마다 저장한다: 프롬프트 단계에서 RAG 를 만들고, 문서 단계에서 문서를 올린다 (lib/api/rag.ts startRag ~ createRagPr)
 

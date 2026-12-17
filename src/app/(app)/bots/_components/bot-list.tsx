@@ -285,7 +285,7 @@ export function BotList({
 }
 
 // 봇을 먼저 만들고, 그 봇이 쓸 문서는 만드는 중에 넣는다
-const EMPTY_STEPS = ["역할 적기", "프롬프트 확인", "문서 넣기", "임베딩 고르기", "PR 보내기"];
+const EMPTY_STEPS = ["역할 적기", "프롬프트 확인", "임베딩 고르기", "문서 넣기", "PR 보내기"];
 
 // Figma "봇 목록 · 처음 (만든 봇이 없을 때)"
 function EmptyBots() {
