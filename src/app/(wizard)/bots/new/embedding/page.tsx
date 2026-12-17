@@ -40,7 +40,7 @@ export default function BotEmbeddingStep() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 문서 단계에서 만든 RAG 와 방식이 다를 때만 바꾼다 (바꾸면 서버가 인덱스를 다시 만든다)
+  // 다듬기 단계에서 만든 RAG 와 방식이 다를 때만 바꾼다. 문서보다 먼저 고르므로 보통은 다시 만들 인덱스가 없다
   async function next() {
     const { ragId, embedding, savedEmbedding } = draft;
     setError(null);
@@ -56,7 +56,7 @@ export default function BotEmbeddingStep() {
         setSaving(false);
       }
     }
-    router.push("/bots/new/repo");
+    router.push("/bots/new/docs");
   }
 
   return (

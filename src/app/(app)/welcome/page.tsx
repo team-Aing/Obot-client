@@ -6,7 +6,7 @@ import { getMe } from "@/lib/api/user";
 export const metadata: Metadata = { title: "가입 완료" };
 
 // 봇을 먼저 만들고, 이어서 그 봇이 답할 때 쓸 문서를 넣는다
-const DATA_STEPS = ["문서 올리기", "임베딩 고르기", "레포 고르기", "PR 받기"];
+const DATA_STEPS = ["임베딩 고르기", "문서 올리기", "레포 고르기", "PR 받기"];
 
 // Figma "가입 완료 · 환영 (처음 가입했을 때)"
 export default async function WelcomePage() {

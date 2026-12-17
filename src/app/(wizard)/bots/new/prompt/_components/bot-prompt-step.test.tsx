@@ -24,7 +24,7 @@ const draft = { ...INITIAL_BOT_DRAFT, name: "쇼핑 도우미", role: "상품을
 
 // 프롬프트를 다듬은 뒤 바로 저장하지 않고, 이 봇이 쓸 문서를 넣으러 간다
 describe("BotPromptStep", () => {
-  it("다듬은 프롬프트를 보여 주고, 계속을 누르면 문서 업로드로 간다", () => {
+  it("다듬은 프롬프트를 보여 주고, 계속을 누르면 임베딩 선택으로 간다", () => {
     render(
       <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={draft} autoNext={false} variant="bot">
         <BotPromptStep />
@@ -34,8 +34,8 @@ describe("BotPromptStep", () => {
     expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("너는 쇼핑 도우미야.");
     expect(screen.queryByText("연결")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "문서 올리러 가기" }));
-    expect(push).toHaveBeenCalledWith("/bots/new/docs");
+    fireEvent.click(screen.getByRole("button", { name: "임베딩 고르러 가기" }));
+    expect(push).toHaveBeenCalledWith("/bots/new/embedding");
     expect(saveBot).not.toHaveBeenCalled();
   });
 
@@ -48,7 +48,7 @@ describe("BotPromptStep", () => {
     );
     expect(await screen.findByRole("heading", { name: "프롬프트를 만들지 못했어요" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("AI가 응답하지 않았어요");
-    expect(screen.getByRole("button", { name: "문서 올리러 가기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "임베딩 고르러 가기" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "다시 만들기" }));
     await waitFor(() => expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("너는 다시 만든 도우미야."));

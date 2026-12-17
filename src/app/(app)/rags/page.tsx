@@ -23,7 +23,7 @@ function statusLabel(rag: Rag) {
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
 // 데이터는 따로 만들지 않고 봇을 만들면서 넣는다
-const STEPS = ["봇 만들기", "문서 올리기", "임베딩 고르기", "PR 받기"];
+const STEPS = ["봇 만들기", "임베딩 고르기", "문서 올리기", "PR 받기"];
 
 // Figma "나의 래그" · "나의 RAG · 처음". 봇을 만들면서 넣은 데이터를 모아 본다
 export default async function RagsPage() {

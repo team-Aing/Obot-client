@@ -38,20 +38,20 @@ describe("BotEmbeddingStep", () => {
     expect(screen.getByText(/OBot LLM을 고르면 답변도 무료로/)).toBeInTheDocument();
   });
 
-  it("봇 만들기에서 문서 다음 단계라, 계속을 누르면 레포 선택으로 간다", () => {
+  it("봇 만들기에서 문서보다 먼저 고르므로, 계속을 누르면 문서 업로드로 간다", () => {
     render(<BotEmbeddingStep />);
     fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
-    expect(push).toHaveBeenCalledWith("/bots/new/repo");
+    expect(push).toHaveBeenCalledWith("/bots/new/docs");
   });
 });
 
-// 문서 단계에서 RAG 를 기본값(OBot)으로 만들었으니, 방식이 다르면 서버에도 바꾼다
+// 다듬기 단계에서 RAG 를 기본값(OBot)으로 만들었으니, 방식이 다르면 서버에도 바꾼다
 describe("BotEmbeddingStep 서버 저장", () => {
   it("만든 RAG 와 방식이 다르면 PUT 으로 바꾸고 다음으로 간다", async () => {
     Object.assign(draft, { ragId: "rag_1", savedEmbedding: "obot" });
     render(<BotEmbeddingStep />);
     fireEvent.click(screen.getByRole("button", { name: "내 API로 계속" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/repo"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/docs"));
     expect(setRagEmbedding).toHaveBeenCalledWith("rag_1", "user");
   });
 
