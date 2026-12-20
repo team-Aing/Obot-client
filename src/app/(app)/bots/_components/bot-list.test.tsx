@@ -26,10 +26,10 @@ describe("BotList 빈 화면", () => {
     expect(screen.queryByText(/RAG/)).not.toBeInTheDocument();
   });
 
-  it("만드는 순서를 봇 → 임베딩 → 문서 → PR 로 보여 준다", () => {
+  it("만드는 순서를 봇 → 임베딩 → 문서 → 레포 → PR 로 실제 단계대로 보여 준다", () => {
     render(<BotList initialBots={[]} rags={[]} />);
     const steps = screen.getAllByRole("listitem").map((li) => li.textContent?.replace(/^\d+/, ""));
-    expect(steps).toEqual(["역할 적기", "프롬프트 확인", "임베딩 고르기", "문서 넣기", "PR 보내기"]);
+    expect(steps).toEqual(["역할 적기", "프롬프트 확인", "임베딩 고르기", "문서 넣기", "레포 고르기", "PR 보내기"]);
   });
 });
 
