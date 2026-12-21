@@ -46,6 +46,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null); // 아래 버튼 근처에 띄우는 실패 안내
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false); // 저장 안 한 수정이 있을 때 "취소" 확인 창
 
   const rag = rags.find((r) => r.id === form.ragId);
   const lines = prompt.split("\n").filter((l) => l.trim());
@@ -97,13 +98,40 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
     }
   }
 
+  const dirty =
+    prompt !== bot.prompt ||
+    form.name !== bot.name ||
+    form.ragId !== bot.ragId ||
+    form.role !== bot.role ||
+    form.tone !== bot.tone ||
+    form.language !== bot.language ||
+    form.documentIds.join() !== bot.documentIds.join();
+
   const canSave = form.name.trim() && form.documentIds.length > 0 && prompt.trim() && !generating;
 
   return (
     <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
-      <Link href="/bots" className="absolute top-[19px] right-4 text-[15px] text-app-title sm:right-8">
+      <Link
+        href="/bots"
+        onClick={(e) => {
+          if (!dirty) return;
+          e.preventDefault();
+          setLeaving(true);
+        }}
+        className="absolute top-[19px] right-4 text-[15px] text-app-title sm:right-8"
+      >
         취소
       </Link>
+      <Modal open={leaving} onOpenChange={setLeaving} title="수정한 내용을 버릴까요?" description="저장하지 않은 수정은 사라져요.">
+        <ModalActions>
+          <ModalButton variant="secondary" onClick={() => router.push("/bots")}>
+            버리고 나가기
+          </ModalButton>
+          <ModalButton variant="dark" onClick={() => setLeaving(false)}>
+            계속 수정
+          </ModalButton>
+        </ModalActions>
+      </Modal>
 
       <div className="mx-auto max-w-[642.4px] px-4 pt-[155px]">
         <div className="flex flex-col items-center text-center">

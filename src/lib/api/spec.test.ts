@@ -64,6 +64,22 @@ describe("인증 · 내 정보 · 설정", () => {
     expect(calls.map((c) => c.path).sort()).toEqual(["/bots", "/github/installations", "/rags", "/users/me/settings"]);
   });
 
+  // 서버에 설정 · 설치 목록 API 가 아직 없어도 설정 화면(로그아웃 버튼이 있는 곳)은 열려야 한다
+  it("설정 · 설치 목록이 404 면 기본값으로 채운다", async () => {
+    stubApi(({ path }) => {
+      if (path === "/rags") return { rag_count: 1, document_count: 2, rags: [] };
+      if (path === "/bots") return { pending_count: 0, bots: [] };
+      return notFound();
+    });
+    const { getSettings } = await import("./user");
+    expect(await getSettings()).toEqual({
+      github: [],
+      defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
+      embedTokens: [],
+      counts: { rags: 1, documents: 2, bots: 0 },
+    });
+  });
+
   it("기본값 수정은 PATCH /users/me/settings 로 바꿀 필드만 보낸다", async () => {
     const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "claude", pr_branch: "obot/setup", theme: "dark" }));
     const { updateBotDefaults } = await import("./user");
@@ -98,10 +114,28 @@ describe("GitHub", () => {
       install_url: "https://github.com/apps/obot/installations/new",
     }));
     const { getRepos } = await import("./repo");
-    expect(await getRepos()).toEqual([
-      { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
-      { fullName: "acme/web", language: "Python", hasApp: false, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
-    ]);
+    expect(await getRepos()).toEqual({
+      repos: [
+        { fullName: "acme/shop-api", language: "Python", hasApp: true, appPath: "app/main.py", pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
+        { fullName: "acme/web", language: "Python", hasApp: false, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
+      ],
+      installUrl: "https://github.com/apps/obot/installations/new",
+    });
+  });
+
+  it("GitHub 계정이 없으면(github_connected: false) 연결 주소를 돌려준다", async () => {
+    stubApi(() => ({
+      repos: [],
+      github_connected: false,
+      connect_url: "/auth/github/login",
+      install_url: "https://github.com/apps/obot-bot/installations/new",
+    }));
+    const { getRepos } = await import("./repo");
+    expect(await getRepos()).toEqual({
+      repos: [],
+      installUrl: "https://github.com/apps/obot-bot/installations/new",
+      connectUrl: `${TEST_BASE}/auth/github/login?next=%2Fbots%2Fnew%2Frepo`,
+    });
   });
 
   it("브랜치 사용 가능 여부는 브랜치 목록에 없는지로 본다", async () => {

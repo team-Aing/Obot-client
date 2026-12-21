@@ -3,6 +3,8 @@ import { BrandMark } from "@/components/logo";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/site-header";
+import { Suspense } from "react";
+import { ExpiredNotice } from "./_components/expired-notice";
 import { LoginButtons } from "./_components/login-buttons";
 
 export const metadata: Metadata = { title: "로그인" };
@@ -30,6 +32,10 @@ export default function LoginPage() {
               바로 데이터 챗봇을 만들 수 있어요.
             </p>
           </div>
+
+          <Suspense>
+            <ExpiredNotice />
+          </Suspense>
 
           {/* OAuth 콜백 후 /signup 에서 계정을 확인한다 (lib/api/user.ts) */}
           <div className="mt-[38px]">

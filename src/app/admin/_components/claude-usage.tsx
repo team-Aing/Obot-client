@@ -155,7 +155,7 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
         <section>
           <h3 className={subTitle}>용도별</h3>
           <div className={cn(card, "overflow-x-auto px-[22px] py-[10px]")}>
-            <table className="w-full text-left text-[14.37px]">
+            <table className="w-full min-w-[480px] text-left text-[14.37px] whitespace-nowrap [&_td+td]:pl-4 [&_th+th]:pl-4">
               <thead className="text-app-muted">
                 <tr className="border-b border-app-divider">
                   <th className="py-[12px] font-normal">용도</th>

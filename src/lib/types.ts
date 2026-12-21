@@ -63,6 +63,7 @@ export interface Repo {
   fullName: string; // owner/name
   language: string;
   hasApp: boolean; // FastAPI 앱을 찾았는지 (라우터 자동 연결 가능 여부)
+  appPath?: string; // FastAPI 앱이 있는 파일 (예: app/main.py)
   pushedAt: string;
   defaultBranch: string;
   lastUsed?: boolean; // 지난번 RAG 를 이 레포로 만들었으면 true (다시 방문 때 미리 고름)

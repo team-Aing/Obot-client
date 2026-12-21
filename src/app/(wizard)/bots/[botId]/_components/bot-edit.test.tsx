@@ -46,3 +46,22 @@ describe("BotEdit 실패", () => {
     expect(within(dialog).getByRole("button", { name: "삭제하기" })).toBeEnabled();
   });
 });
+
+describe("BotEdit 취소", () => {
+  it("고친 게 없으면 확인 없이 봇 목록으로 간다", () => {
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    fireEvent.click(screen.getByRole("link", { name: "취소" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("저장 안 한 수정이 있으면 버릴지 묻는다", async () => {
+    push.mockClear();
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "봇 이름" }), { target: { value: "새 이름" } });
+    fireEvent.click(screen.getByRole("link", { name: "취소" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("수정한 내용을 버릴까요?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "버리고 나가기" }));
+    expect(push).toHaveBeenCalledWith("/bots");
+  });
+});

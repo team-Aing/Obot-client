@@ -2,7 +2,7 @@
 import { mockNewUserSettings, mockSettings, mockUser } from "../mocks";
 import { SESSION_COOKIE } from "../session";
 import type { BotDefaults, User, UserSettings } from "../types";
-import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
 
 export type OAuthProvider = "github" | "datagsm";
 
@@ -75,20 +75,21 @@ interface RawInstallation {
 
 export async function getSettings(): Promise<UserSettings> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockSettings : mockNewUserSettings;
-  const [settings, { installations }, rags, { bots }] = await Promise.all([
-    apiFetch<RawSettings>("/users/me/settings"),
-    apiFetch<{ installations: RawInstallation[] }>("/github/installations"),
+  // 설정 · 설치 목록 API 는 서버에 아직 없을 수 있다(명세서 #34 · #35): 404 면 기본값으로 화면을 그린다
+  const [settings, installationList, rags, { bots }] = await Promise.all([
+    apiFetchOrNull<RawSettings>("/users/me/settings"),
+    apiFetchOrNull<{ installations: RawInstallation[] }>("/github/installations"),
     apiFetch<{ ragCount: number; documentCount: number }>("/rags"),
     apiFetch<{ bots: unknown[] }>("/bots"),
   ]);
   return {
-    github: installations.map((i) => ({
+    github: (installationList?.installations ?? []).map((i) => ({
       login: i.account,
       repoCount: i.repoCount,
       url: `https://github.com/${i.account}`,
     })),
-    defaults: toDefaults(settings),
-    embedTokens: settings.embedTokens ?? [],
+    defaults: toDefaults(settings ?? {}),
+    embedTokens: settings?.embedTokens ?? [],
     counts: { rags: rags.ragCount, documents: rags.documentCount, bots: bots.length },
   };
 }
@@ -119,7 +120,7 @@ export async function deleteAccount(): Promise<void> {
 }
 
 /** GitHub App 설치 · 계정 추가 */
-export const GITHUB_APP_INSTALL_URL = "https://github.com/apps/obot/installations/new";
+export { GITHUB_APP_INSTALL_URL } from "./repo";
 
 export async function logout(): Promise<void> {
   if (USE_MOCK) {
