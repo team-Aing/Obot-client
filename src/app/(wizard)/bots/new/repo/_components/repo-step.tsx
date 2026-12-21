@@ -16,6 +16,7 @@ import type { Repo } from "@/lib/types";
 import type { BotDraft } from "../../draft";
 
 const DEFAULT_APP_PATH = "app/main.py";
+const REPO_STEP = "/bots/new/repo";
 const ROUTER_LINES = ["+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
 
 // justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
@@ -89,6 +90,16 @@ export function RepoStep({
     }
   }, [recent, draft.repo, setDraft]);
 
+  // 아직 레포가 없으면: 다른 탭에서 GitHub App 을 설치하고 이 탭으로 돌아왔을 때 목록을 다시 불러온다
+  useEffect(() => {
+    if (repos.length > 0 || connectUrl) return;
+    const reload = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", reload);
+    return () => document.removeEventListener("visibilitychange", reload);
+  }, [repos.length, connectUrl, router]);
+
   // 연결하고 돌아온 표시는 주소에서 지운다 (새로고침해도 알림이 다시 뜨지 않게)
   useEffect(() => {
     if (justConnected) router.replace("/bots/new/repo", { scroll: false });
@@ -116,17 +127,15 @@ export function RepoStep({
               PR을 받을 레포만 골라서 GitHub App에 연결해 주세요.
             </p>
           </div>
+          {/* 같은 탭으로 간다: 입력값은 탭마다 저장돼서(sessionStorage) 새 탭이면 잃는다. state 는 GitHub 가 Setup URL 로 돌려준다 */}
           <a
-            href={installUrl}
-            target="_blank"
-            rel="noreferrer"
+            href={`${installUrl}?state=${encodeURIComponent(REPO_STEP)}`}
             className="flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
           >
             <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />
             GitHub에서 레포 연결하기
-            <Image unoptimized src="/icons/external-white-sm.svg" alt="" width={11.67} height={11.67} />
           </a>
-          <p className="text-[13px] leading-[1.4] text-app-faint">연결하고 이 창으로 돌아오면 목록이 바로 보여요</p>
+          <p className="text-[13px] leading-[1.4] text-app-faint">연결을 마치면 이 단계로 돌아와서 목록이 바로 보여요</p>
         </section>
       ) : (
         <>

@@ -22,6 +22,9 @@ const OPTION_LABEL = {
 } satisfies Record<keyof typeof OPTIONS, Record<string, string>>;
 
 // Figma "설정" 49:1049 · "설정 · 처음" 275:271 · "로그아웃 확인" 189:1829 · "계정 삭제 확인" 189:1920
+// GitHub App 설치는 같은 탭에서 하고, 끝나면 GitHub 가 state 경로(설정)로 돌려보낸다
+const INSTALL_BACK_TO_SETTINGS = `${GITHUB_APP_INSTALL_URL}?state=${encodeURIComponent("/settings")}`;
+
 export function SettingsView({ user, settings }: { user: User; settings: UserSettings }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -123,14 +126,11 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
               OBot은 로그인할 때 레포에 접근하지 않아요. PR을 받을 레포만 골라서 연결해 주세요.
             </p>
             <a
-              href={GITHUB_APP_INSTALL_URL}
-              target="_blank"
-              rel="noreferrer"
+              href={INSTALL_BACK_TO_SETTINGS}
               className="mt-[15px] flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
             >
               <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />
               GitHub에서 레포 연결하기
-              <Image unoptimized src="/icons/external-white-sm.svg" alt="" width={11.67} height={11.67} />
             </a>
           </div>
         </Card>
@@ -152,9 +152,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           </a>
         ))}
         <a
-          href={GITHUB_APP_INSTALL_URL}
-          target="_blank"
-          rel="noreferrer"
+          href={INSTALL_BACK_TO_SETTINGS}
           className="flex h-[59.1px] items-center px-[21.7px] text-[18.11px] text-app-purple"
         >
           계정 추가하기
