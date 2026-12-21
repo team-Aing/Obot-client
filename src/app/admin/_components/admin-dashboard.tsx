@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
-import { getAdminStats } from "@/lib/api/admin";
+import { getAdminStats, getClaudeUsage } from "@/lib/api/admin";
 import { TimeAgo } from "@/components/time-ago";
-import type { AdminPeriod, AdminStats } from "@/lib/types";
+import type { AdminPeriod, AdminStats, ClaudeUsage } from "@/lib/types";
+import { ClaudeUsageSection } from "./claude-usage";
 
 const PERIODS: { value: AdminPeriod; label: string; caption: string }[] = [
   { value: "7d", label: "7일", caption: "최근 7일 기준이에요." },
@@ -15,13 +16,28 @@ const PERIODS: { value: AdminPeriod; label: string; caption: string }[] = [
 // 128만처럼 줄여서 카드 폭을 넘지 않게
 const nf = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
 
-export function AdminDashboard({ initialStats }: { initialStats: AdminStats }) {
+export function AdminDashboard({
+  initialStats,
+  initialUsage,
+  today,
+}: {
+  initialStats: AdminStats;
+  initialUsage: ClaudeUsage | null; // null = 불러오지 못함
+  today: string; // UTC YYYY-MM-DD (일별 차트의 마지막 날)
+}) {
   const [period, setPeriod] = useState<AdminPeriod>("all");
   const [stats, setStats] = useState(initialStats);
+  const [usage, setUsage] = useState(initialUsage);
+  const latest = useRef(0);
 
+  // 현황과 사용량을 같은 기간으로 같이 받는다. 늦게 온 이전 기간 응답은 버린다
   async function choose(next: AdminPeriod) {
     setPeriod(next);
-    setStats(await getAdminStats(next));
+    const request = ++latest.current;
+    const [nextStats, nextUsage] = await Promise.allSettled([getAdminStats(next), getClaudeUsage(next)]);
+    if (request !== latest.current) return;
+    if (nextStats.status === "fulfilled") setStats(nextStats.value);
+    setUsage(nextUsage.status === "fulfilled" ? nextUsage.value : null);
   }
 
   const cards = [
@@ -96,6 +112,9 @@ export function AdminDashboard({ initialStats }: { initialStats: AdminStats }) {
           </div>
         </>
       )}
+
+      {/* 현황이 비어도 사용량은 따로 보여 준다 */}
+      <ClaudeUsageSection usage={usage} today={today} />
     </div>
   );
 }
