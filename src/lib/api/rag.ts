@@ -171,6 +171,20 @@ export async function getRagEmbedKey(ragId: string): Promise<{ key: string; mask
   return apiKey && { key: apiKey.key, masked: maskKey(apiKey.key) };
 }
 
+/** OBot LLM 키 (OBOT_LLM_KEY). 아직 발급하지 않았으면 null */
+export async function getRagLlmKey(ragId: string): Promise<{ key: string; masked: string } | null> {
+  if (USE_MOCK) return null;
+  const apiKey = await apiFetchOrNull<{ key: string }>(`/rags/${ragId}/api-key?kind=llm`);
+  return apiKey && { key: apiKey.key, masked: maskKey(apiKey.key) };
+}
+
+/** OBot LLM 키 발급. 이미 있으면 서버가 그 키를 돌려준다 */
+export async function issueRagLlmKey(ragId: string): Promise<{ key: string; masked: string }> {
+  if (USE_MOCK) return randomKey("obk_llm_");
+  const { key } = await apiFetch<{ key: string }>(`/rags/${ragId}/llm-key`, { method: "POST" });
+  return { key, masked: maskKey(key) };
+}
+
 /**
  * RAG 만들기 ④: PR 을 연다 (같은 RAG 에 저장한 봇도 함께 들어간다).
  * 브랜치 이름을 바꿔 다시 할 때도 head_branch 를 함께 보낸다
@@ -289,10 +303,10 @@ export async function reissueEmbedKey(ragId: string): Promise<{ key: string; mas
   return { key, masked: maskKey(key) };
 }
 
-function randomKey() {
+function randomKey(prefix = "obk_live_") {
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
-  const key = `obk_live_${hex}`;
+  const key = `${prefix}${hex}`;
   return { key, masked: maskKey(key) };
 }
