@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setRagEmbedding } from "@/lib/api/rag";
-import BotEmbeddingStep from "./page";
+import { BotEmbeddingStep } from "./bot-embedding-step";
 
 const draft: { embedding: string; ragId?: string; savedEmbedding?: string } = { embedding: "user" };
 const push = vi.fn();

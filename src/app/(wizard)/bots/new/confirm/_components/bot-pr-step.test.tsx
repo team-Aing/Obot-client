@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Wizard } from "@/components/wizard";
 import { getRagEmbedKey } from "@/lib/api/rag";
-import { INITIAL_BOT_DRAFT } from "../draft";
-import { BOT_WIZARD_STEPS } from "../steps";
-import BotPrStep from "./page";
+import { INITIAL_BOT_DRAFT } from "../../draft";
+import { BOT_WIZARD_STEPS } from "../../steps";
+import { BotPrStep } from "./bot-pr-step";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
