@@ -1,23 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
-import { getRagEmbedKey } from "@/lib/api/rag";
+import { getRagEmbedKey, getRagLlmKey, issueRagLlmKey } from "@/lib/api/rag";
 import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, embeddingSummary, type BotDraft } from "../draft";
 import { EnvKeyList, LLM_KEYS } from "./_components/env-key-list";
 import { PrCreation } from "./_components/pr-creation";
 
-const LLM_LINES = ["# 답변 LLM — 쓰는 것 하나만 채워요", ...LLM_KEYS.map((k) => `${k.name}=`)];
+const llmLines = (obotLlmKey: string) => [
+  "# 답변 LLM — 쓰는 것 하나만 채워요",
+  ...LLM_KEYS.map((k) => `${k.name}=${k.name === "OBOT_LLM_KEY" ? obotLlmKey : ""}`),
+];
 
 // Figma "pr생성" (356:179, 옛 키 영역 대안 A) · "pr생성 · 키 복사됨"
 export default function BotPrStep() {
   const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [embedKey, setEmbedKey] = useState<{ key: string; masked: string } | null>(null);
   const [keyFailed, setKeyFailed] = useState(false);
+  const [llmKey, setLlmKey] = useState<{ key: string; masked: string } | null>(null);
+  const [llmIssuing, setLlmIssuing] = useState(false);
+  const [llmFailed, setLlmFailed] = useState(false);
+  const llmIssuingRef = useRef(false); // 빠른 두 번 클릭: state 는 다음 렌더에야 바뀐다
   const [toast, setToast] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [askPublic, setAskPublic] = useState(false);
@@ -43,11 +50,41 @@ export default function BotPrStep() {
     if (draft.embedding === "obot") requestKey();
   }, [draft.embedding, requestKey]);
 
+  // OBot LLM 키는 요청할 때만 발급된다. 이미 받은 키가 있으면 보여 주고, 조회 실패는 "발급" 버튼을 그대로 둔다
+  useEffect(() => {
+    if (!ragId) return;
+    getRagLlmKey(ragId).then(
+      (key) => key && setLlmKey(key),
+      () => {},
+    );
+  }, [ragId]);
+
+  async function issueLlmKey() {
+    if (!ragId || llmIssuingRef.current) return;
+    llmIssuingRef.current = true;
+    setLlmIssuing(true);
+    setLlmFailed(false);
+    try {
+      setLlmKey(await issueRagLlmKey(ragId));
+    } catch {
+      setLlmFailed(true);
+    } finally {
+      llmIssuingRef.current = false;
+      setLlmIssuing(false);
+    }
+  }
+
+  async function copyLlmKey() {
+    if (!llmKey) return;
+    await navigator.clipboard?.writeText(llmKey.key);
+    setToast("OBOT_LLM_KEY 값을 복사했어요");
+  }
+
   const embedRow =
     draft.embedding === "obot"
       ? { name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: embedKey?.masked ?? "" }
       : { name: CUSTOM_EMBED_KEY, hint: `${CUSTOM_EMBED_LABEL} 키 · 직접 채워요` };
-  const envText = [`${embedRow.name}=${draft.embedding === "obot" ? (embedKey?.key ?? "") : ""}`, "", ...LLM_LINES].join("\n");
+  const envText = [`${embedRow.name}=${draft.embedding === "obot" ? (embedKey?.key ?? "") : ""}`, "", ...llmLines(llmKey?.key ?? "")].join("\n");
 
   async function copyEmbedKey() {
     if (!embedKey) return;
@@ -112,11 +149,40 @@ export default function BotPrStep() {
           전체 복사
         </button>
       </div>
-      <EnvKeyList embedKey={embedRow} onCopyEmbedKey={copyEmbedKey} />
+      <EnvKeyList
+        embedKey={embedRow}
+        onCopyEmbedKey={copyEmbedKey}
+        llmKey={
+          llmKey
+            ? { masked: llmKey.masked, onCopy: copyLlmKey }
+            : ragId
+              ? { issuing: llmIssuing, onIssue: issueLlmKey }
+              : undefined
+        }
+      />
       {keyFailed && (
         <div className="mt-2 flex items-center justify-between gap-3 px-[18px]">
           <ErrorText className="text-[11px]">OBot 임베딩 키를 받지 못했어요. PR은 키 없이도 만들 수 있어요.</ErrorText>
-          <button type="button" onClick={fetchKey} className="shrink-0 text-[11px] font-semibold text-app-accent">
+          <button
+            type="button"
+            onClick={fetchKey}
+            aria-label="OBOT_EMBED_KEY 다시 받기"
+            className="shrink-0 text-[11px] font-semibold text-app-accent"
+          >
+            다시 받기
+          </button>
+        </div>
+      )}
+      {llmFailed && (
+        <div className="mt-2 flex items-center justify-between gap-3 px-[18px]">
+          <ErrorText className="text-[11px]">OBot LLM 키를 받지 못했어요.</ErrorText>
+          <button
+            type="button"
+            onClick={issueLlmKey}
+            disabled={llmIssuing}
+            aria-label="OBOT_LLM_KEY 다시 받기"
+            className="shrink-0 text-[11px] font-semibold text-app-accent"
+          >
             다시 받기
           </button>
         </div>
