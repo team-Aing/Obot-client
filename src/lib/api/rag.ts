@@ -179,6 +179,7 @@ export async function createRagPr(
   ragId: string,
   target: RagTarget,
   onProgress?: PrProgress,
+  confirmPublic = false,
 ): Promise<PullRequestSummary> {
   if (USE_MOCK) {
     if (!(await isBranchAvailable(target.repo, target.headBranch))) throw new BranchExistsError(target.headBranch);
@@ -206,7 +207,11 @@ export async function createRagPr(
       mergeable: true,
     };
   }
-  const pr = await openPullRequest(ragId, { type: "create", headBranch: target.headBranch }, onProgress);
+  const pr = await openPullRequest(
+    ragId,
+    { type: "create", headBranch: target.headBranch, ...(confirmPublic ? { confirmPublic } : {}) },
+    onProgress,
+  );
   return {
     number: pr.prNumber,
     url: pr.url ?? `https://github.com/${target.repo}/pull/${pr.prNumber}`,

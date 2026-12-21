@@ -160,6 +160,7 @@ export interface CreateBotInput {
   language: string;
   prompt: string;
   target: RagTarget; // 레포 단계에서 저장한 PR 대상 (브랜치는 다시 할 때 바뀔 수 있다)
+  confirmPublic?: boolean; // 공개 레포라 문서가 공개되는 걸 확인받았다 (명세서: confirm_public)
 }
 
 export interface CreatedBot {
@@ -186,7 +187,7 @@ export async function createBot(
     prompt: input.prompt,
   });
   onSaved?.(saved);
-  const pr = await createRagPr(input.ragId, input.target, onProgress);
+  const pr = await createRagPr(input.ragId, input.target, onProgress, input.confirmPublic);
   const bot: Bot = { ...saved, status: "pr_open", prNumber: pr.number };
   if (!USE_MOCK) return { bot, pr };
   // 목업: 봇 프롬프트 파일은 데이터 파일들 다음, .env.example 앞에 넣는다
@@ -210,7 +211,6 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
   }
   const fields = {
     name: input.name,
-    ragId: input.ragId,
     docIds: input.documentIds,
     role: input.role,
     tone: input.tone,
@@ -218,13 +218,14 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
     systemPrompt: input.prompt,
   };
   if (input.id) {
+    // 서버는 PATCH 에 모르는 필드(rag_id)가 있으면 400 으로 거절한다: RAG 는 바꿀 수 없다
     return fromRawBotDetail(await apiFetch<RawBotDetail>(`/bots/${input.id}`, { method: "PATCH", json: fields }));
   }
   // 봇 저장 응답은 bot_id · slug · status 만 준다: 나머지는 보낸 값으로 채운다
   const slug = branchNameFor(input.name).slice("obot/".length);
   const created = await apiFetch<{ botId: string; slug: string; status: BotStatus }>("/bots", {
     method: "POST",
-    json: { ...fields, slug },
+    json: { ...fields, ragId: input.ragId, slug },
   });
   return { ...input, id: created.botId, slug: created.slug, status: created.status, updatedAt: new Date().toISOString() };
 }

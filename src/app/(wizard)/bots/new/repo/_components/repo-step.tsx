@@ -80,13 +80,25 @@ export function RepoStep({
   }
 
   function choose(repo: Repo) {
-    setDraft({ repo: repo.fullName, baseBranch: repo.defaultBranch, autoRouter: repo.hasApp });
+    setDraft({
+      repo: repo.fullName,
+      baseBranch: repo.defaultBranch,
+      autoRouter: repo.hasApp,
+      repoPrivate: repo.isPrivate,
+      confirmedPublic: false,
+    });
   }
 
   // 다시 방문: 아직 고른 레포가 없으면 최근에 쓴 레포를 미리 고른다
   useEffect(() => {
     if (recent && !draft.repo) {
-      setDraft({ repo: recent.fullName, baseBranch: recent.defaultBranch, autoRouter: recent.hasApp });
+      setDraft({
+        repo: recent.fullName,
+        baseBranch: recent.defaultBranch,
+        autoRouter: recent.hasApp,
+        repoPrivate: recent.isPrivate,
+        confirmedPublic: false,
+      });
     }
   }, [recent, draft.repo, setDraft]);
 
