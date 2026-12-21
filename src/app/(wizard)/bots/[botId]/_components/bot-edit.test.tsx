@@ -65,3 +65,14 @@ describe("BotEdit 취소", () => {
     expect(push).toHaveBeenCalledWith("/bots");
   });
 });
+
+describe("BotEdit 변경 감지", () => {
+  it("문서를 껐다 다시 켜서 순서만 바뀌면 묻지 않는다", () => {
+    render(<BotEdit bot={bot} rags={mockRags} />);
+    const first = screen.getByRole("button", { name: /상품 목록/ });
+    fireEvent.click(first);
+    fireEvent.click(first);
+    fireEvent.click(screen.getByRole("link", { name: "취소" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});

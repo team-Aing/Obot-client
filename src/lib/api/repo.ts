@@ -70,18 +70,12 @@ export function branchProblem(base: string, head: string): string | null {
   const b = base.trim();
   const h = head.trim();
   if (!b || !h) return "브랜치 이름을 넣어 주세요";
-  for (const name of [b, h]) {
-    if (!isValidRef(name)) return `"${name}"은(는) 브랜치 이름으로 쓸 수 없어요 (영문 · 숫자 · - _ . / 만)`;
-  }
-  if (!h.startsWith("obot/")) return "OBot이 만들 브랜치는 obot/ 로 시작해야 해요";
+  if (GIT_REF_BAD.test(b)) return `"${b}"은(는) 브랜치 이름으로 쓸 수 없어요`;
+  if (!OBOT_BRANCH.test(h)) return "OBot이 만들 브랜치는 obot/ 다음에 영문 소문자 · 숫자 · - 만 쓸 수 있어요";
   if (h === b) return "OBot이 만들 브랜치는 PR을 받을 브랜치와 달라야 해요";
   return null;
 }
 
-// git check-ref-format 의 흔한 규칙만: 허용 문자, .. · // 금지, / 나 . 으로 시작 · 끝 금지, .lock 으로 끝 금지
-function isValidRef(name: string) {
-  return (
-    /^[A-Za-z0-9._/-]+$/.test(name) &&
-    !/\.\.|\/\/|^[./]|[./]$|\.lock$/.test(name)
-  );
-}
+// 백엔드(Obot-Server app/routers/rags.py)의 BRANCH_RE · GIT_REF_BAD 와 같은 규칙: 어긋나면 저장할 때 422 가 난다
+const OBOT_BRANCH = /^obot\/[a-z0-9]+(-[a-z0-9]+)*$/;
+const GIT_REF_BAD = /\.\.|@\{|\/\/|\/\.|\.lock$|[./]$|^[-/.]|[\x00-\x20\x7f~^:?*[\\]/;

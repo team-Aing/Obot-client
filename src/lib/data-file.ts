@@ -66,7 +66,7 @@ export async function inspectDataFile(
       fileName: file.name,
       ext,
       recordCount: lines.length,
-      fieldCount: keyCount(parseJson(lines[0] ?? "", "1번째 줄이 올바른 JSON이 아니에요")),
+      fieldCount: keyCount(parseJson(lines[0] ?? "", lines[0] ? "1번째 줄이 올바른 JSON이 아니에요" : "JSONL 파일에 데이터가 없어요")),
     };
   }
   if (ext === "JSON") {

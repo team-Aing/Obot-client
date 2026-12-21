@@ -15,9 +15,17 @@ describe("repo api (mock)", () => {
     expect(branchProblem("main", "obot/shop")).toBeNull();
     expect(branchProblem("main", "main")).toMatch("obot/");
     expect(branchProblem("obot/x", "obot/x")).toMatch("달라야");
-    expect(branchProblem("main", "obot/feature x..y")).toMatch("쓸 수 없어요");
-    expect(branchProblem("main", "obot/a..b")).toMatch("쓸 수 없어요");
-    expect(branchProblem("main", "obot/")).toMatch("쓸 수 없어요");
+    // OBot 브랜치는 백엔드 BRANCH_RE 와 같다: 대문자 · _ · . · 공백 · 빈 slug 는 안 된다
+    for (const head of ["obot/Feature_1", "obot/a.b", "obot/feature x", "obot/", "obot/-a"]) {
+      expect(branchProblem("main", head)).toMatch("영문 소문자");
+    }
+    // PR 받을 브랜치는 git 이 받는 이름이면 된다 (한글 · # · + · @)
+    for (const base of ["배포", "feature/#12", "fix+hotfix", "user@x", "release/1.2"]) {
+      expect(branchProblem(base, "obot/shop")).toBeNull();
+    }
+    for (const base of ["a..b", "a b", "-a", "a.lock", "a/", "a@{1}", "a~1"]) {
+      expect(branchProblem(base, "obot/shop")).toMatch("쓸 수 없어요");
+    }
     expect(branchProblem(" ", "obot/x")).toMatch("넣어 주세요");
   });
 });

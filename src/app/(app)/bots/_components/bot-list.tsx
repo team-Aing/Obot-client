@@ -194,7 +194,7 @@ export function BotList({
                     POST /obot/bots/{bot.slug}/chat
                   </p>
                 </div>
-                <div className="ml-auto flex shrink-0 items-center gap-2">
+                <div className="ml-auto flex shrink-0 items-center gap-[15px]">
                   <Link
                     href={`/bots/${bot.id}`}
                     className="flex h-[38.27px] shrink-0 items-center rounded-full bg-bot-avatar px-[14.8px] text-[14.95px] text-app-title"

@@ -105,7 +105,7 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
     form.role !== bot.role ||
     form.tone !== bot.tone ||
     form.language !== bot.language ||
-    form.documentIds.join() !== bot.documentIds.join();
+    [...form.documentIds].sort().join() !== [...bot.documentIds].sort().join(); // 다시 고르면 끝에 붙으므로 순서는 보지 않는다
 
   const canSave = form.name.trim() && form.documentIds.length > 0 && prompt.trim() && !generating;
 

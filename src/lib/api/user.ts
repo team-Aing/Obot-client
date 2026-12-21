@@ -2,7 +2,7 @@
 import { mockNewUserSettings, mockSettings, mockUser } from "../mocks";
 import { SESSION_COOKIE } from "../session";
 import type { BotDefaults, User, UserSettings } from "../types";
-import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull, apiUrl } from "./client";
 
 export type OAuthProvider = "github" | "datagsm";
 
@@ -12,8 +12,7 @@ export type OAuthProvider = "github" | "datagsm";
  */
 export function getLoginUrl(provider: OAuthProvider): string {
   if (USE_MOCK) return "/signup";
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  return `${base}/auth/${provider}/login`;
+  return apiUrl(`/auth/${provider}/login`);
 }
 
 /**
