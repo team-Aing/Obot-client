@@ -578,4 +578,24 @@ describe("관리자", () => {
     });
     expect(calls.map((c) => c.path).sort()).toEqual(["/admin/recent?limit=10", "/admin/stats?period=30d"]);
   });
+
+  it("Claude 사용량은 /admin/claude-usage?period= 에서 받아 camelCase 로 바꾼다", async () => {
+    const calls = stubApi(() => ({
+      period: "7d",
+      requests: 1,
+      input_tokens: 10,
+      output_tokens: 2,
+      estimated_cost_usd: 0.01,
+      by_purpose: [{ purpose: "fill", requests: 1, input_tokens: 10, output_tokens: 2, estimated_cost_usd: 0.01 }],
+      daily: [{ day: "2026-12-20", requests: 1, input_tokens: 10, output_tokens: 2, estimated_cost_usd: 0.01 }],
+      month: { estimated_cost_usd: 0.5, budget_usd: null },
+      unpriced_models: ["x"],
+    }));
+    const { getClaudeUsage } = await import("./admin");
+    const u = await getClaudeUsage("7d");
+    expect(calls[0].path).toBe("/admin/claude-usage?period=7d");
+    expect(u.byPurpose[0].inputTokens).toBe(10);
+    expect(u.month).toEqual({ estimatedCostUsd: 0.5, budgetUsd: null });
+    expect(u.unpricedModels).toEqual(["x"]);
+  });
 });

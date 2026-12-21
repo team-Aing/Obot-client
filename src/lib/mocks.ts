@@ -1,6 +1,6 @@
 // API 나오기 전 가짜 데이터. lib/api/* 함수 안에서만 사용.
 // RAG · 레포 · 봇 예시는 NEXT_PUBLIC_MOCK_SCENARIO=sample 일 때만 보인다 (api/client.ts).
-import type { AdminStats, Bot, Rag, Repo, User, UserSettings } from "./types";
+import type { AdminStats, Bot, ClaudeUsage, Rag, Repo, User, UserSettings } from "./types";
 
 export const mockUser: User = {
   id: "u_1",
@@ -163,4 +163,20 @@ export const mockAdminStats: AdminStats = {
     { id: "bot_4", name: "규정 비서", owner: "acme", ragName: "사내 규정", createdAt: minutesAgo(60 * 30) },
     { id: "bot_5", name: "조교봇", owner: "gsm-lab", ragName: "강의 Q&A", createdAt: minutesAgo(60 * 24 * 4) },
   ],
+};
+
+// 백엔드 요청서의 응답 예시 그대로
+export const mockClaudeUsage: ClaudeUsage = {
+  period: "30d",
+  requests: 42,
+  inputTokens: 310000,
+  outputTokens: 52000,
+  estimatedCostUsd: 1.14,
+  byPurpose: [
+    { purpose: "fill", requests: 38, inputTokens: 300000, outputTokens: 48000, estimatedCostUsd: 1.08 },
+    { purpose: "prompt_draft", requests: 4, inputTokens: 10000, outputTokens: 4000, estimatedCostUsd: 0.06 },
+  ],
+  daily: [{ day: "2026-12-20", requests: 5, inputTokens: 40000, outputTokens: 6000, estimatedCostUsd: 0.14 }],
+  month: { estimatedCostUsd: 0.92, budgetUsd: 20 },
+  unpricedModels: [],
 };

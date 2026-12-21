@@ -58,6 +58,7 @@
   --color-app-divider: var(--app-divider);
   --color-app-icon-bg: var(--app-icon-bg);
   --color-app-danger: var(--app-danger);
+  --color-app-warn: var(--app-warn);
   --color-app-accent: var(--app-accent);
   --color-app-purple: var(--app-purple);
   --color-app-purple-soft: var(--app-purple-soft);
@@ -225,6 +226,7 @@
   --app-divider: #eaeae7;
   --app-icon-bg: #f1f1ef;
   --app-danger: #c0392b;
+  --app-warn: #a35400; /* 예산 80% 넘음 (Claude 사용량) */
   --app-accent: #128f6d;
   --app-purple: #4b45d6;
   --app-purple-soft: #e8e7f8;
@@ -351,6 +353,7 @@
   --app-divider: #2c2c31;
   --app-icon-bg: #252528;
   --app-danger: #ec7a6e;
+  --app-warn: #f0a548;
   --app-accent: #2fc496;
   --app-purple: #9a95f2;
   --app-purple-soft: #2a2850;
