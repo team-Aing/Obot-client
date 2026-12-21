@@ -56,7 +56,12 @@ export function useRagDocuments() {
       const { ragId } = getDraft();
       try {
         if (doc.serverId && ragId) await deleteRagDocument(ragId, doc.serverId);
-        setDraft((prev) => ({ documents: prev.documents.filter((d) => d.id !== doc.id) }));
+        setDraft((prev) => {
+          const documents = prev.documents.filter((d) => d.id !== doc.id);
+          // 파일 이름에서 자동으로 채운 데이터 이름은, 파일이 모두 빠지면 같이 비운다
+          const autoNamed = prev.ragName === doc.fileName.replace(/\.[^.]+$/, "");
+          return documents.length === 0 && autoNamed ? { documents, ragName: "" } : { documents };
+        });
       } catch (e) {
         patchDoc(doc.id, { status: "error", error: message(e, "문서를 빼지 못했어요. 다시 눌러 주세요") });
       }

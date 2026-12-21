@@ -12,6 +12,22 @@ const nextConfig: NextConfig = {
       { source: "/rags/new/:path*", destination: "/bots/new/input", permanent: false },
     ];
   },
+  poweredByHeader: false,
+  headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // 다른 사이트가 이 화면을 iframe 으로 감싸 클릭을 가로채지 못하게 한다
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

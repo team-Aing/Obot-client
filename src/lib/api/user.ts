@@ -40,7 +40,7 @@ interface RawMe {
 export async function getMe(): Promise<User> {
   if (USE_MOCK) return mockUser;
   const me = await apiFetch<RawMe>("/users/me");
-  return { id: me.userId, name: me.name ?? me.githubLogin, avatarUrl: me.avatarUrl ?? "", role: me.role ?? "user" };
+  return { id: me.userId, name: me.name ?? me.githubLogin, avatarUrl: me.avatarUrl ?? "", githubLogin: me.githubLogin, role: me.role ?? "user" };
 }
 
 // 명세서 설정 값은 소문자 (예: default_llm "openai"). 화면은 고르는 글자 그대로
@@ -72,17 +72,30 @@ interface RawInstallation {
   repoCount: number;
 }
 
+// 설치 목록 API 가 없으면 레포 목록(/github/repos)을 소유자별로 묶어서 대신 보여 준다
+async function installationsFromRepos(): Promise<RawInstallation[]> {
+  const res = await apiFetchOrNull<{ repos: { fullName: string }[] }>("/github/repos");
+  const counts = new Map<string, number>();
+  for (const { fullName } of res?.repos ?? []) {
+    const owner = fullName.split("/")[0];
+    counts.set(owner, (counts.get(owner) ?? 0) + 1);
+  }
+  return [...counts].map(([account, repoCount]) => ({ account, repoCount }));
+}
+
 export async function getSettings(): Promise<UserSettings> {
   if (USE_MOCK) return MOCK_SAMPLE ? mockSettings : mockNewUserSettings;
   // 설정 · 설치 목록 API 는 서버에 아직 없을 수 있다(명세서 #34 · #35): 404 면 기본값으로 화면을 그린다
-  const [settings, installationList, rags, { bots }] = await Promise.all([
+  const [settings, installations, rags, { bots }] = await Promise.all([
     apiFetchOrNull<RawSettings>("/users/me/settings"),
-    apiFetchOrNull<{ installations: RawInstallation[] }>("/github/installations"),
+    apiFetchOrNull<{ installations: RawInstallation[] }>("/github/installations").then(
+      (list) => list?.installations ?? installationsFromRepos(),
+    ),
     apiFetch<{ ragCount: number; documentCount: number }>("/rags"),
     apiFetch<{ bots: unknown[] }>("/bots"),
   ]);
   return {
-    github: (installationList?.installations ?? []).map((i) => ({
+    github: installations.map((i) => ({
       login: i.account,
       repoCount: i.repoCount,
       url: `https://github.com/${i.account}`,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
 import { getMe } from "@/lib/api/user";
 
 export const metadata: Metadata = { title: "가입 완료" };
@@ -16,9 +17,7 @@ export default async function WelcomePage() {
     <div className="mx-auto flex w-full max-w-[792px] flex-col items-center gap-10 px-4 pt-12 pb-20 leading-[normal]">
       <div className="flex flex-col items-center gap-5 text-center">
         <span className="relative size-[76px]">
-          <span className="flex size-[72px] items-center justify-center rounded-full bg-set-avatar text-[30px] font-bold text-app-title">
-            {user.name.charAt(0).toUpperCase()}
-          </span>
+          <Avatar name={user.name} url={user.avatarUrl} className="size-[72px] text-[30px]" />
           <Image unoptimized src="/icons/badge-done.svg" alt="" width={32} height={32} className="absolute top-[47px] left-[47px]" />
         </span>
         <div className="flex flex-col gap-3">

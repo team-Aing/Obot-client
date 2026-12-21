@@ -12,6 +12,44 @@ export const ACCEPT_DATA_FILES = ".csv,.json,.jsonl";
 /** 파일 하나에 올릴 수 있는 최대 용량: 50MB */
 export const MAX_DATA_FILE_BYTES = 50 * 1024 * 1024;
 
+// 따옴표 안의 쉼표 · 줄바꿈은 구분자가 아니다: 줄(레코드) 수와 첫 줄의 열 수를 센다
+function csvShape(text: string) {
+  let inQuotes = false;
+  let rows = 0;
+  let cells = 1;
+  let firstRowCells = 0;
+  let rowHasText = false;
+  const endRow = () => {
+    if (rowHasText) {
+      rows += 1;
+      if (rows === 1) firstRowCells = cells;
+    }
+    cells = 1;
+    rowHasText = false;
+  };
+  for (const ch of text) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && ch === ",") cells += 1;
+    else if (!inQuotes && ch === "\n") {
+      endRow();
+      continue;
+    }
+    if (ch !== "\r" && ch.trim() !== "") rowHasText = true;
+  }
+  endRow();
+  return { rows, fields: firstRowCells };
+}
+
+// 명세서: JSON 은 객체 배열이거나, 객체 배열 하나를 담은 객체
+function jsonRecords(data: unknown): unknown[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") {
+    const arrays = Object.values(data).filter((v) => Array.isArray(v) && v.some((x) => x && typeof x === "object"));
+    if (arrays.length === 1) return arrays[0] as unknown[];
+  }
+  return [data];
+}
+
 function keyCount(value: unknown) {
   return value && typeof value === "object" ? Object.keys(value).length : 0;
 }
@@ -49,17 +87,13 @@ export async function inspectDataFile(
   if (file.size > MAX_DATA_FILE_BYTES) {
     throw new Error("파일이 50MB를 넘어요. 50MB 이하로 나눠서 올려 주세요");
   }
-  const text = await readText(file, onProgress);
+  const text = (await readText(file, onProgress)).replace(/^\uFEFF/, "");
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
 
   if (ext === "CSV") {
-    if (lines.length < 2) throw new Error("CSV에 첫 줄(열 이름)과 데이터가 한 줄 이상 있어야 해요");
-    return {
-      fileName: file.name,
-      ext,
-      recordCount: Math.max(0, lines.length - 1),
-      fieldCount: lines[0] ? lines[0].split(",").length : 0,
-    };
+    const { rows, fields } = csvShape(text);
+    if (rows < 2) throw new Error("CSV에 첫 줄(열 이름)과 데이터가 한 줄 이상 있어야 해요");
+    return { fileName: file.name, ext, recordCount: rows - 1, fieldCount: fields };
   }
   if (ext === "JSONL") {
     return {
@@ -71,7 +105,7 @@ export async function inspectDataFile(
   }
   if (ext === "JSON") {
     const data = parseJson(text, "올바른 JSON 파일이 아니에요. 괄호와 쉼표를 확인해 주세요");
-    const rows = Array.isArray(data) ? data : [data];
+    const rows = jsonRecords(data);
     if (rows.length === 0) throw new Error("JSON 파일에 데이터가 없어요");
     return { fileName: file.name, ext, recordCount: rows.length, fieldCount: keyCount(rows[0]) };
   }

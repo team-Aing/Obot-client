@@ -45,6 +45,7 @@ export function RepoStep({
 
   const selected = repos.find((r) => r.fullName === draft.repo);
   const appPath = selected?.appPath ?? DEFAULT_APP_PATH;
+  const takenBy = selected?.usedBy && selected.usedBy.ragId !== draft.ragId ? selected.usedBy.name : null;
   const branchError = selected ? branchProblem(draft.baseBranch, draft.newBranch) : null;
   const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -217,6 +218,12 @@ export function RepoStep({
             </div>
           )}
 
+          {takenBy && (
+            <ErrorText className="mt-3 px-5">
+              이 레포는 이미 “{takenBy}” 데이터가 쓰고 있어요. 레포 하나에는 데이터 하나만 연결할 수 있어서 다른 레포를 골라 주세요.
+            </ErrorText>
+          )}
+
           <SectionLabel>브랜치</SectionLabel>
           <div className="rounded-[12.32px] bg-app-surface">
             <BranchRow
@@ -231,6 +238,9 @@ export function RepoStep({
             />
           </div>
           {branchError && <ErrorText className="mt-2 px-5">{branchError}</ErrorText>}
+          <p className="mt-2 px-5 text-[12px] text-app-muted">
+            OBot은 새 브랜치를 만들어 그 브랜치에서 PR을 열어요. {draft.baseBranch || "PR을 받을 브랜치"}는 직접 바꾸지 않아요.
+          </p>
 
           <SectionLabel>앱 연결</SectionLabel>
           <div className="rounded-[12.32px] bg-app-surface px-5 pt-3 pb-[18.5px]">
@@ -278,7 +288,7 @@ export function RepoStep({
       <div className="mt-11 flex flex-col items-center gap-3">
         <button
           type="button"
-          disabled={!selected || branchError !== null || saving}
+          disabled={!selected || branchError !== null || takenBy !== null || saving}
           onClick={next}
           className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
