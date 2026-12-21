@@ -43,7 +43,8 @@ export async function getRepos(): Promise<RepoList> {
   if (USE_MOCK) return { repos: MOCK_SAMPLE ? mockRepos : [], installUrl: GITHUB_APP_INSTALL_URL };
   const [raw, ragList] = await Promise.all([
     apiFetch<RawRepoList>("/github/repos"),
-    apiFetchOrNull<{ rags: { ragId: string; name: string; repo?: string | null }[] }>("/rags"),
+    // 이미 쓰는 레포 표시는 보조 정보: 실패해도 레포 목록은 보여 준다
+    apiFetchOrNull<{ rags: { ragId: string; name: string; repo?: string | null }[] }>("/rags").catch(() => null),
   ]);
   const usedBy = new Map((ragList?.rags ?? []).flatMap((g) => (g.repo ? [[g.repo, { ragId: g.ragId, name: g.name }] as const] : [])));
   return {

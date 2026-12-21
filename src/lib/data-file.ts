@@ -50,8 +50,13 @@ function jsonRecords(data: unknown): unknown[] {
   return [data];
 }
 
-function keyCount(value: unknown) {
-  return value && typeof value === "object" ? Object.keys(value).length : 0;
+// 서버처럼 중첩 객체는 price.amount 식으로 펼쳐서 센다 (배열은 그대로 한 필드)
+function keyCount(value: unknown, depth = 0): number {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return 0;
+  return Object.values(value).reduce<number>(
+    (sum, v) => sum + (v && typeof v === "object" && !Array.isArray(v) && depth < 8 ? Math.max(1, keyCount(v, depth + 1)) : 1),
+    0,
+  );
 }
 
 /** 파일을 조각으로 읽으며 진행률(0~1)을 알린다. stream 이 없으면 한 번에 읽는다 */

@@ -14,6 +14,11 @@ describe("inspectDataFile", () => {
     expect(await inspectDataFile(file("m.csv", body))).toMatchObject({ recordCount: 2, fieldCount: 3 });
   });
 
+  it("중첩 객체는 price.amount 처럼 펼쳐서 필드로 센다", async () => {
+    const info = await inspectDataFile(file("p.json", '[{"name":"a","price":{"amount":1,"cur":"KRW"},"tags":["x"]}]'));
+    expect(info.fieldCount).toBe(4);
+  });
+
   it("JSON 은 객체 배열 하나를 담은 객체도 레코드로 센다", async () => {
     const info = await inspectDataFile(file("n.json", '{"items":[{"id":1,"tags":["x"]},{"id":2}]}'));
     expect(info).toMatchObject({ recordCount: 2, fieldCount: 2 });
