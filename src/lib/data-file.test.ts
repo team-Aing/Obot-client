@@ -57,3 +57,19 @@ describe("slugFromFileName", () => {
     expect(slugFromFileName("Shipping Policy.jsonl")).toBe("shipping-policy");
   });
 });
+
+describe("inspectDataFile 잘못된 파일", () => {
+  it("빈 CSV · 열 이름만 있는 CSV 는 에러", async () => {
+    await expect(inspectDataFile(file("a.csv", ""))).rejects.toThrow("데이터가 한 줄 이상");
+    await expect(inspectDataFile(file("a.csv", "x,y\n"))).rejects.toThrow("데이터가 한 줄 이상");
+  });
+
+  it("깨진 JSON · JSONL 은 영어 파서 오류 대신 한국어로 알린다", async () => {
+    await expect(inspectDataFile(file("a.json", "{oops"))).rejects.toThrow("올바른 JSON 파일이 아니에요");
+    await expect(inspectDataFile(file("a.jsonl", "{oops}\n"))).rejects.toThrow("1번째 줄이 올바른 JSON이 아니에요");
+  });
+
+  it("빈 JSON 배열은 에러", async () => {
+    await expect(inspectDataFile(file("a.json", "[]"))).rejects.toThrow("데이터가 없어요");
+  });
+});

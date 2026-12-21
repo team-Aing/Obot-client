@@ -8,17 +8,30 @@ import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { ErrorText } from "@/components/ui/error-text";
 import { ApiError } from "@/lib/api/client";
 import { setRagTarget } from "@/lib/api/rag";
-import { GITHUB_APP_INSTALL_URL } from "@/lib/api/repo";
+import { GITHUB_APP_INSTALL_URL, branchProblem, installUrlBackTo } from "@/lib/api/repo";
 import { TimeAgo } from "@/components/time-ago";
 import { Toast } from "@/components/ui/toast";
 import { branchNameFor } from "@/lib/text";
 import type { Repo } from "@/lib/types";
 import type { BotDraft } from "../../draft";
 
-const ROUTER_LINES = ["# app/main.py", "+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
+const DEFAULT_APP_PATH = "app/main.py";
+const REPO_STEP = "/bots/new/repo";
+const ROUTER_LINES = ["+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
 
 // justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
-export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; justConnected?: boolean }) {
+// connectUrl: GitHub 계정을 아직 연결하지 않은 사용자(DataGSM 로그인만)에게 보여 줄 연결 주소
+export function RepoStep({
+  repos,
+  installUrl = GITHUB_APP_INSTALL_URL,
+  connectUrl,
+  justConnected = false,
+}: {
+  repos: Repo[];
+  installUrl?: string;
+  connectUrl?: string;
+  justConnected?: boolean;
+}) {
   const router = useRouter();
   const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [query, setQuery] = useState("");
@@ -31,6 +44,8 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
   const recent = justConnected ? undefined : repos.find((r) => r.lastUsed);
 
   const selected = repos.find((r) => r.fullName === draft.repo);
+  const appPath = selected?.appPath ?? DEFAULT_APP_PATH;
+  const branchError = selected ? branchProblem(draft.baseBranch, draft.newBranch) : null;
   const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
 
   // RAG 이름으로 브랜치 이름 채우기 (직접 고치기 전까지)
@@ -65,15 +80,37 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
   }
 
   function choose(repo: Repo) {
-    setDraft({ repo: repo.fullName, baseBranch: repo.defaultBranch, autoRouter: repo.hasApp });
+    setDraft({
+      repo: repo.fullName,
+      baseBranch: repo.defaultBranch,
+      autoRouter: repo.hasApp,
+      repoPrivate: repo.isPrivate,
+      confirmedPublic: false,
+    });
   }
 
   // 다시 방문: 아직 고른 레포가 없으면 최근에 쓴 레포를 미리 고른다
   useEffect(() => {
     if (recent && !draft.repo) {
-      setDraft({ repo: recent.fullName, baseBranch: recent.defaultBranch, autoRouter: recent.hasApp });
+      setDraft({
+        repo: recent.fullName,
+        baseBranch: recent.defaultBranch,
+        autoRouter: recent.hasApp,
+        repoPrivate: recent.isPrivate,
+        confirmedPublic: false,
+      });
     }
   }, [recent, draft.repo, setDraft]);
+
+  // 아직 레포가 없으면: 다른 탭에서 GitHub App 을 설치하고 이 탭으로 돌아왔을 때 목록을 다시 불러온다
+  useEffect(() => {
+    if (repos.length > 0 || connectUrl) return;
+    const reload = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", reload);
+    return () => document.removeEventListener("visibilitychange", reload);
+  }, [repos.length, connectUrl, router]);
 
   // 연결하고 돌아온 표시는 주소에서 지운다 (새로고침해도 알림이 다시 뜨지 않게)
   useEffect(() => {
@@ -85,7 +122,9 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
       <Toast message={toast} onClose={closeToast} />
       <WizardHeading title="어디로 PR을 보낼까요?">내 GitHub 레포와 PR을 받을 브랜치를 골라요.</WizardHeading>
 
-      {repos.length === 0 ? (
+      {connectUrl ? (
+        <ConnectGithub href={connectUrl} />
+      ) : repos.length === 0 ? (
         <section className="mt-[60px] flex flex-col items-center gap-[18px] rounded-[16px] bg-app-surface px-8 pt-10 pb-9 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-inverse">
             <Image unoptimized src="/icons/github-lg-white.svg" alt="" width={28} height={28} />
@@ -100,17 +139,15 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
               PR을 받을 레포만 골라서 GitHub App에 연결해 주세요.
             </p>
           </div>
+          {/* 같은 탭으로 간다: 입력값은 탭마다 저장돼서(sessionStorage) 새 탭이면 잃는다. state 는 GitHub 가 Setup URL 로 돌려준다 */}
           <a
-            href={GITHUB_APP_INSTALL_URL}
-            target="_blank"
-            rel="noreferrer"
+            href={installUrlBackTo(installUrl, REPO_STEP)}
             className="flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
           >
             <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />
             GitHub에서 레포 연결하기
-            <Image unoptimized src="/icons/external-white-sm.svg" alt="" width={11.67} height={11.67} />
           </a>
-          <p className="text-[13px] leading-[1.4] text-app-faint">연결하고 이 창으로 돌아오면 목록이 바로 보여요</p>
+          <p className="text-[13px] leading-[1.4] text-app-faint">연결을 마치면 이 단계로 돌아와서 목록이 바로 보여요</p>
         </section>
       ) : (
         <>
@@ -161,9 +198,18 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
 
           {selected && !selected.hasApp && (
             <div className="mt-3.5 flex gap-2.5 rounded-[12px] bg-app-amber-soft py-3.5 pr-[18px] pl-4">
-              <Image unoptimized src="/icons/alert-amber.svg" alt="" width={16.51} height={15.01} className="mt-[1px] shrink-0" />
+              <Image
+                unoptimized
+                src="/icons/alert-amber.svg"
+                alt=""
+                width={16.51}
+                height={15.01}
+                className="mt-[1px] h-[15px] w-[16.5px] shrink-0"
+              />
               <div className="flex flex-col gap-1">
-                <p className="text-sm leading-[1.4] font-semibold text-app-amber-title">이 레포에서 찾지 못했어요</p>
+                <p className="text-sm leading-[1.4] font-semibold text-app-amber-title">
+                  이 레포에서 FastAPI 앱을 찾지 못했어요
+                </p>
                 <p className="text-[13px] leading-[1.55] text-app-amber-body">
                   PR은 그대로 만들 수 있어요. 다만 챗봇 라우터는 자동으로 넣을 수 없어서, 머지한 뒤 아래 두 줄을 앱 파일에 직접 넣어야 해요.
                 </p>
@@ -184,13 +230,18 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
               onChange={(newBranch) => setDraft({ newBranch, newBranchEdited: true })}
             />
           </div>
+          {branchError && <ErrorText className="mt-2 px-5">{branchError}</ErrorText>}
 
           <SectionLabel>앱 연결</SectionLabel>
           <div className="rounded-[12.32px] bg-app-surface px-5 pt-3 pb-[18.5px]">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[15.84px] text-app-text">챗봇 라우터 자동 연결</p>
-                <p className="mt-[3px] text-[12.32px] text-app-muted">PR에서 app/main.py에 한 줄을 넣어 드려요</p>
+                <p className="mt-[3px] text-[12.32px] text-app-muted">
+                  {selected && !selected.hasApp
+                    ? "FastAPI 앱을 찾지 못해서 자동으로 넣을 수 없어요"
+                    : `PR에서 ${appPath}에 두 줄을 넣어 드려요`}
+                </p>
               </div>
               <button
                 type="button"
@@ -213,7 +264,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
               </button>
             </div>
             <div className="mt-3.5 flex flex-col gap-[6.6px] rounded-[8.8px] bg-app-search-bg px-[15.8px] py-[16.8px] text-[13.2px] text-app-title">
-              {ROUTER_LINES.map((line) => (
+              {[`# ${appPath}`, ...ROUTER_LINES].map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
@@ -227,7 +278,7 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
       <div className="mt-11 flex flex-col items-center gap-3">
         <button
           type="button"
-          disabled={!selected || !draft.baseBranch.trim() || !draft.newBranch.trim() || saving}
+          disabled={!selected || branchError !== null || saving}
           onClick={next}
           className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
@@ -236,6 +287,32 @@ export function RepoStep({ repos, justConnected = false }: { repos: Repo[]; just
         {error && <ErrorText>{error}</ErrorText>}
       </div>
     </div>
+  );
+}
+
+// DataGSM 으로만 로그인했거나 GitHub 토큰이 끊긴 경우: GitHub 계정부터 연결해야 레포를 고를 수 있다
+function ConnectGithub({ href }: { href: string }) {
+  return (
+    <section className="mt-[60px] flex flex-col items-center gap-[18px] rounded-[16px] bg-app-surface px-8 pt-10 pb-9 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-inverse">
+        <Image unoptimized src="/icons/github-lg-white.svg" alt="" width={28} height={28} />
+      </span>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-[19px] leading-[1.4] font-bold tracking-[-0.19px] text-app-text">
+          GitHub 계정을 먼저 연결해 주세요
+        </h2>
+        <p className="text-sm leading-[1.6] break-keep text-app-muted">
+          PR을 받을 레포를 고르려면 GitHub 계정이 필요해요. 연결하면 이 단계로 돌아와요.
+        </p>
+      </div>
+      <a
+        href={href}
+        className="flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
+      >
+        <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />
+        GitHub 계정 연결하기
+      </a>
+    </section>
   );
 }
 

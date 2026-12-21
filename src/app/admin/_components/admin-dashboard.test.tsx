@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAdminStats, getClaudeUsage } from "@/lib/api/admin";
-import { mockClaudeUsage } from "@/lib/mocks";
+import { getClaudeUsage } from "@/lib/api/admin";
+import { mockAdminStats, mockClaudeUsage } from "@/lib/mocks";
 import type { ClaudeUsage } from "@/lib/types";
 import { AdminDashboard } from "./admin-dashboard";
 
@@ -16,7 +16,7 @@ const usageMock = vi.mocked(getClaudeUsage);
 afterEach(() => usageMock.mockClear());
 
 async function renderDashboard() {
-  render(<AdminDashboard initialStats={await getAdminStats("all")} initialUsage={mockClaudeUsage} today="2026-12-21" />);
+  render(<AdminDashboard initialStats={mockAdminStats} initialUsage={mockClaudeUsage} today="2026-12-21" />);
 }
 
 // Figma "관리자" 171:1174: RAG 대신 "데이터"라고 부른다

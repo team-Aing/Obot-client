@@ -8,7 +8,8 @@ import { RepoStep } from "./repo-step";
 
 const replace = vi.fn();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
 vi.mock("@/lib/api/rag", () => ({ setRagTarget: vi.fn(async () => {}) }));
 vi.mock("@/components/wizard", () => ({
   WizardHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
@@ -80,5 +81,56 @@ describe("RepoStep PR 대상 저장", () => {
     fireEvent.click(screen.getByRole("button", { name: "계속" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("이 레포에 쓸 권한이 없어요");
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("RepoStep 연결 · 브랜치 검사", () => {
+  it("GitHub 계정이 없으면 계정 연결 안내를 보여 준다", () => {
+    render(<RepoStep repos={[]} connectUrl="http://api.test/auth/github/login?next=%2Fbots%2Fnew%2Frepo" />);
+    expect(screen.getByRole("link", { name: "GitHub 계정 연결하기" })).toHaveAttribute(
+      "href",
+      "http://api.test/auth/github/login?next=%2Fbots%2Fnew%2Frepo",
+    );
+    expect(screen.queryByText("아직 연결한 레포가 없어요")).not.toBeInTheDocument();
+  });
+
+  it("연결한 레포가 없으면 서버가 준 App 설치 주소로 보낸다", () => {
+    render(<RepoStep repos={[]} installUrl="https://github.com/apps/obot-bot/installations/new" />);
+    expect(screen.getByRole("link", { name: /GitHub에서 레포 연결하기/ })).toHaveAttribute(
+      "href",
+      "https://github.com/apps/obot-bot/installations/new?state=%2Fbots%2Fnew%2Frepo",
+    );
+    // 같은 탭: 새 탭이면 탭마다 저장한 입력값을 잃는다
+    expect(screen.getByRole("link", { name: /GitHub에서 레포 연결하기/ })).not.toHaveAttribute("target");
+  });
+
+  it("OBot 브랜치가 PR 받을 브랜치와 같으면 알리고 계속을 막는다", () => {
+    render(<RepoStep repos={repos} />);
+    const head = screen.getByRole("textbox", { name: "OBot이 만들 브랜치" });
+    fireEvent.change(head, { target: { value: "main" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("obot/");
+    expect(screen.getByRole("button", { name: "계속" })).toBeDisabled();
+  });
+
+  it("FastAPI 앱 경로를 찾았으면 그 파일 이름을 보여 준다", () => {
+    render(<RepoStep repos={[{ ...repos[0], appPath: "src/server.py" }]} />);
+    expect(screen.getByText("# src/server.py")).toBeInTheDocument();
+    expect(screen.getByText("PR에서 src/server.py에 두 줄을 넣어 드려요")).toBeInTheDocument();
+  });
+});
+
+describe("RepoStep 레포 없을 때 돌아오면", () => {
+  it("탭으로 돌아오면 목록을 다시 불러온다", () => {
+    refresh.mockClear();
+    render(<RepoStep repos={[]} />);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("레포가 있으면 다시 불러오지 않는다", () => {
+    refresh.mockClear();
+    render(<RepoStep repos={repos} />);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

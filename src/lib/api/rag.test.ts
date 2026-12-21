@@ -4,6 +4,8 @@ import {
   addRagDocument,
   createRagPr,
   getRagEmbedKey,
+  getRagLlmKey,
+  issueRagLlmKey,
   startRag,
   getRag,
   getRags,
@@ -70,5 +72,10 @@ describe("rag api (mock)", () => {
     const { key, masked } = await reissueEmbedKey("rag_1");
     expect(key).toMatch(/^obk_live_[0-9a-f]{16}$/);
     expect(masked).toBe(`${key.slice(0, 13)}••••••••${key.slice(-4)}`);
+  });
+
+  it("OBot LLM 키는 처음엔 없고(null), 발급하면 obk_llm_ 키를 돌려준다", async () => {
+    expect(await getRagLlmKey("rag_1")).toBeNull();
+    expect((await issueRagLlmKey("rag_1")).key).toMatch(/^obk_llm_[0-9a-f]{16}$/);
   });
 });

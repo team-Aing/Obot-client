@@ -65,7 +65,7 @@ function opened(pr: PrJob): OpenedPullRequest | null {
 
 export async function openPullRequest(
   ragId: string,
-  body: { type: PrRequestType; botId?: string; headBranch?: string },
+  body: { type: PrRequestType; botId?: string; headBranch?: string; confirmPublic?: boolean },
   onProgress?: PrProgress,
 ): Promise<OpenedPullRequest> {
   let job: PrJob;

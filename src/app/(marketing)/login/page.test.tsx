@@ -1,6 +1,23 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import LoginPage from "./page";
+
+let search = new URLSearchParams();
+vi.mock("next/navigation", () => ({ useSearchParams: () => search }));
+
+describe("로그인 만료 안내", () => {
+  it("?expired=1 로 오면 다시 로그인하라고 알린다", () => {
+    search = new URLSearchParams("expired=1");
+    render(<LoginPage />);
+    expect(screen.getByRole("status")).toHaveTextContent("로그인이 만료됐어요");
+    search = new URLSearchParams();
+  });
+
+  it("그냥 오면 안내가 없다", () => {
+    render(<LoginPage />);
+    expect(screen.queryByText(/로그인이 만료됐어요/)).not.toBeInTheDocument();
+  });
+});
 
 describe("로그인 화면 약관 안내", () => {
   it("이용약관 · 개인정보 처리방침은 밑줄 친 링크다", () => {

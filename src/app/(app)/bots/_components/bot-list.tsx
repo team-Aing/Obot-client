@@ -166,7 +166,7 @@ export function BotList({
               <li
                 key={bot.id}
                 className={cn(
-                  "flex min-h-[134px] items-center gap-[17px] border-b border-app-divider py-6 pr-6 pl-[25px] transition-colors last:border-b-0",
+                  "flex min-h-[134px] flex-wrap items-center gap-[17px] border-b border-app-divider py-6 pr-6 pl-[25px] transition-colors last:border-b-0",
                   bot.id === savedId && pending(bot) && "bg-bot-avatar",
                 )}
               >
@@ -179,7 +179,8 @@ export function BotList({
                     height={16.45}
                   />
                 </span>
-                <div className="min-w-0 flex-1">
+                {/* 휴대폰에서는 버튼을 아래 줄로 내려 이름 · 설명이 잘리지 않게 한다 */}
+                <div className="min-w-0 flex-1 basis-[calc(100%-70px)] sm:basis-0">
                   <div className="flex flex-wrap items-center gap-[9px]">
                     <span className="text-[17.94px] font-bold text-app-text">
                       {bot.name}
@@ -193,21 +194,23 @@ export function BotList({
                     POST /obot/bots/{bot.slug}/chat
                   </p>
                 </div>
-                <Link
-                  href={`/bots/${bot.id}`}
-                  className="flex h-[38.27px] shrink-0 items-center rounded-full bg-bot-avatar px-[14.8px] text-[14.95px] text-app-title"
-                >
-                  수정
-                </Link>
-                {pending(bot) && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirming(bot)}
-                    className="ml-[-1.7px] flex h-[38.27px] shrink-0 items-center rounded-full bg-app-btn px-[18px] text-[14.95px] text-white"
+                <div className="ml-auto flex shrink-0 items-center gap-[15px]">
+                  <Link
+                    href={`/bots/${bot.id}`}
+                    className="flex h-[38.27px] shrink-0 items-center rounded-full bg-bot-avatar px-[14.8px] text-[14.95px] text-app-title"
                   >
-                    PR 보내기
-                  </button>
-                )}
+                    수정
+                  </Link>
+                  {pending(bot) && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(bot)}
+                      className="flex h-[38.27px] shrink-0 items-center rounded-full bg-app-btn px-[18px] text-[14.95px] text-white"
+                    >
+                      PR 보내기
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

@@ -53,6 +53,7 @@ export async function inspectDataFile(
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
 
   if (ext === "CSV") {
+    if (lines.length < 2) throw new Error("CSV에 첫 줄(열 이름)과 데이터가 한 줄 이상 있어야 해요");
     return {
       fileName: file.name,
       ext,
@@ -65,15 +66,25 @@ export async function inspectDataFile(
       fileName: file.name,
       ext,
       recordCount: lines.length,
-      fieldCount: lines[0] ? keyCount(JSON.parse(lines[0])) : 0,
+      fieldCount: keyCount(parseJson(lines[0] ?? "", lines[0] ? "1번째 줄이 올바른 JSON이 아니에요" : "JSONL 파일에 데이터가 없어요")),
     };
   }
   if (ext === "JSON") {
-    const data: unknown = JSON.parse(text);
+    const data = parseJson(text, "올바른 JSON 파일이 아니에요. 괄호와 쉼표를 확인해 주세요");
     const rows = Array.isArray(data) ? data : [data];
+    if (rows.length === 0) throw new Error("JSON 파일에 데이터가 없어요");
     return { fileName: file.name, ext, recordCount: rows.length, fieldCount: keyCount(rows[0]) };
   }
   throw new Error("CSV · JSON · JSONL 파일만 올릴 수 있어요");
+}
+
+// 브라우저의 영어 파서 오류("Unexpected token…") 대신 한국어로 알린다
+function parseJson(text: string, message: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(message);
+  }
 }
 
 export function fileExt(fileName: string) {

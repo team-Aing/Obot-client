@@ -64,6 +64,22 @@ describe("인증 · 내 정보 · 설정", () => {
     expect(calls.map((c) => c.path).sort()).toEqual(["/bots", "/github/installations", "/rags", "/users/me/settings"]);
   });
 
+  // 서버에 설정 · 설치 목록 API 가 아직 없어도 설정 화면(로그아웃 버튼이 있는 곳)은 열려야 한다
+  it("설정 · 설치 목록이 404 면 기본값으로 채운다", async () => {
+    stubApi(({ path }) => {
+      if (path === "/rags") return { rag_count: 1, document_count: 2, rags: [] };
+      if (path === "/bots") return { pending_count: 0, bots: [] };
+      return notFound();
+    });
+    const { getSettings } = await import("./user");
+    expect(await getSettings()).toEqual({
+      github: [],
+      defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
+      embedTokens: [],
+      counts: { rags: 1, documents: 2, bots: 0 },
+    });
+  });
+
   it("기본값 수정은 PATCH /users/me/settings 로 바꿀 필드만 보낸다", async () => {
     const calls = stubApi(() => ({ default_embedding: "obot", default_llm: "claude", pr_branch: "obot/setup", theme: "dark" }));
     const { updateBotDefaults } = await import("./user");
@@ -98,10 +114,28 @@ describe("GitHub", () => {
       install_url: "https://github.com/apps/obot/installations/new",
     }));
     const { getRepos } = await import("./repo");
-    expect(await getRepos()).toEqual([
-      { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
-      { fullName: "acme/web", language: "Python", hasApp: false, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
-    ]);
+    expect(await getRepos()).toEqual({
+      repos: [
+        { fullName: "acme/shop-api", language: "Python", hasApp: true, appPath: "app/main.py", isPrivate: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
+        { fullName: "acme/web", language: "Python", hasApp: false, isPrivate: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
+      ],
+      installUrl: "https://github.com/apps/obot/installations/new",
+    });
+  });
+
+  it("GitHub 계정이 없으면(github_connected: false) 연결 주소를 돌려준다", async () => {
+    stubApi(() => ({
+      repos: [],
+      github_connected: false,
+      connect_url: "/auth/github/login",
+      install_url: "https://github.com/apps/obot-bot/installations/new",
+    }));
+    const { getRepos } = await import("./repo");
+    expect(await getRepos()).toEqual({
+      repos: [],
+      installUrl: "https://github.com/apps/obot-bot/installations/new",
+      connectUrl: `${TEST_BASE}/auth/github/login?next=%2Fbots%2Fnew%2Frepo`,
+    });
   });
 
   it("브랜치 사용 가능 여부는 브랜치 목록에 없는지로 본다", async () => {
@@ -260,6 +294,26 @@ describe("RAG", () => {
     const { reissueEmbedKey } = await import("./rag");
     expect(await reissueEmbedKey("rag_1")).toEqual({ key: "obk_live_aaaabbbbccccdddd", masked: "obk_live_aaaa••••••••dddd" });
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/api-key/rotate" });
+  });
+
+  it("LLM 키 조회는 GET /rags/{id}/api-key?kind=llm", async () => {
+    const calls = stubApi(() => ({ env_name: "OBOT_LLM_KEY", key: "obk_llm_aaaabbbbccccdddd", created_at: "x" }));
+    const { getRagLlmKey } = await import("./rag");
+    expect(await getRagLlmKey("rag_1")).toEqual({ key: "obk_llm_aaaabbbbccccdddd", masked: "obk_llm_aaaab••••••••dddd" });
+    expect(calls[0]).toMatchObject({ method: "GET", path: "/rags/rag_1/api-key?kind=llm" });
+  });
+
+  it("LLM 키가 없으면(404) getRagLlmKey 는 null", async () => {
+    stubApi(() => notFound());
+    const { getRagLlmKey } = await import("./rag");
+    expect(await getRagLlmKey("rag_1")).toBeNull();
+  });
+
+  it("LLM 키 발급은 POST /rags/{id}/llm-key", async () => {
+    const calls = stubApi(() => ({ env_name: "OBOT_LLM_KEY", key: "obk_llm_aaaabbbbccccdddd", created_at: "x" }));
+    const { issueRagLlmKey } = await import("./rag");
+    expect((await issueRagLlmKey("rag_1")).key).toBe("obk_llm_aaaabbbbccccdddd");
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/llm-key" });
   });
 });
 
@@ -495,6 +549,13 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     });
   });
 
+  it("공개 레포 확인은 confirm_public 으로 보낸다", async () => {
+    const calls = stubApi(() => ({ pr_id: "pr_1", status: "open", number: 1, files: [] }));
+    const { openPullRequest } = await import("./pull-request");
+    await openPullRequest("rag_1", { type: "create", headBranch: "obot/x", confirmPublic: true });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/pull-requests", body: { type: "create", head_branch: "obot/x", confirm_public: true } });
+  });
+
   // Obot-Server app/pipeline/files.py 가 붙이는 kind 여섯 가지
   it("PR 파일 종류(kind)를 화면 태그로 바꾼다", async () => {
     stubApi(() => ({
@@ -527,6 +588,7 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     await vi.runAllTimersAsync();
     await result;
     expect(calls[0]).toMatchObject({ method: "PATCH", path: "/bots/bot_9" });
+    expect(calls[0].body).not.toHaveProperty("rag_id"); // 서버는 PATCH 의 모르는 필드를 400 으로 거절한다
   });
 
   // 409 는 진행 중 PR · 이름 중복 · 브랜치 있음 등 여러 경우다: code 가 BRANCH_EXISTS 일 때만 "브랜치가 이미 있어요"

@@ -35,6 +35,8 @@ export interface BotDraft {
   newBranch: string;
   newBranchEdited: boolean; // 직접 고쳤으면 봇 이름이 바뀌어도 그대로 둔다
   autoRouter: boolean;
+  repoPrivate?: boolean; // false 면 공개 레포: PR 전에 "문서가 공개돼요" 확인을 받는다
+  confirmedPublic?: boolean; // 위 확인을 받았다 (레포를 바꾸면 다시 받는다)
   // 서버에 저장한 값
   ragId: string; // 프롬프트 단계에서 만든다
   savedRagName: string;

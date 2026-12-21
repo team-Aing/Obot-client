@@ -8,6 +8,13 @@ export const instant = false;
 // · "레포 연결하고 돌아왔을 때" · "이미 연결한 레포가 있을 때 (다시 방문)"
 // GitHub App 설치를 마치면 GitHub 이 ?setup_action=install (레포 추가는 update) 를 붙여 돌려보낸다
 export default async function BotRepoStep({ searchParams }: PageProps<"/bots/new/repo">) {
-  const [repos, { setup_action }] = await Promise.all([getRepos(), searchParams]);
-  return <RepoStep repos={repos} justConnected={setup_action === "install" || setup_action === "update"} />;
+  const [{ repos, installUrl, connectUrl }, { setup_action }] = await Promise.all([getRepos(), searchParams]);
+  return (
+    <RepoStep
+      repos={repos}
+      installUrl={installUrl}
+      connectUrl={connectUrl}
+      justConnected={setup_action === "install" || setup_action === "update"}
+    />
+  );
 }
