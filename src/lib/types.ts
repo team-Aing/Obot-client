@@ -120,3 +120,19 @@ export interface AdminStats {
   recentRags: { id: string; name: string; owner: string; documentCount: number; embedding: EmbeddingKind; createdAt: string }[];
   recentBots: { id: string; name: string; owner: string; ragName: string; createdAt: string }[];
 }
+
+// GET /admin/claude-usage: OBot 이 Claude 를 부른 양과 예상 비용 (토큰 × 공시 단가, 실제 청구 금액 아님)
+export interface ClaudeUsageRow {
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+}
+
+export interface ClaudeUsage extends ClaudeUsageRow {
+  period: AdminPeriod;
+  byPurpose: (ClaudeUsageRow & { purpose: string })[]; // 쓴 적 있는 용도만
+  daily: (ClaudeUsageRow & { day: string })[]; // UTC 날짜, 오래된 날부터. 안 쓴 날은 빠져 있다
+  month: { estimatedCostUsd: number; budgetUsd: number | null }; // 이번 달(UTC), 기간과 상관없음
+  unpricedModels: string[]; // 단가를 몰라 비용 0으로 계산한 모델
+}

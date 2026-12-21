@@ -1,8 +1,8 @@
-import { mockAdminStats } from "../mocks";
-import type { AdminPeriod, AdminStats, EmbeddingKind } from "../types";
+import { mockAdminStats, mockClaudeUsage } from "../mocks";
+import type { AdminPeriod, AdminStats, ClaudeUsage, EmbeddingKind } from "../types";
 import { USE_MOCK, apiFetch } from "./client";
 
-// 명세서: GET /admin/stats?period= · GET /admin/recent?limit=
+// 명세서: GET /admin/stats?period= · GET /admin/recent?limit= · GET /admin/claude-usage?period= (F-16, #45)
 interface RawStats {
   users: number;
   rags: number;
@@ -62,4 +62,10 @@ export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminS
     })),
     recentBots: recent.bots.map((b, i) => ({ id: `recent_bot_${i}`, name: b.name, owner: b.user, ragName: b.ragName, createdAt: b.createdAt })),
   };
+}
+
+// Claude 사용량 · 예상 비용. 키 이름은 client 가 camelCase 로 바꾼다
+export async function getClaudeUsage(period: AdminPeriod = "30d"): Promise<ClaudeUsage> {
+  if (USE_MOCK) return mockClaudeUsage;
+  return apiFetch<ClaudeUsage>(`/admin/claude-usage?period=${period}`);
 }
