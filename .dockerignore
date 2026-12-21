@@ -1,0 +1,9 @@
+.git
+.github
+.claude
+node_modules
+.next
+coverage
+.env*
+!.env.example
+*.md
