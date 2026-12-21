@@ -216,7 +216,7 @@ function ServerError({
       <Heading title="PR을 만들지 못했어요">
         {message ?? "서버와 연결이 잠깐 끊겼어요."}
         <br />
-        입력한 내용과 올린 문서는 그대로 있어요. 다시 시도해 주세요.
+        입력한 내용과 올린 문서는 그대로 있어요.{message ? "" : " 다시 시도해 주세요."}
       </Heading>
       {steps}
       <div className="flex w-full gap-2.5">

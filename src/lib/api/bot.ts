@@ -211,7 +211,6 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
   }
   const fields = {
     name: input.name,
-    ragId: input.ragId,
     docIds: input.documentIds,
     role: input.role,
     tone: input.tone,
@@ -219,13 +218,14 @@ export async function saveBot(input: SaveBotInput): Promise<Bot> {
     systemPrompt: input.prompt,
   };
   if (input.id) {
+    // 서버는 PATCH 에 모르는 필드(rag_id)가 있으면 400 으로 거절한다: RAG 는 바꿀 수 없다
     return fromRawBotDetail(await apiFetch<RawBotDetail>(`/bots/${input.id}`, { method: "PATCH", json: fields }));
   }
   // 봇 저장 응답은 bot_id · slug · status 만 준다: 나머지는 보낸 값으로 채운다
   const slug = branchNameFor(input.name).slice("obot/".length);
   const created = await apiFetch<{ botId: string; slug: string; status: BotStatus }>("/bots", {
     method: "POST",
-    json: { ...fields, slug },
+    json: { ...fields, ragId: input.ragId, slug },
   });
   return { ...input, id: created.botId, slug: created.slug, status: created.status, updatedAt: new Date().toISOString() };
 }

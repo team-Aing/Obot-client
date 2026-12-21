@@ -128,7 +128,7 @@ export default function BotPrStep() {
       <div className="mt-[37px] flex justify-center">
         <button
           type="button"
-          onClick={() => (draft.repoPrivate === false && !draft.confirmedPublic ? setAskPublic(true) : setCreating(true))}
+          onClick={() => (draft.repoPrivate !== true && !draft.confirmedPublic ? setAskPublic(true) : setCreating(true))}
           className="h-11 w-48 rounded-[10px] bg-app-btn text-sm font-semibold text-white"
         >
           PR 생성
@@ -143,7 +143,7 @@ export default function BotPrStep() {
           <>
             {draft.repo}는 누구나 볼 수 있는 레포예요.
             <br />
-            PR에 들어가는 문서 내용(records.jsonl 등)도 그대로 공개돼요. 비공개 문서라면 비공개 레포를 골라 주세요.
+            올린 문서 내용도 PR에 그대로 들어가서 누구나 볼 수 있어요. 비공개 문서라면 비공개 레포를 골라 주세요.
           </>
         }
       >

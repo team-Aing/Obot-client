@@ -97,6 +97,7 @@ export function RepoStep({
         baseBranch: recent.defaultBranch,
         autoRouter: recent.hasApp,
         repoPrivate: recent.isPrivate,
+        confirmedPublic: false,
       });
     }
   }, [recent, draft.repo, setDraft]);

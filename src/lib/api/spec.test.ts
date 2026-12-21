@@ -568,6 +568,7 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     await vi.runAllTimersAsync();
     await result;
     expect(calls[0]).toMatchObject({ method: "PATCH", path: "/bots/bot_9" });
+    expect(calls[0].body).not.toHaveProperty("rag_id"); // 서버는 PATCH 의 모르는 필드를 400 으로 거절한다
   });
 
   // 409 는 진행 중 PR · 이름 중복 · 브랜치 있음 등 여러 경우다: code 가 BRANCH_EXISTS 일 때만 "브랜치가 이미 있어요"
