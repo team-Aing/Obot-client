@@ -144,6 +144,18 @@ export const mockBots: Bot[] = [
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
+// 기본 목업: 아직 아무도 쓰지 않은 서비스 (예시 숫자는 NEXT_PUBLIC_MOCK_SCENARIO=sample)
+export const emptyAdminStats: AdminStats = {
+  userCount: 0,
+  ragCount: 0,
+  documentCount: 0,
+  botCount: 0,
+  prCount: 0,
+  embedTokenCount: 0,
+  recentRags: [],
+  recentBots: [],
+};
+
 export const mockAdminStats: AdminStats = {
   userCount: 128,
   ragCount: 64,
@@ -165,7 +177,20 @@ export const mockAdminStats: AdminStats = {
   ],
 };
 
-// 백엔드 요청서의 응답 예시 그대로
+// 기본 목업: 아직 Claude 를 한 번도 부르지 않은 서버 (예산도 설정 안 함)
+export const emptyClaudeUsage: ClaudeUsage = {
+  period: "30d",
+  requests: 0,
+  inputTokens: 0,
+  outputTokens: 0,
+  estimatedCostUsd: 0,
+  byPurpose: [],
+  daily: [],
+  month: { estimatedCostUsd: 0, budgetUsd: null },
+  unpricedModels: [],
+};
+
+// NEXT_PUBLIC_MOCK_SCENARIO=sample 일 때: 백엔드 요청서의 응답 예시 그대로
 export const mockClaudeUsage: ClaudeUsage = {
   period: "30d",
   requests: 42,
