@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchProblem, getRepos, isBranchAvailable } from "./repo";
+import { branchProblem, getRepos, installUrlBackTo, isBranchAvailable } from "./repo";
 
 describe("repo api (mock)", () => {
   it("getRepos 는 기본으로 연결한 레포가 없다", async () => {
@@ -27,5 +27,14 @@ describe("repo api (mock)", () => {
       expect(branchProblem(base, "obot/shop")).toMatch("쓸 수 없어요");
     }
     expect(branchProblem(" ", "obot/x")).toMatch("넣어 주세요");
+  });
+
+  it("installUrlBackTo 는 이미 쿼리가 있어도 state 를 하나만 붙인다", () => {
+    expect(installUrlBackTo("https://github.com/apps/x/installations/new", "/bots/new/repo")).toBe(
+      "https://github.com/apps/x/installations/new?state=%2Fbots%2Fnew%2Frepo",
+    );
+    expect(installUrlBackTo("https://github.com/apps/x/installations/new?target_id=1", "/settings")).toBe(
+      "https://github.com/apps/x/installations/new?target_id=1&state=%2Fsettings",
+    );
   });
 });

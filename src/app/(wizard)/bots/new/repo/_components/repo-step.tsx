@@ -8,7 +8,7 @@ import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { ErrorText } from "@/components/ui/error-text";
 import { ApiError } from "@/lib/api/client";
 import { setRagTarget } from "@/lib/api/rag";
-import { GITHUB_APP_INSTALL_URL, branchProblem } from "@/lib/api/repo";
+import { GITHUB_APP_INSTALL_URL, branchProblem, installUrlBackTo } from "@/lib/api/repo";
 import { TimeAgo } from "@/components/time-ago";
 import { Toast } from "@/components/ui/toast";
 import { branchNameFor } from "@/lib/text";
@@ -129,7 +129,7 @@ export function RepoStep({
           </div>
           {/* 같은 탭으로 간다: 입력값은 탭마다 저장돼서(sessionStorage) 새 탭이면 잃는다. state 는 GitHub 가 Setup URL 로 돌려준다 */}
           <a
-            href={`${installUrl}?state=${encodeURIComponent(REPO_STEP)}`}
+            href={installUrlBackTo(installUrl, REPO_STEP)}
             className="flex h-[46px] items-center gap-2 rounded-[10px] bg-app-btn px-[22px] text-[15px] leading-[1.4] font-semibold text-white"
           >
             <Image unoptimized src="/icons/github-white.svg" alt="" width={16} height={16} />

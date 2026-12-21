@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
+import { installUrlBackTo } from "@/lib/api/repo";
 import { GITHUB_APP_INSTALL_URL, deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
 import type { BotDefaults, User, UserSettings } from "@/lib/types";
 
@@ -23,7 +24,7 @@ const OPTION_LABEL = {
 
 // Figma "설정" 49:1049 · "설정 · 처음" 275:271 · "로그아웃 확인" 189:1829 · "계정 삭제 확인" 189:1920
 // GitHub App 설치는 같은 탭에서 하고, 끝나면 GitHub 가 state 경로(설정)로 돌려보낸다
-const INSTALL_BACK_TO_SETTINGS = `${GITHUB_APP_INSTALL_URL}?state=${encodeURIComponent("/settings")}`;
+const INSTALL_BACK_TO_SETTINGS = installUrlBackTo(GITHUB_APP_INSTALL_URL, "/settings");
 
 export function SettingsView({ user, settings }: { user: User; settings: UserSettings }) {
   const { resolvedTheme, setTheme } = useTheme();

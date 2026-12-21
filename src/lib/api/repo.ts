@@ -16,6 +16,13 @@ interface RawRepo {
 /** GitHub App 설치 페이지 (레포 연결). 서버가 install_url 을 주면 그 값을 쓴다 */
 export const GITHUB_APP_INSTALL_URL = `https://github.com/apps/${process.env.NEXT_PUBLIC_GITHUB_APP_NAME || "obot-bot"}/installations/new`;
 
+/** 설치 링크에 돌아올 화면을 붙인다. GitHub 가 Setup URL 로 state 를 돌려주면 서버가 그 화면으로 보낸다 */
+export function installUrlBackTo(installUrl: string, path: string) {
+  const url = new URL(installUrl);
+  url.searchParams.set("state", path);
+  return url.toString();
+}
+
 export interface RepoList {
   repos: Repo[];
   installUrl: string;
