@@ -4,10 +4,13 @@
 import { redirect } from "next/navigation";
 import { EXPIRED_LOGIN_URL, SESSION_COOKIE } from "../session";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+const PUBLIC_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+// 배포에서는 NEXT_PUBLIC_API_BASE_URL 이 같은 주소의 "/api/v1" 이다. 서버 렌더링(Node)은 상대 주소로 fetch 할 수 없어서
+// 같은 서버의 API 로 바로 간다 (API_INTERNAL_URL, 접두사 없이 예: http://127.0.0.1:8000)
+const BASE_URL = (typeof window === "undefined" && process.env.API_INTERNAL_URL) || PUBLIC_BASE_URL;
 
 /** API를 아직 붙이지 않았으면 true → 각 함수가 mocks.ts 데이터를 반환 */
-export const USE_MOCK = !BASE_URL;
+export const USE_MOCK = !PUBLIC_BASE_URL;
 
 /**
  * 목업은 기본으로 "방금 가입한 사용자"(RAG · 봇 · 연결한 레포 없음)를 보여 준다.
