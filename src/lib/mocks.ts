@@ -78,9 +78,9 @@ export const mockRags: Rag[] = [
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 
 export const mockRepos: Repo[] = [
-  { fullName: "acme/shop-api", language: "Python", hasApp: true, pushedAt: hoursAgo(2), defaultBranch: "main", lastUsed: true },
-  { fullName: "acme/Flooding-AI-V2", language: "Python", hasApp: true, pushedAt: hoursAgo(72), defaultBranch: "main" },
-  { fullName: "obot-user/side-project", language: "Python", hasApp: false, pushedAt: hoursAgo(24 * 7), defaultBranch: "main" },
+  { fullName: "acme/shop-api", language: "Python", hasApp: true, isPrivate: true, pushedAt: hoursAgo(2), defaultBranch: "main", lastUsed: true },
+  { fullName: "acme/Flooding-AI-V2", language: "Python", hasApp: true, isPrivate: true, pushedAt: hoursAgo(72), defaultBranch: "main" },
+  { fullName: "obot-user/side-project", language: "Python", hasApp: false, isPrivate: true, pushedAt: hoursAgo(24 * 7), defaultBranch: "main" },
 ];
 
 // 레포마다 이미 있는 브랜치 (PR 실패 화면 확인용)

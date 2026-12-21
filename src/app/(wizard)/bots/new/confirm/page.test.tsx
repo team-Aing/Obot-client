@@ -56,6 +56,16 @@ describe("BotPrStep 공개 레포", () => {
     expect(vi.mocked(createBot).mock.calls[0][0]).toMatchObject({ confirmPublic: true });
   });
 
+  it("공개 여부를 모르면(옛 초안) 공개로 보고 묻고, 취소하면 만들지 않는다", async () => {
+    vi.mocked(createBot).mockClear();
+    renderStep({ ...draft, repoPrivate: undefined });
+    fireEvent.click(screen.getByRole("button", { name: "PR 생성" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(createBot).not.toHaveBeenCalled();
+  });
+
   it("비공개 레포는 묻지 않고 바로 만든다", async () => {
     vi.mocked(createBot).mockClear();
     renderStep({ ...draft, repoPrivate: true });
