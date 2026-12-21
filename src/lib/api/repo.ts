@@ -1,6 +1,6 @@
 import { mockRepoBranches, mockRepos } from "../mocks";
 import type { Repo } from "../types";
-import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiUrl } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull, apiUrl } from "./client";
 
 // 명세서 응답 (camelCase 로 바꾼 뒤)
 interface RawRepo {
@@ -41,9 +41,15 @@ interface RawRepoList {
 // GitHub App 에 연결한 내 레포 (최근 사용 먼저)
 export async function getRepos(): Promise<RepoList> {
   if (USE_MOCK) return { repos: MOCK_SAMPLE ? mockRepos : [], installUrl: GITHUB_APP_INSTALL_URL };
-  const raw = await apiFetch<RawRepoList>("/github/repos");
+  const [raw, ragList] = await Promise.all([
+    apiFetch<RawRepoList>("/github/repos"),
+    // 이미 쓰는 레포 표시는 보조 정보: 실패해도 레포 목록은 보여 준다
+    apiFetchOrNull<{ rags: { ragId: string; name: string; repo?: string | null }[] }>("/rags").catch(() => null),
+  ]);
+  const usedBy = new Map((ragList?.rags ?? []).flatMap((g) => (g.repo ? [[g.repo, { ragId: g.ragId, name: g.name }] as const] : [])));
   return {
     repos: raw.repos.map((r) => ({
+      ...(usedBy.has(r.fullName) ? { usedBy: usedBy.get(r.fullName) } : {}),
       fullName: r.fullName,
       language: r.language ?? "",
       hasApp: r.fastapiApp !== null, // null 이면 FastAPI 앱을 못 찾음

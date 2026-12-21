@@ -36,7 +36,7 @@ describe("인증 · 내 정보 · 설정", () => {
   it("GET /users/me 를 화면용 User 로 바꾼다", async () => {
     stubApi(() => undefined, { user_id: "u_1", github_login: "lkw-k", name: "이건우", avatar_url: "https://a/1.png", role: "admin", is_new: true });
     const { getMe } = await import("./user");
-    expect(await getMe()).toEqual({ id: "u_1", name: "이건우", avatarUrl: "https://a/1.png", role: "admin" });
+    expect(await getMe()).toEqual({ id: "u_1", name: "이건우", avatarUrl: "https://a/1.png", githubLogin: "lkw-k", role: "admin" });
   });
 
   it("role 이 없으면 일반 사용자로 본다", async () => {
@@ -121,6 +121,26 @@ describe("GitHub", () => {
       ],
       installUrl: "https://github.com/apps/obot/installations/new",
     });
+  });
+
+  it("이미 RAG 가 쓰는 레포는 usedBy 로 알린다", async () => {
+    const repo = { full_name: "acme/shop-api", default_branch: "main", private: true, language: "Python", pushed_at: "2026-12-10T05:00:00Z", fastapi_app: null };
+    stubApi(({ path }) =>
+      path === "/rags" ? { rags: [{ rag_id: "rag_1", name: "상품", repo: "acme/shop-api" }] } : { repos: [repo], install_url: "x" },
+    );
+    const { getRepos } = await import("./repo");
+    expect((await getRepos()).repos[0].usedBy).toEqual({ ragId: "rag_1", name: "상품" });
+  });
+
+  it("설치 목록 API 가 없으면 설정은 레포 목록을 소유자별로 묶어 보여 준다", async () => {
+    stubApi(({ path }) => {
+      if (path === "/github/installations" || path === "/users/me/settings") return new Response("{}", { status: 404 });
+      if (path === "/github/repos") return { repos: [{ full_name: "lkw-k/a" }, { full_name: "lkw-k/b" }, { full_name: "org/c" }] };
+      if (path === "/rags") return { rag_count: 1, document_count: 2 };
+      return { bots: [] };
+    });
+    const { getSettings } = await import("./user");
+    expect((await getSettings()).github.map((g) => [g.login, g.repoCount])).toEqual([["lkw-k", 2], ["org", 1]]);
   });
 
   it("GitHub 계정이 없으면(github_connected: false) 연결 주소를 돌려준다", async () => {

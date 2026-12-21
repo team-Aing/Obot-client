@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
+import { Avatar } from "@/components/ui/avatar";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
@@ -106,12 +107,12 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
       <h1 className="text-[48.28px] font-bold text-app-text">설정</h1>
 
       <section className="mt-12 flex items-center gap-[19.4px] rounded-[14.5px] bg-app-surface px-[21.7px] py-5">
-        <span className="flex size-[62.76px] shrink-0 items-center justify-center rounded-full bg-set-avatar text-[24.14px] font-bold text-app-title">
-          {user.name.charAt(0).toUpperCase()}
-        </span>
+        <Avatar name={user.name} url={user.avatarUrl} className="size-[62.76px] text-[24.14px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[21.73px] font-bold text-app-text">{user.name}</p>
-          <p className="mt-[7px] text-[14.48px] text-app-muted">GitHub 로그인</p>
+          <p className="mt-[7px] text-[14.48px] text-app-muted">
+            {user.githubLogin ? `@${user.githubLogin} · ` : ""}GitHub 로그인
+          </p>
         </div>
         <button type="button" onClick={() => setConfirmLogout(true)} className="shrink-0 text-sm font-semibold text-app-accent">
           로그아웃

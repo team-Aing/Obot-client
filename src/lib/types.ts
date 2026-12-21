@@ -6,6 +6,7 @@ export interface User {
   id: string;
   name: string;
   avatarUrl: string;
+  githubLogin?: string;
   role: Role;
 }
 
@@ -67,6 +68,7 @@ export interface Repo {
   isPrivate?: boolean; // false 면 공개 레포: PR 에 들어가는 문서 내용이 그대로 공개된다
   pushedAt: string;
   defaultBranch: string;
+  usedBy?: { ragId: string; name: string }; // 이미 이 레포를 쓰는 RAG: 레포 하나에는 RAG 하나만 연결된다
   lastUsed?: boolean; // 지난번 RAG 를 이 레포로 만들었으면 true (다시 방문 때 미리 고름)
 }
 
