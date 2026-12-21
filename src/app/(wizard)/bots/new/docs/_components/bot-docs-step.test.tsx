@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Wizard } from "@/components/wizard";
 import { addRagDocument, deleteRagDocument, nameRag, renameRagDocument, startRag } from "@/lib/api/rag";
-import { INITIAL_BOT_DRAFT } from "../draft";
-import { BOT_WIZARD_STEPS } from "../steps";
-import BotDocsStep from "./page";
+import { INITIAL_BOT_DRAFT } from "../../draft";
+import { BOT_WIZARD_STEPS } from "../../steps";
+import { BotDocsStep } from "./bot-docs-step";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
