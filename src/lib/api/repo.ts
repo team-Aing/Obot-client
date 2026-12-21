@@ -48,6 +48,7 @@ export async function getRepos(): Promise<RepoList> {
       language: r.language ?? "",
       hasApp: r.fastapiApp !== null, // null 이면 FastAPI 앱을 못 찾음
       ...(r.fastapiApp ? { appPath: r.fastapiApp } : {}),
+      isPrivate: r.private,
       pushedAt: r.pushedAt,
       defaultBranch: r.defaultBranch,
       ...(r.recentlyUsed ? { lastUsed: true } : {}),

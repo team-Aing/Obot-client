@@ -116,8 +116,8 @@ describe("GitHub", () => {
     const { getRepos } = await import("./repo");
     expect(await getRepos()).toEqual({
       repos: [
-        { fullName: "acme/shop-api", language: "Python", hasApp: true, appPath: "app/main.py", pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
-        { fullName: "acme/web", language: "Python", hasApp: false, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
+        { fullName: "acme/shop-api", language: "Python", hasApp: true, appPath: "app/main.py", isPrivate: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main", lastUsed: true },
+        { fullName: "acme/web", language: "Python", hasApp: false, isPrivate: true, pushedAt: "2026-12-10T05:00:00Z", defaultBranch: "main" },
       ],
       installUrl: "https://github.com/apps/obot/installations/new",
     });
@@ -527,6 +527,13 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
       ],
       mergeable: true,
     });
+  });
+
+  it("공개 레포 확인은 confirm_public 으로 보낸다", async () => {
+    const calls = stubApi(() => ({ pr_id: "pr_1", status: "open", number: 1, files: [] }));
+    const { openPullRequest } = await import("./pull-request");
+    await openPullRequest("rag_1", { type: "create", headBranch: "obot/x", confirmPublic: true });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/pull-requests", body: { type: "create", head_branch: "obot/x", confirm_public: true } });
   });
 
   // Obot-Server app/pipeline/files.py 가 붙이는 kind 여섯 가지

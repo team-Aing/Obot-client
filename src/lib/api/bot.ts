@@ -160,6 +160,7 @@ export interface CreateBotInput {
   language: string;
   prompt: string;
   target: RagTarget; // 레포 단계에서 저장한 PR 대상 (브랜치는 다시 할 때 바뀔 수 있다)
+  confirmPublic?: boolean; // 공개 레포라 문서가 공개되는 걸 확인받았다 (명세서: confirm_public)
 }
 
 export interface CreatedBot {
@@ -186,7 +187,7 @@ export async function createBot(
     prompt: input.prompt,
   });
   onSaved?.(saved);
-  const pr = await createRagPr(input.ragId, input.target, onProgress);
+  const pr = await createRagPr(input.ragId, input.target, onProgress, input.confirmPublic);
   const bot: Bot = { ...saved, status: "pr_open", prNumber: pr.number };
   if (!USE_MOCK) return { bot, pr };
   // 목업: 봇 프롬프트 파일은 데이터 파일들 다음, .env.example 앞에 넣는다

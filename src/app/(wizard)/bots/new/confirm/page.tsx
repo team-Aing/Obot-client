@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
+import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { getRagEmbedKey } from "@/lib/api/rag";
@@ -14,11 +15,12 @@ const LLM_LINES = ["# 답변 LLM — 쓰는 것 하나만 채워요", ...LLM_KEY
 
 // Figma "pr생성" (356:179, 옛 키 영역 대안 A) · "pr생성 · 키 복사됨"
 export default function BotPrStep() {
-  const { draft } = useWizardDraft<BotDraft>();
+  const { draft, setDraft } = useWizardDraft<BotDraft>();
   const [embedKey, setEmbedKey] = useState<{ key: string; masked: string } | null>(null);
   const [keyFailed, setKeyFailed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [askPublic, setAskPublic] = useState(false);
   const closeToast = useCallback(() => setToast(null), []);
 
   // RAG 를 만들 때 서버가 발급해 둔 키를 받아 둔다. 실패하면 "다시 받기"로 다시 요청한다
@@ -126,12 +128,41 @@ export default function BotPrStep() {
       <div className="mt-[37px] flex justify-center">
         <button
           type="button"
-          onClick={() => setCreating(true)}
+          onClick={() => (draft.repoPrivate === false && !draft.confirmedPublic ? setAskPublic(true) : setCreating(true))}
           className="h-11 w-48 rounded-[10px] bg-app-btn text-sm font-semibold text-white"
         >
           PR 생성
         </button>
       </div>
+
+      <Modal
+        open={askPublic}
+        onOpenChange={setAskPublic}
+        title="공개 레포예요. 문서가 그대로 공개돼요"
+        description={
+          <>
+            {draft.repo}는 누구나 볼 수 있는 레포예요.
+            <br />
+            PR에 들어가는 문서 내용(records.jsonl 등)도 그대로 공개돼요. 비공개 문서라면 비공개 레포를 골라 주세요.
+          </>
+        }
+      >
+        <ModalActions>
+          <ModalButton variant="secondary" onClick={() => setAskPublic(false)}>
+            취소
+          </ModalButton>
+          <ModalButton
+            variant="dark"
+            onClick={() => {
+              setDraft({ confirmedPublic: true });
+              setAskPublic(false);
+              setCreating(true);
+            }}
+          >
+            공개돼도 괜찮아요
+          </ModalButton>
+        </ModalActions>
+      </Modal>
 
       {creating && <PrCreation envText={envText} onBack={() => setCreating(false)} />}
     </div>

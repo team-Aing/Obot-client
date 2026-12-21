@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { useWizardDraft } from "@/components/wizard";
 import { createBot, type CreatedBot } from "@/lib/api/bot";
+import { apiErrorMessage } from "@/lib/api/client";
 import { BranchExistsError } from "@/lib/api/rag";
 import { isBranchAvailable } from "@/lib/api/repo";
 import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
@@ -18,7 +19,7 @@ type Phase =
   | { kind: "running"; step: number }
   | { kind: "done"; result: CreatedBot }
   | { kind: "failed"; branch: string }
-  | { kind: "error"; branch: string; step: number };
+  | { kind: "error"; branch: string; step: number; message?: string };
 
 const STEP_COUNT = 4;
 
@@ -50,6 +51,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
             language: d.language,
             prompt: d.prompt,
             target: { repo: d.repo, baseBranch: d.baseBranch, headBranch, autoRouter: d.autoRouter },
+            confirmPublic: d.confirmedPublic,
           },
           {
             // PR 만 실패해 다시 하면 이 봇을 고친다 (같은 봇을 또 만들지 않게)
@@ -66,7 +68,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
         setPhase(
           error instanceof BranchExistsError
             ? { kind: "failed", branch: headBranch }
-            : { kind: "error", branch: headBranch, step },
+            : { kind: "error", branch: headBranch, step, message: apiErrorMessage(error, "") || undefined },
         );
       }
     },
@@ -133,6 +135,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
       {phase.kind === "error" && (
         <ServerError
           steps={steps}
+          message={phase.message}
           onBackToRepo={() => {
             onBack();
             router.push("/bots/new/repo");
@@ -196,10 +199,12 @@ function StepRow({ state, label, meta }: { state: StepState; label: string; meta
 
 function ServerError({
   steps,
+  message,
   onBackToRepo,
   onRetry,
 }: {
   steps: React.ReactNode;
+  message?: string; // 서버가 이유를 알려 줬으면 그 문구 (없으면 연결 끊김)
   onBackToRepo: () => void;
   onRetry: () => void;
 }) {
@@ -209,7 +214,7 @@ function ServerError({
         <Image unoptimized src="/icons/alert-circle.svg" alt="" width={27.75} height={27.75} />
       </span>
       <Heading title="PR을 만들지 못했어요">
-        서버와 연결이 잠깐 끊겼어요.
+        {message ?? "서버와 연결이 잠깐 끊겼어요."}
         <br />
         입력한 내용과 올린 문서는 그대로 있어요. 다시 시도해 주세요.
       </Heading>
