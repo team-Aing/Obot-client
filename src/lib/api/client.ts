@@ -9,6 +9,9 @@ const PUBLIC_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 // 같은 서버의 API 로 바로 간다 (API_INTERNAL_URL, 접두사 없이 예: http://127.0.0.1:8000)
 const BASE_URL = (typeof window === "undefined" && process.env.API_INTERNAL_URL) || PUBLIC_BASE_URL;
 
+/** 브라우저가 직접 여는 API 주소 (로그인 · 계정 연결처럼 페이지를 옮기는 링크) */
+export const apiUrl = (path: string) => `${PUBLIC_BASE_URL}${path}`;
+
 /** API를 아직 붙이지 않았으면 true → 각 함수가 mocks.ts 데이터를 반환 */
 export const USE_MOCK = !PUBLIC_BASE_URL;
 
