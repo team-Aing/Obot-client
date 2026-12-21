@@ -1,4 +1,4 @@
-import { emptyClaudeUsage, mockAdminStats, mockClaudeUsage } from "../mocks";
+import { emptyAdminStats, emptyClaudeUsage, mockAdminStats, mockClaudeUsage } from "../mocks";
 import type { AdminPeriod, AdminStats, ClaudeUsage, EmbeddingKind } from "../types";
 import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
@@ -24,6 +24,7 @@ const DAYS: Record<AdminPeriod, number | null> = { "7d": 7, "30d": 30, all: null
 
 export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminStats> {
   if (USE_MOCK) {
+    if (!MOCK_SAMPLE) return emptyAdminStats; // 목업 기본은 모두 0 (예시 숫자는 sample 시나리오)
     const days = DAYS[period];
     if (days === null) return mockAdminStats;
     // 목업: 기간이 짧을수록 숫자를 줄이고, 최근 목록은 기간 안에 만든 것만 남긴다

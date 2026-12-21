@@ -144,6 +144,18 @@ export const mockBots: Bot[] = [
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
+// 기본 목업: 아직 아무도 쓰지 않은 서비스 (예시 숫자는 NEXT_PUBLIC_MOCK_SCENARIO=sample)
+export const emptyAdminStats: AdminStats = {
+  userCount: 0,
+  ragCount: 0,
+  documentCount: 0,
+  botCount: 0,
+  prCount: 0,
+  embedTokenCount: 0,
+  recentRags: [],
+  recentBots: [],
+};
+
 export const mockAdminStats: AdminStats = {
   userCount: 128,
   ragCount: 64,
