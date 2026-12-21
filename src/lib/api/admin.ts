@@ -1,6 +1,6 @@
-import { mockAdminStats, mockClaudeUsage } from "../mocks";
+import { emptyClaudeUsage, mockAdminStats, mockClaudeUsage } from "../mocks";
 import type { AdminPeriod, AdminStats, ClaudeUsage, EmbeddingKind } from "../types";
-import { USE_MOCK, apiFetch } from "./client";
+import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 // 명세서: GET /admin/stats?period= · GET /admin/recent?limit= · GET /admin/claude-usage?period= (F-16, #45)
 interface RawStats {
@@ -66,6 +66,7 @@ export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminS
 
 // Claude 사용량 · 예상 비용. 키 이름은 client 가 camelCase 로 바꾼다
 export async function getClaudeUsage(period: AdminPeriod = "30d"): Promise<ClaudeUsage> {
-  if (USE_MOCK) return { ...mockClaudeUsage, period }; // 목업: 숫자는 같고 기간만 고른 값으로 (차트 기간이 선택과 맞게)
+  // 목업: 기본은 모두 0, sample 시나리오면 예시 숫자. 기간은 고른 값으로 (차트 기간이 선택과 맞게)
+  if (USE_MOCK) return { ...(MOCK_SAMPLE ? mockClaudeUsage : emptyClaudeUsage), period };
   return apiFetch<ClaudeUsage>(`/admin/claude-usage?period=${period}`);
 }
