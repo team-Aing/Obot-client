@@ -226,7 +226,7 @@
   --app-divider: #eaeae7;
   --app-icon-bg: #f1f1ef;
   --app-danger: #c0392b;
-  --app-warn: #c26a00; /* 예산 80% 넘음 (Claude 사용량) */
+  --app-warn: #a35400; /* 예산 80% 넘음 (Claude 사용량) */
   --app-accent: #128f6d;
   --app-purple: #4b45d6;
   --app-purple-soft: #e8e7f8;

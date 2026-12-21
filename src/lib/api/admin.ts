@@ -66,6 +66,6 @@ export async function getAdminStats(period: AdminPeriod = "all"): Promise<AdminS
 
 // Claude 사용량 · 예상 비용. 키 이름은 client 가 camelCase 로 바꾼다
 export async function getClaudeUsage(period: AdminPeriod = "30d"): Promise<ClaudeUsage> {
-  if (USE_MOCK) return mockClaudeUsage;
+  if (USE_MOCK) return { ...mockClaudeUsage, period }; // 목업: 숫자는 같고 기간만 고른 값으로 (차트 기간이 선택과 맞게)
   return apiFetch<ClaudeUsage>(`/admin/claude-usage?period=${period}`);
 }

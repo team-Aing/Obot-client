@@ -16,9 +16,10 @@ const toDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const PERIOD_DAYS: Record<AdminPeriod, number | null> = { "7d": 7, "30d": 30, all: null };
 
-/** 일별 비용을 빈 날 없이 채운다 (UTC). 7d · 30d 는 today 까지 그 일수, all 은 첫 기록부터 today 까지 */
+/** 일별 비용을 빈 날 없이 채운다 (UTC). 7d · 30d 는 마지막 날까지 그 일수, all 은 첫 기록부터 마지막 날까지.
+ *  마지막 날은 today, 단 페이지를 연 채 UTC 자정이 지나 더 늦은 기록이 오면 그 날 */
 export function fillDays(daily: ClaudeUsage["daily"], period: AdminPeriod, today: string) {
-  const end = dayMs(today);
+  const end = Math.max(dayMs(today), ...daily.map((d) => dayMs(d.day)));
   const days = PERIOD_DAYS[period];
   let start: number;
   if (days !== null) start = end - (days - 1) * DAY_MS;
@@ -121,10 +122,11 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
         <section>
           <h3 className={subTitle}>일별 예상 비용</h3>
           <div className={cn(card, "px-[22px] py-[22px]")}>
-            {days.length === 0 ? (
+            {usage.daily.length === 0 ? (
               <p className="py-8 text-[14.37px] text-app-muted">이 기간에 사용한 기록이 없어요</p>
             ) : (
               <div className="overflow-x-auto">
+                <p className="mb-[8px] text-[13px] text-app-muted">최대 {usd(max)}</p>
                 <ul className="flex h-[160px] min-w-full items-end gap-[3px]" aria-label="일별 예상 비용">
                   {days.map((d) => (
                     <li
@@ -132,6 +134,7 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
                       title={`${d.day} ${usd(d.estimatedCostUsd)}`}
                       className="flex h-full min-w-[6px] flex-1 items-end"
                     >
+                      <span className="sr-only">{`${d.day} ${usd(d.estimatedCostUsd)}`}</span>
                       <div
                         className="w-full rounded-t-[3px] bg-app-accent"
                         style={{ height: max > 0 ? `${(d.estimatedCostUsd / max) * 100}%` : 0 }}

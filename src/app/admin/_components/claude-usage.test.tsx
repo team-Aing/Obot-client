@@ -28,6 +28,13 @@ describe("fillDays", () => {
     expect(fillDays([], "all", "2026-12-21")).toEqual([]);
   });
 
+  it("오늘(UTC)보다 늦은 기록이 오면 그 날까지 늘린다 (페이지를 연 채 UTC 자정이 지난 경우)", () => {
+    const daily = [{ ...mockClaudeUsage.daily[0], day: "2026-12-22" }];
+    const days = fillDays(daily, "7d", "2026-12-21");
+    expect(days.at(-1)).toEqual({ day: "2026-12-22", estimatedCostUsd: 0.14 });
+    expect(days).toHaveLength(7);
+  });
+
   it("월이 바뀌는 구간도 이어진다", () => {
     expect(fillDays([], "7d", "2027-01-02")[0].day).toBe("2026-12-27");
   });
@@ -78,6 +85,17 @@ describe("ClaudeUsageSection", () => {
   it("전체 기간에 기록이 없으면 빈 문구", () => {
     render(<ClaudeUsageSection usage={{ ...mockClaudeUsage, period: "all", daily: [] }} today="2026-12-21" />);
     expect(screen.getByText("이 기간에 사용한 기록이 없어요")).toBeInTheDocument();
+  });
+
+  it("30일인데 기록이 하나도 없으면 빈 차트 대신 빈 문구", () => {
+    render(<ClaudeUsageSection usage={{ ...mockClaudeUsage, daily: [] }} today="2026-12-21" />);
+    expect(screen.getByText("이 기간에 사용한 기록이 없어요")).toBeInTheDocument();
+  });
+
+  it("차트에 가장 큰 금액과 날짜별 금액(화면 낭독용)이 있다", () => {
+    render(<ClaudeUsageSection usage={mockClaudeUsage} today="2026-12-21" />);
+    expect(screen.getByText("최대 $0.14")).toBeInTheDocument();
+    expect(screen.getByText("2026-12-20 $0.14")).toBeInTheDocument();
   });
 
   it("불러오기 실패(null)면 한 줄 안내, 안내 문구는 그대로", () => {
