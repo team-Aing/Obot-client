@@ -295,6 +295,26 @@ describe("RAG", () => {
     expect(await reissueEmbedKey("rag_1")).toEqual({ key: "obk_live_aaaabbbbccccdddd", masked: "obk_live_aaaa••••••••dddd" });
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/api-key/rotate" });
   });
+
+  it("LLM 키 조회는 GET /rags/{id}/api-key?kind=llm", async () => {
+    const calls = stubApi(() => ({ env_name: "OBOT_LLM_KEY", key: "obk_llm_aaaabbbbccccdddd", created_at: "x" }));
+    const { getRagLlmKey } = await import("./rag");
+    expect(await getRagLlmKey("rag_1")).toEqual({ key: "obk_llm_aaaabbbbccccdddd", masked: "obk_llm_aaaab••••••••dddd" });
+    expect(calls[0]).toMatchObject({ method: "GET", path: "/rags/rag_1/api-key?kind=llm" });
+  });
+
+  it("LLM 키가 없으면(404) getRagLlmKey 는 null", async () => {
+    stubApi(() => notFound());
+    const { getRagLlmKey } = await import("./rag");
+    expect(await getRagLlmKey("rag_1")).toBeNull();
+  });
+
+  it("LLM 키 발급은 POST /rags/{id}/llm-key", async () => {
+    const calls = stubApi(() => ({ env_name: "OBOT_LLM_KEY", key: "obk_llm_aaaabbbbccccdddd", created_at: "x" }));
+    const { issueRagLlmKey } = await import("./rag");
+    expect((await issueRagLlmKey("rag_1")).key).toBe("obk_llm_aaaabbbbccccdddd");
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/llm-key" });
+  });
 });
 
 const rawBot = {

@@ -34,4 +34,29 @@ describe("EnvKeyList", () => {
     expect(screen.getByText("EMBEDDING_API_KEY")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  const embed = { name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: "obk_live_8f2c••••a91f" };
+
+  it("OBot LLM 키가 없으면 발급 버튼을 보여 준다", async () => {
+    const onIssue = vi.fn();
+    render(<EnvKeyList embedKey={embed} llmKey={{ onIssue }} />);
+    expect(screen.getByText("OBot LLM 쓸 때 · 무료")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "발급" }));
+    expect(onIssue).toHaveBeenCalledOnce();
+  });
+
+  it("발급 중에는 발급 버튼을 누를 수 없다", () => {
+    render(<EnvKeyList embedKey={embed} llmKey={{ onIssue: vi.fn(), issuing: true }} />);
+    expect(screen.getByRole("button", { name: "발급" })).toBeDisabled();
+  });
+
+  it("받은 OBot LLM 키는 가린 값과 복사 버튼으로 보여 준다", async () => {
+    const onCopy = vi.fn();
+    render(<EnvKeyList embedKey={embed} llmKey={{ masked: "obk_llm_aaaab••••dddd", onCopy }} />);
+    expect(screen.getByText("obk_llm_aaaab••••dddd")).toBeInTheDocument();
+    expect(screen.getByText("OBot LLM 키 · 값까지 채워 뒀어요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "발급" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "OBOT_LLM_KEY 복사" }));
+    expect(onCopy).toHaveBeenCalledOnce();
+  });
 });
