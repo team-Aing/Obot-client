@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "cn";
 import type { AdminPeriod, ClaudeUsage } from "@/lib/types";
 
@@ -43,6 +46,26 @@ export function budgetLevel(cost: number, budget: number | null) {
   return { ratio, level };
 }
 
+/** y축 눈금: 0부터 max 를 덮는 깔끔한 간격(1 · 2 · 2.5 · 5 × 10^k)으로 3~4칸. 모두 0이면 $0.01 한 칸 */
+export function niceTicks(max: number) {
+  if (max <= 0) return [0, 0.01];
+  const raw = max / 3;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const n = raw / mag;
+  const step = Math.max((n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag, 0.01);
+  const count = Math.ceil(max / step - 1e-9);
+  return Array.from({ length: count + 1 }, (_, i) => Math.round(i * step * 1e6) / 1e6);
+}
+
+/** 날짜 라벨 간격: 7일 이하는 매일, 31일 이하는 7일마다, 그보다 길면 6개쯤 */
+export function dayLabelEvery(count: number) {
+  if (count <= 7) return 1;
+  if (count <= 31) return 7;
+  return Math.ceil(count / 6);
+}
+
+const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
+
 const usd = (n: number) => `$${n.toFixed(2)}`;
 // 31만처럼 줄여서 (서비스 현황 카드와 같은 형식)
 const nf = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
@@ -73,7 +96,6 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
   ];
   const budget = budgetLevel(usage.month.estimatedCostUsd, usage.month.budgetUsd);
   const days = fillDays(usage.daily, usage.period, today);
-  const max = Math.max(0, ...days.map((d) => d.estimatedCostUsd));
 
   return (
     <>
@@ -118,39 +140,18 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
         </div>
       </div>
 
-      <div className="mt-[22px] grid gap-[22px] lg:grid-cols-2">
-        <section>
-          <h3 className={subTitle}>일별 예상 비용</h3>
-          <div className={cn(card, "px-[22px] py-[22px]")}>
-            {usage.daily.length === 0 ? (
-              <p className="py-8 text-[14.37px] text-app-muted">이 기간에 사용한 기록이 없어요</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <p className="mb-[8px] text-[13px] text-app-muted">최대 {usd(max)}</p>
-                <ul className="flex h-[160px] min-w-full items-end gap-[3px]" aria-label="일별 예상 비용">
-                  {days.map((d) => (
-                    <li
-                      key={d.day}
-                      title={`${d.day} ${usd(d.estimatedCostUsd)}`}
-                      className="flex h-full min-w-[6px] flex-1 items-end"
-                    >
-                      <span className="sr-only">{`${d.day} ${usd(d.estimatedCostUsd)}`}</span>
-                      <div
-                        className="w-full rounded-t-[3px] bg-app-accent"
-                        style={{ height: max > 0 ? `${(d.estimatedCostUsd / max) * 100}%` : 0 }}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-[8px] flex justify-between text-[13px] text-app-muted">
-                  <span>{days[0].day}</span>
-                  <span>{days[days.length - 1].day}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+      <section className="mt-[22px]">
+        <h3 className={subTitle}>일별 예상 비용</h3>
+        <div className={cn(card, "px-[22px] py-[22px]")}>
+          {usage.daily.length === 0 ? (
+            <p className="py-8 text-[14.37px] text-app-muted">이 기간에 사용한 기록이 없어요</p>
+          ) : (
+            <DailyChart days={days} />
+          )}
+        </div>
+      </section>
 
+      <div className="mt-[22px]">
         <section>
           <h3 className={subTitle}>용도별</h3>
           <div className={cn(card, "overflow-x-auto px-[22px] py-[10px]")}>
@@ -187,5 +188,86 @@ function UsageBody({ usage, today }: { usage: ClaudeUsage; today: string }) {
         </section>
       </div>
     </>
+  );
+}
+
+const PLOT_H = 180; // 막대 영역 높이(px)
+const TIP_ROOM = 34; // 가장 큰 막대 위 툴팁 자리
+
+/** 일별 막대: 가로 눈금선 · 왼쪽 $ 눈금 · 날짜 라벨. 막대에 마우스 · 포커스 · 탭하면 날짜와 금액 */
+function DailyChart({ days }: { days: { day: string; estimatedCostUsd: number }[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const ticks = niceTicks(Math.max(0, ...days.map((d) => d.estimatedCostUsd)));
+  const top = ticks[ticks.length - 1];
+  const every = dayLabelEvery(days.length);
+  const pct = (v: number) => `${(v / top) * 100}%`;
+
+  return (
+    <figure aria-label="일별 예상 비용" className="flex gap-[10px]">
+      {/* y축은 가로 스크롤과 상관없이 고정 */}
+      <div className="relative w-[48px] shrink-0" style={{ marginTop: TIP_ROOM, height: PLOT_H }} aria-hidden>
+        {ticks.map((t) => (
+          <span key={t} className="absolute right-0 translate-y-1/2 text-[12px] text-app-muted" style={{ bottom: pct(t) }}>
+            {usd(t)}
+          </span>
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 overflow-x-auto">
+        <div className="relative" style={{ paddingTop: TIP_ROOM }}>
+          <div className="relative" style={{ height: PLOT_H }}>
+            {ticks.map((t) => (
+              <div key={t} className="absolute inset-x-0 h-px bg-app-divider" style={{ bottom: pct(t) }} aria-hidden />
+            ))}
+            <ul className="absolute inset-0 flex items-end gap-[2px]">
+              {days.map((d, i) => {
+                const label = `${d.day} ${usd(d.estimatedCostUsd)}`;
+                const zero = d.estimatedCostUsd === 0;
+                return (
+                  <li
+                    key={d.day}
+                    aria-label={label}
+                    tabIndex={0}
+                    onMouseEnter={() => setActive(i)}
+                    onMouseLeave={() => setActive(null)}
+                    onFocus={() => setActive(i)}
+                    onBlur={() => setActive(null)}
+                    onClick={() => setActive(i)}
+                    className="relative flex h-full min-w-[10px] flex-1 items-end justify-center outline-none focus-visible:bg-app-soft"
+                  >
+                    <div
+                      className={cn(
+                        "w-full max-w-[24px] transition-opacity",
+                        zero ? "h-[2px] bg-app-faint/50" : "rounded-t-[4px] bg-app-accent",
+                        active !== null && active !== i && "opacity-50",
+                      )}
+                      style={zero ? undefined : { height: pct(d.estimatedCostUsd) }}
+                    />
+                    {active === i && (
+                      <span
+                        role="tooltip"
+                        className={cn(
+                          "pointer-events-none absolute z-10 mb-[6px] whitespace-nowrap rounded-[8px] bg-app-raised px-[8px] py-[4px] text-[12px] text-app-text shadow-md",
+                          i < 2 ? "left-0" : i > days.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2",
+                        )}
+                        style={{ bottom: zero ? 2 : pct(d.estimatedCostUsd) }}
+                      >
+                        {shortDay(d.day)} · {usd(d.estimatedCostUsd)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <div className="mt-[8px] flex gap-[2px]" aria-hidden>
+            {days.map((d, i) => (
+              <span key={d.day} className="min-w-[10px] flex-1 text-center text-[12px] whitespace-nowrap text-app-muted">
+                {(days.length - 1 - i) % every === 0 ? shortDay(d.day) : ""}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </figure>
   );
 }
