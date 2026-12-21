@@ -143,6 +143,19 @@ describe("BotPrStep OBot LLM 키", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("발급이 실패한 뒤 늦게 온 조회가 키를 주면 실패 문구를 지운다", async () => {
+    reset();
+    let resolveLookup: (v: { key: string; masked: string }) => void = () => {};
+    vi.mocked(getRagLlmKey).mockReturnValueOnce(new Promise((r) => (resolveLookup = r)));
+    vi.mocked(issueRagLlmKey).mockRejectedValueOnce(new Error("network"));
+    renderStep({ embedding: "custom" });
+    fireEvent.click(await screen.findByRole("button", { name: "발급" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("OBot LLM 키를 받지 못했어요");
+    resolveLookup({ key: "obk_llm_old", masked: "obk_llm_old••" });
+    expect(await screen.findByText("obk_llm_old••")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("발급을 빠르게 두 번 눌러도 한 번만 요청한다", async () => {
     reset();
     renderStep();

@@ -54,7 +54,11 @@ export default function BotPrStep() {
   useEffect(() => {
     if (!ragId) return;
     getRagLlmKey(ragId).then(
-      (key) => key && setLlmKey(key),
+      (key) => {
+        if (!key) return;
+        setLlmKey(key);
+        setLlmFailed(false); // 늦게 온 조회가 키를 주면 앞선 발급 실패 문구는 지운다
+      },
       () => {},
     );
   }, [ragId]);
