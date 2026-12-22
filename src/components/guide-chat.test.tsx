@@ -43,6 +43,14 @@ describe("GuideChat", () => {
     expect(screen.queryByRole("button", { name: GUIDE_EXAMPLES[1] })).not.toBeInTheDocument();
   });
 
+  it("답을 기다리는 동안 ... 만 보이고, 답이 오면 사라진다", async () => {
+    const input = open();
+    ask(input, "무료야?");
+    expect(screen.getByText("...")).toBeInTheDocument();
+    await screen.findByText(/OBot LLM은 무료/);
+    expect(screen.queryByText("...")).not.toBeInTheDocument();
+  });
+
   it("빈 질문은 보내지 않는다", () => {
     vi.mocked(askGuide).mockClear();
     ask(open(), "   ");
