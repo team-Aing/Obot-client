@@ -59,17 +59,19 @@ function IssueRow({ name, issuing, onIssue }: { name: string; issuing?: boolean;
 
 // Figma "pr생성" (356:179, 옛 키 영역 대안 A) · Env keys · 목록
 export function EnvKeyList({
-  embedKey,
+  embedKeys,
   onCopyEmbedKey,
   llmKey,
 }: {
-  embedKey: EmbedKeyRow;
+  embedKeys: EmbedKeyRow[];
   onCopyEmbedKey?: () => void;
   llmKey?: LlmKeyRow;
 }) {
   return (
     <div className="divide-y divide-app-divider overflow-hidden rounded-[10px] bg-app-surface">
-      <KeyValueRow name={embedKey.name} hint={embedKey.hint} masked={embedKey.masked} onCopy={onCopyEmbedKey} />
+      {embedKeys.map((key) => (
+        <KeyValueRow key={key.name} name={key.name} hint={key.hint} masked={key.masked} onCopy={onCopyEmbedKey} />
+      ))}
       <div className="flex items-center gap-1.5 bg-pr-bg px-[18px] py-2 text-[11px] whitespace-nowrap">
         <span className="font-semibold text-app-body">답변 LLM</span>
         <span className="text-app-faint">쓰는 것 하나만 채워요</span>

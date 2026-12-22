@@ -8,7 +8,7 @@ describe("EnvKeyList", () => {
     const onCopyEmbedKey = vi.fn();
     render(
       <EnvKeyList
-        embedKey={{ name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: "obk_live_8f2c••••a91f" }}
+        embedKeys={[{ name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: "obk_live_8f2c••••a91f" }]}
         onCopyEmbedKey={onCopyEmbedKey}
       />,
     );
@@ -30,9 +30,9 @@ describe("EnvKeyList", () => {
   });
 
   it("값이 없는 임베딩 키면 복사 버튼을 보이지 않는다", () => {
-    render(<EnvKeyList embedKey={{ name: "EMBEDDING_API_KEY", hint: "내 임베딩 API 키 · 직접 채워요" }} />);
+    render(<EnvKeyList embedKeys={[{ name: "EMBED_API_KEY", hint: "내 임베딩 API 키" }]} />);
 
-    expect(screen.getByText("EMBEDDING_API_KEY")).toBeInTheDocument();
+    expect(screen.getByText("EMBED_API_KEY")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -40,20 +40,20 @@ describe("EnvKeyList", () => {
 
   it("OBot LLM 키가 없으면 발급 버튼을 보여 준다", async () => {
     const onIssue = vi.fn();
-    render(<EnvKeyList embedKey={embed} llmKey={{ onIssue }} />);
+    render(<EnvKeyList embedKeys={[embed]} llmKey={{ onIssue }} />);
     expect(screen.getByText("Claude · GPT · Gemini 키가 없으면 이걸 쓰세요")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "무료 발급" }));
     expect(onIssue).toHaveBeenCalledOnce();
   });
 
   it("발급 중에는 발급 버튼을 누를 수 없다", () => {
-    render(<EnvKeyList embedKey={embed} llmKey={{ onIssue: vi.fn(), issuing: true }} />);
+    render(<EnvKeyList embedKeys={[embed]} llmKey={{ onIssue: vi.fn(), issuing: true }} />);
     expect(screen.getByRole("button", { name: "발급 중…" })).toBeDisabled();
   });
 
   it("받은 OBot LLM 키는 가린 값과 복사 버튼으로 보여 준다", async () => {
     const onCopy = vi.fn();
-    render(<EnvKeyList embedKey={embed} llmKey={{ masked: "obk_llm_aaaab••••dddd", onCopy }} />);
+    render(<EnvKeyList embedKeys={[embed]} llmKey={{ masked: "obk_llm_aaaab••••dddd", onCopy }} />);
     expect(screen.getByText("obk_llm_aaaab••••dddd")).toBeInTheDocument();
     expect(screen.getByText("OBot LLM 키 · 값까지 채워 뒀어요")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "무료 발급" })).not.toBeInTheDocument();

@@ -132,17 +132,22 @@ export async function getRag(id: string): Promise<Rag | null> {
 // 프롬프트 단계 startRag, 임베딩 단계 setRagEmbedding, 문서 단계 문서 올리기 → nameRag, 레포 단계 setRagTarget,
 // 마지막 단계 getRagEmbedKey · createRagPr. 그만두면 cancelRag
 
+// 내 임베딩 API 는 회사 · 모델을 화면에서 묻지 않고 사용자가 .env(EMBED_*)에 넣는다 (Figma 338:654).
+// 서버는 provider · model 을 필수로 받아 기록만 하므로 "직접 설정"이라는 뜻의 값을 보낸다. obot 에 보내면 400 이다
+const embeddingBody = (embedding: EmbeddingKind) =>
+  embedding === "user" ? { embeddingMode: embedding, provider: "custom", model: "custom" } : { embeddingMode: embedding };
+
 /** RAG 만들기 ①: 고른 임베딩 방식으로 draft 를 만든다 (obot 이면 서버가 OBot 키를 발급) */
 export async function startRag(embedding: EmbeddingKind): Promise<{ ragId: string }> {
   if (USE_MOCK) return { ragId: `rag_${crypto.randomUUID().slice(0, 8)}` };
-  const { ragId } = await apiFetch<{ ragId: string }>("/rags", { method: "POST", json: { embeddingMode: embedding } });
+  const { ragId } = await apiFetch<{ ragId: string }>("/rags", { method: "POST", json: embeddingBody(embedding) });
   return { ragId };
 }
 
 /** draft 일 때만 바꿀 수 있다. 바꾸면 서버가 인덱스를 다시 만든다 */
 export async function setRagEmbedding(ragId: string, embedding: EmbeddingKind): Promise<void> {
   if (USE_MOCK) return;
-  await apiFetch(`/rags/${ragId}/embedding`, { method: "PUT", json: { embeddingMode: embedding } });
+  await apiFetch(`/rags/${ragId}/embedding`, { method: "PUT", json: embeddingBody(embedding) });
 }
 
 /** RAG 만들기 ②: 데이터 이름. 이름이 겹치면 409 */

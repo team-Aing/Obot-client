@@ -76,8 +76,12 @@ export function restoreBotDraft(saved: BotDraft): BotDraft {
   };
 }
 
-// 내 임베딩 API: API 종류는 묻지 않고 .env 의 공통 키 하나에 넣는다 (Figma 338:654)
-export const CUSTOM_EMBED_KEY = "EMBEDDING_API_KEY";
+// 내 임베딩 API: API 종류는 묻지 않고 (Figma 338:654) 사용자가 .env 에 직접 넣는다. 이름은 챗봇 코드가 읽는 그대로여야 한다
+export const CUSTOM_EMBED_KEYS = [
+  { name: "EMBED_BASE_URL", hint: "API 주소 · 예: https://api.openai.com/v1" },
+  { name: "EMBED_API_KEY", hint: "내 임베딩 API 키" },
+  { name: "EMBED_MODEL", hint: "모델 이름 · 예: text-embedding-3-small" },
+];
 export const CUSTOM_EMBED_LABEL = "내 임베딩 API";
 
 export function embeddingSummary(draft: Pick<BotDraft, "embedding">) {

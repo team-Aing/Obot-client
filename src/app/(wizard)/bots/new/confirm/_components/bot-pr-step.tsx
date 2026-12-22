@@ -7,8 +7,8 @@ import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { getRagEmbedKey, getRagLlmKey, issueRagLlmKey } from "@/lib/api/rag";
-import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, embeddingSummary, type BotDraft } from "../../draft";
-import { EnvKeyList, LLM_KEYS } from "./env-key-list";
+import { CUSTOM_EMBED_KEYS, embeddingSummary, type BotDraft } from "../../draft";
+import { EnvKeyList, LLM_KEYS, type EmbedKeyRow } from "./env-key-list";
 import { PrCreation } from "./pr-creation";
 
 const llmLines = (obotLlmKey: string) => [
@@ -84,11 +84,11 @@ export function BotPrStep() {
     setToast("OBOT_LLM_KEY 값을 복사했어요");
   }
 
-  const embedRow =
+  const embedRows: EmbedKeyRow[] =
     draft.embedding === "obot"
-      ? { name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: embedKey?.masked ?? "" }
-      : { name: CUSTOM_EMBED_KEY, hint: `${CUSTOM_EMBED_LABEL} 키 · 직접 채워요` };
-  const envText = [`${embedRow.name}=${draft.embedding === "obot" ? (embedKey?.key ?? "") : ""}`, "", ...llmLines(llmKey?.key ?? "")].join("\n");
+      ? [{ name: "OBOT_EMBED_KEY", hint: "OBot 임베딩 키 · 값까지 채워 뒀어요", masked: embedKey?.masked ?? "" }]
+      : CUSTOM_EMBED_KEYS;
+  const envText = [...embedRows.map((row) => `${row.name}=${row.name === "OBOT_EMBED_KEY" ? (embedKey?.key ?? "") : ""}`), "", ...llmLines(llmKey?.key ?? "")].join("\n");
 
   async function copyEmbedKey() {
     if (!embedKey) return;
@@ -154,7 +154,7 @@ export function BotPrStep() {
         </button>
       </div>
       <EnvKeyList
-        embedKey={embedRow}
+        embedKeys={embedRows}
         onCopyEmbedKey={copyEmbedKey}
         llmKey={
           llmKey
