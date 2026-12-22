@@ -17,6 +17,10 @@ const TONE_RULE: Record<BotTone, string> = {
   concise: "간결한 말투로",
 };
 
+// 서버 제한 (Obot-Server app/routers/bots.py): 넘으면 400 으로 거절한다
+export const BOT_NAME_MAX = 100;
+export const BOT_ROLE_MAX = 1000;
+
 export interface PromptInput {
   name: string;
   role: string;

@@ -33,6 +33,17 @@ describe("BotList 빈 화면", () => {
   });
 });
 
+// Next 16 은 나간 화면을 숨겨 두었다가 새 목록을 넣어 다시 보여 준다: 처음 받은 목록에 머물면 새 봇이 안 보인다
+describe("BotList 다시 왔을 때", () => {
+  it("서버에서 새 목록이 오면 새로 만든 봇도 보여 준다", () => {
+    const { rerender } = render(<BotList initialBots={[mockBots[0]]} rags={mockRags} />);
+    expect(screen.getByText(/^봇 1개/)).toBeInTheDocument();
+    rerender(<BotList initialBots={[mockBots[0], mockBots[1]]} rags={mockRags} />);
+    expect(screen.getByText(/^봇 2개/)).toBeInTheDocument();
+    expect(screen.getByText(mockBots[1].name)).toBeInTheDocument();
+  });
+});
+
 describe("BotList PR 보내기 실패", () => {
   it("PR을 보내지 못하면 확인 창에서 알려 주고 다시 누를 수 있다", async () => {
     vi.mocked(sendBotPr).mockRejectedValueOnce(new Error("server down"));

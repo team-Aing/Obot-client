@@ -108,7 +108,7 @@ export function PrCreation({ envText, onBack }: { envText: string; onBack: () =>
             <Image unoptimized src="/icons/spinner-lg.svg" alt="" width={56} height={56} className="animate-spin" />
           </span>
           <Heading title="PR을 만들고 있어요">
-            보통 30초 안에 끝나요.
+            보통 1~3분 걸려요. 문서가 많으면 더 걸릴 수 있어요.
             <br />
             창을 닫아도 계속 진행돼요.
           </Heading>

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Wizard } from "@/components/wizard";
+import { Wizard, useWizardDraft } from "@/components/wizard";
 import { generatePrompt, saveBot } from "@/lib/api/bot";
+import { ApiError } from "@/lib/api/client";
 import { startRag } from "@/lib/api/rag";
 import { INITIAL_BOT_DRAFT } from "../../draft";
 import { BOT_WIZARD_STEPS } from "../../steps";
@@ -168,5 +170,71 @@ describe("BotPromptStep 봇 이름 고치기", () => {
     expect(screen.getByText(/이전 이름 '쇼핑 도우미'/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("시스템 프롬프트"), { target: { value: "너는 카봇이야." } });
     expect(screen.queryByText(/이전 이름/)).not.toBeInTheDocument();
+  });
+});
+
+// Next 16 은 나간 단계를 지우지 않고 숨겨 둔다(Activity): 숨겨 둔 상태가 남아 다음 프롬프트를 막으면 안 된다
+describe("BotPromptStep 나갔다가 다시 왔을 때", () => {
+  function Role() {
+    const { setDraft } = useWizardDraft<typeof draft>();
+    return <button onClick={() => setDraft({ role: "바꾼 역할", prompt: "" })}>역할 고치기</button>;
+  }
+  const ui = (mode: "visible" | "hidden") => (
+    <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={{ ...draft, prompt: "" }} autoNext={false}>
+      <Role />
+      <Activity mode={mode}>
+        <BotPromptStep />
+      </Activity>
+    </Wizard>
+  );
+  const prompt = () => screen.findByLabelText("시스템 프롬프트");
+
+  it("역할을 고치고 다시 오면 새 역할로 프롬프트를 만든다", async () => {
+    const { rerender } = render(ui("visible"));
+    await prompt();
+    rerender(ui("hidden"));
+    fireEvent.click(screen.getByText("역할 고치기"));
+    vi.mocked(generatePrompt).mockClear();
+    vi.mocked(generatePrompt).mockResolvedValueOnce("새 프롬프트");
+    rerender(ui("visible"));
+    await waitFor(() => expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("새 프롬프트"));
+    expect(generatePrompt).toHaveBeenCalledTimes(1);
+    expect(generatePrompt).toHaveBeenCalledWith(expect.objectContaining({ role: "바꾼 역할" }));
+  });
+
+  it("나가기 전에 부탁한 프롬프트가 늦게 와도 새 프롬프트를 덮지 않는다", async () => {
+    let late: (prompt: string) => void = () => {};
+    vi.mocked(generatePrompt).mockReturnValueOnce(new Promise((r) => (late = r)));
+    const { rerender } = render(ui("visible"));
+    await waitFor(() => expect(generatePrompt).toHaveBeenCalled());
+    rerender(ui("hidden"));
+    vi.mocked(generatePrompt).mockResolvedValueOnce("새 프롬프트");
+    rerender(ui("visible"));
+    await waitFor(() => expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("새 프롬프트"));
+    await act(async () => late("옛 프롬프트"));
+    expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("새 프롬프트");
+  });
+});
+
+describe("BotPromptStep 실패 이유", () => {
+  const fail = async (error: Error) => {
+    vi.mocked(generatePrompt).mockRejectedValueOnce(error);
+    render(
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={{ ...draft, prompt: "" }} autoNext={false}>
+        <BotPromptStep />
+      </Wizard>,
+    );
+    return screen.findByRole("alert");
+  };
+
+  it("서버가 입력을 거절하면 AI 탓으로 돌리지 않고 글자 수 제한을 알려 준다", async () => {
+    const alert = await fail(new ApiError(400, "role: String should have at most 1000 characters", "VALIDATION_ERROR"));
+    expect(alert).toHaveTextContent("이름은 100자, 역할은 1,000자까지");
+    expect(alert).not.toHaveTextContent("AI가 응답하지 않았어요");
+  });
+
+  it("서버가 알려 준 다른 이유는 그대로 보여 준다", async () => {
+    const alert = await fail(new ApiError(429, "이미 초안을 만들고 있어요. 잠시만 기다려 주세요", "RATE_LIMITED"));
+    expect(alert).toHaveTextContent("이미 초안을 만들고 있어요");
   });
 });

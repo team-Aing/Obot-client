@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createContext, Fragment, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
@@ -78,6 +78,7 @@ export function Wizard<T extends object>({
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const showStep = !storageKey || hydrated;
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [run, setRun] = useState(0); // 몇 번째 봇인지: 단계 화면이 들고 있던 상태까지 새로 시작하게 하는 key
 
   // Next 16 은 나간 화면을 숨겨 둔다(Activity). 숨겨질 때 확인 창을 닫아 두어야
   // 다시 들어왔을 때 "그만둘까요?" 창이 떠 있지 않다 (Next 문서 guides/preserving-ui-state).
@@ -85,7 +86,10 @@ export function Wizard<T extends object>({
   useLayoutEffect(
     () => () => {
       setConfirmCancel(false);
-      if (store.finished()) store.reset();
+      if (store.finished()) {
+        store.reset();
+        setRun((n) => n + 1); // 숨겨 둔 단계 화면에 지난 봇의 상태(PR 완료 화면 · 받은 키 등)가 남지 않게
+      }
     },
     [store],
   );
@@ -168,7 +172,7 @@ export function Wizard<T extends object>({
           </ol>
         </div>
 
-        <main className="mx-auto w-full px-4">{showStep ? children : null}</main>
+        <main className="mx-auto w-full px-4">{showStep ? <Fragment key={run}>{children}</Fragment> : null}</main>
 
         {autoNext && next && (
           <div className="mt-10 flex justify-center">
