@@ -293,12 +293,12 @@ export async function deleteRagDocument(ragId: string, docId: string): Promise<v
   return apiFetch(`/rags/${ragId}/documents/${docId}`, { method: "DELETE" });
 }
 
-export async function sendRagChanges(ragId: string): Promise<{ prNumber: number }> {
+export async function sendRagChanges(ragId: string, confirmPublic = false): Promise<{ prNumber: number }> {
   if (USE_MOCK) {
     const rag = MOCK_SAMPLE ? mockRags.find((r) => r.id === ragId) : undefined;
     return { prNumber: (rag?.prNumber ?? 0) + 1 };
   }
-  const { prNumber } = await openPullRequest(ragId, { type: "update" });
+  const { prNumber } = await openPullRequest(ragId, { type: "update", ...(confirmPublic ? { confirmPublic } : {}) });
   return { prNumber };
 }
 

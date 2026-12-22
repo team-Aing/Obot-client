@@ -39,7 +39,7 @@ export interface OpenedPullRequest {
 export type PrProgress = (done: number, total: number) => void;
 
 const POLL_MS = 1500;
-const MAX_POLLS = 80; // 2분
+const MAX_POLLS = 800; // 20분: 문서가 크면 서버가 몇 분 동안 만든다 (명세서 F-07: 정해진 제한 시간 없음)
 
 // 백엔드가 붙이는 파일 종류 (Obot-Server app/pipeline/files.py)
 const FILE_TAG: Record<string, PrFileTag> = {

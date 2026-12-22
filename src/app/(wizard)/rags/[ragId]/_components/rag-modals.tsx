@@ -242,6 +242,43 @@ function RenameForm({
   );
 }
 
+// 공개 레포에 변경사항 PR 을 보내기 전 확인 (봇 만들기의 PR 단계와 같은 문구)
+export function PublicRepoModal({
+  open,
+  repo,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  repo: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onOpenChange={(next) => !next && onCancel()}
+      title="공개 레포예요. 문서가 그대로 공개돼요"
+      description={
+        <>
+          {repo}는 누구나 볼 수 있는 레포예요.
+          <br />
+          바뀐 문서 내용도 PR에 그대로 들어가서 누구나 볼 수 있어요.
+        </>
+      }
+    >
+      <ModalActions>
+        <ModalButton variant="secondary" onClick={onCancel}>
+          취소
+        </ModalButton>
+        <ModalButton variant="dark" onClick={onConfirm}>
+          공개돼도 괜찮아요
+        </ModalButton>
+      </ModalActions>
+    </Modal>
+  );
+}
+
 // Figma "상세 · 문서 삭제 확인"
 export function DeleteDocumentModal({
   doc,

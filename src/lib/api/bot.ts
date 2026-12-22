@@ -240,10 +240,10 @@ export function botPrPlan(bot: Pick<Bot, "slug">) {
 }
 
 /** 봇 PR: 연결된 RAG 의 pull-requests 에 type bot 으로 보낸다. 목록에는 rag_id 가 없어 상세에서 찾는다 */
-export async function sendBotPr(botId: string): Promise<{ prNumber: number }> {
+export async function sendBotPr(botId: string, confirmPublic = false): Promise<{ prNumber: number }> {
   if (USE_MOCK) return { prNumber: 13 };
   const bot = await apiFetch<RawBotDetail>(`/bots/${botId}`);
-  const { prNumber } = await openPullRequest(bot.ragId, { type: "bot", botId });
+  const { prNumber } = await openPullRequest(bot.ragId, { type: "bot", botId, ...(confirmPublic ? { confirmPublic } : {}) });
   return { prNumber };
 }
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sendBotPr } from "@/lib/api/bot";
+import { ApiError } from "@/lib/api/client";
 import { mockBots, mockRags } from "@/lib/mocks";
 import { BotList } from "./bot-list";
 
@@ -45,6 +46,24 @@ describe("BotList 다시 왔을 때", () => {
 });
 
 describe("BotList PR 보내기 실패", () => {
+  it("공개 레포면 확인을 받고, 확인하면 공개 확인과 함께 다시 보낸다", async () => {
+    vi.mocked(sendBotPr)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError(400, "공개 레포", "VALIDATION_ERROR", true))
+      .mockResolvedValueOnce({ prNumber: 17 });
+    const bot = { ...mockBots[0], status: "modified" as const };
+    render(<BotList initialBots={[bot]} rags={mockRags} />);
+    fireEvent.click(screen.getByRole("button", { name: "PR 보내기" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "PR 보내기" }));
+    const confirm = await within(dialog).findByRole("button", { name: "공개돼도 괜찮아요" });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("공개 레포예요");
+    expect(sendBotPr).toHaveBeenLastCalledWith(bot.id, false);
+    fireEvent.click(confirm);
+    expect(await screen.findByText(/PR #17을/)).toBeInTheDocument();
+    expect(sendBotPr).toHaveBeenLastCalledWith(bot.id, true);
+  });
+
   it("PR을 보내지 못하면 확인 창에서 알려 주고 다시 누를 수 있다", async () => {
     vi.mocked(sendBotPr).mockRejectedValueOnce(new Error("server down"));
     const pendingBot = { ...mockBots[0], status: "draft" as const };

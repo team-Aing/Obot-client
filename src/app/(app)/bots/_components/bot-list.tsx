@@ -10,6 +10,7 @@ import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { botPrPlan, sendBotPr } from "@/lib/api/bot";
+import { apiErrorMessage, needsPublicConfirm } from "@/lib/api/client";
 import { josa } from "@/lib/text";
 import { botStatusBadge, isBotPending, type StatusTone } from "@/lib/status";
 import type { Bot, Rag } from "@/lib/types";
@@ -60,6 +61,7 @@ export function BotList({
   const [confirming, setConfirming] = useState<Bot | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [askPublic, setAskPublic] = useState(false); // 공개 레포라 한 번 더 확인받는 중
   const [toast, setToast] = useState<{
     message: string;
     action?: { label: string; href?: string; onClick?: () => void };
@@ -89,6 +91,7 @@ export function BotList({
   function closeConfirm() {
     setConfirming(null);
     setSendError(null);
+    setAskPublic(false);
   }
 
   async function send(bot: Bot) {
@@ -96,9 +99,10 @@ export function BotList({
     setSendError(null);
     let prNumber: number;
     try {
-      ({ prNumber } = await sendBotPr(bot.id));
-    } catch {
-      setSendError("PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.");
+      ({ prNumber } = await sendBotPr(bot.id, askPublic));
+    } catch (e) {
+      if (needsPublicConfirm(e)) setAskPublic(true);
+      else setSendError(apiErrorMessage(e, "PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요."));
       return;
     } finally {
       setSending(false);
@@ -109,7 +113,7 @@ export function BotList({
         b.id === bot.id ? { ...b, status: "pr_open", prNumber } : b,
       ),
     );
-    setConfirming(null);
+    closeConfirm();
     setToast({
       message: `PR #${prNumber}을 ${repo ?? "레포"}에 보냈어요`,
       action: repo
@@ -264,6 +268,9 @@ export function BotList({
                 </div>
               ))}
             </dl>
+            {askPublic && (
+              <ErrorText>공개 레포예요. PR에 들어가는 봇 프롬프트를 누구나 볼 수 있어요. 그래도 보낼까요?</ErrorText>
+            )}
             {sendError && <ErrorText>{sendError}</ErrorText>}
             <ModalActions>
               <ModalButton
@@ -280,7 +287,7 @@ export function BotList({
                   width={13.33}
                   height={13.33}
                 />
-                PR 보내기
+                {askPublic ? "공개돼도 괜찮아요" : "PR 보내기"}
               </ModalButton>
             </ModalActions>
           </>
