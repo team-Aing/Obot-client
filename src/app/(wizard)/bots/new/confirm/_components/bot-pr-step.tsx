@@ -13,7 +13,7 @@ import { PrCreation } from "./pr-creation";
 
 const llmLines = (obotLlmKey: string) => [
   "# 답변 LLM — 쓰는 것 하나만 채워요",
-  ...LLM_KEYS.map((k) => `${k.name}=${k.name === "OBOT_LLM_KEY" ? obotLlmKey : ""}`),
+  ...LLM_KEYS.filter((k) => !k.soon).map((k) => `${k.name}=${k.name === "OBOT_LLM_KEY" ? obotLlmKey : ""}`),
 ];
 
 // Figma "pr생성" (356:179, 옛 키 영역 대안 A) · "pr생성 · 키 복사됨"
