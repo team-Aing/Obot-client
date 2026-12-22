@@ -101,6 +101,13 @@ describe("RepoStep 이미 쓰는 레포", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "계속", hidden: true })).toBeEnabled());
   });
 
+  it("다른 탭에서 이미 지운 데이터(404)면 지운 것으로 본다", async () => {
+    refresh.mockClear();
+    vi.mocked(deleteRag).mockRejectedValueOnce(new ApiError(404, "RAG를 찾을 수 없어요", "NOT_FOUND"));
+    await openDelete();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
   it("지우지 못하면 서버가 알려 준 이유를 보여 준다", async () => {
     vi.mocked(deleteRag).mockRejectedValueOnce(new ApiError(409, "봇을 먼저 삭제해 주세요", "CONFLICT"));
     await openDelete();

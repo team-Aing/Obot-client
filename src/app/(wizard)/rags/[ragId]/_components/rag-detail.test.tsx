@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api/rag", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/rag")>()),
   addRagDocument: vi.fn(),
-  deleteRag: vi.fn(),
+  deleteRag: vi.fn(async () => {}),
   deleteRagDocument: vi.fn(),
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),

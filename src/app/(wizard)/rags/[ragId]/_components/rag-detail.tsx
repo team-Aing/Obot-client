@@ -321,7 +321,10 @@ export function RagDetail({ rag }: { rag: Rag }) {
       <DeleteRagModal
         rag={removing ? rag : null}
         onCancel={() => setRemoving(false)}
-        onDeleted={() => router.push("/rags")}
+        onDeleted={() => {
+          setRemoving(false); // 뒤로 가기로 돌아와도 창이 다시 열려 있지 않게
+          router.push("/rags");
+        }}
       />
       <AddDocumentModal
         open={adding}
