@@ -126,3 +126,47 @@ describe("BotPromptStep 이 RAG 를 먼저 만들기", () => {
     expect(generatePrompt).toHaveBeenCalledWith(expect.objectContaining({ ragId: "rag_7", documentIds: ["doc_1"] }));
   });
 });
+
+describe("BotPromptStep 봇 이름 고치기", () => {
+  function renderStep(patch: Partial<typeof draft> & { promptName?: string } = {}) {
+    render(
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={{ ...draft, ...patch }} autoNext={false}>
+        <BotPromptStep />
+      </Wizard>,
+    );
+  }
+  const rename = (value: string) => fireEvent.change(screen.getByLabelText("봇 이름"), { target: { value } });
+
+  it("이름을 고쳐도 다듬은 프롬프트는 그대로 두고, 다시 만들면 새 이름으로 요청한다", async () => {
+    vi.mocked(generatePrompt).mockClear();
+    renderStep();
+    rename("카봇");
+    expect(screen.getByLabelText("봇 이름")).toHaveValue("카봇");
+    expect(screen.getByLabelText("시스템 프롬프트")).toHaveValue("너는 쇼핑 도우미야.");
+    expect(generatePrompt).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 만들기" }));
+    expect(screen.queryByLabelText("봇 이름")).not.toBeInTheDocument(); // 만드는 중에는 못 고친다
+    await screen.findByLabelText("시스템 프롬프트");
+    expect(generatePrompt).toHaveBeenCalledWith(expect.objectContaining({ name: "카봇" }));
+  });
+
+  it("이름을 비우면 다음으로 가거나 다시 만들 수 없고, 입력 단계로 튕기지도 않는다", () => {
+    replace.mockClear();
+    renderStep();
+    rename(" ");
+    expect(screen.getByRole("button", { name: "임베딩 고르러 가기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "다시 만들기" })).toBeDisabled();
+    expect(screen.getByText("봇 이름을 적어 주세요")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("프롬프트에 옛 이름이 남아 있으면 알려 주고, 프롬프트에서 고치면 사라진다", () => {
+    renderStep({ promptName: "쇼핑 도우미" });
+    expect(screen.queryByText(/이전 이름/)).not.toBeInTheDocument();
+    rename("카봇");
+    expect(screen.getByText(/이전 이름 '쇼핑 도우미'/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("시스템 프롬프트"), { target: { value: "너는 카봇이야." } });
+    expect(screen.queryByText(/이전 이름/)).not.toBeInTheDocument();
+  });
+});
