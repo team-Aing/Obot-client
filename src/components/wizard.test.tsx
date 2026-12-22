@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { Activity, useEffect } from "react";
+import { Activity, useEffect, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -249,5 +249,26 @@ describe("Wizard 입력값 저장", () => {
     fireEvent.change(screen.getByLabelText("이름"), { target: { value: "새 봇" } });
     expect(window.sessionStorage.getItem(KEY)).toContain("새 봇");
   });
-});
 
+  it("다 만든 뒤 떠나면 단계 화면이 들고 있던 상태(PR 완료 화면 등)도 새로 시작한다", () => {
+    function Step() {
+      const { finishDraft } = useWizardDraft<Draft>();
+      const [done, setDone] = useState(false);
+      return done ? <p>PR 완료</p> : <button onClick={() => { finishDraft(); setDone(true); }}>PR 생성</button>;
+    }
+    const ui = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={INITIAL} autoNext={false} storageKey={KEY}>
+          <Step />
+        </Wizard>
+      </Activity>
+    );
+    const { rerender } = render(ui("visible"));
+    fireEvent.click(screen.getByRole("button", { name: "PR 생성" }));
+    expect(screen.getByText("PR 완료")).toBeInTheDocument();
+    rerender(ui("hidden"));
+    rerender(ui("visible"));
+    expect(screen.getByRole("button", { name: "PR 생성" })).toBeInTheDocument();
+    expect(screen.queryByText("PR 완료")).not.toBeInTheDocument();
+  });
+});

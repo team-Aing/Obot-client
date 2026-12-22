@@ -24,3 +24,19 @@ describe("BotForm", () => {
     expect(screen.queryByText(/RAG/)).not.toBeInTheDocument();
   });
 });
+
+// 서버 제한(이름 100자 · 역할 1,000자)을 넘겨 다음 단계에서 실패하지 않게 입력칸에서 막는다
+describe("BotForm 글자 수", () => {
+  it("이름은 100자, 역할은 1,000자까지만 적을 수 있다", () => {
+    render(<BotForm value={VALUE} onChange={vi.fn()} />);
+    expect(screen.getByLabelText("봇 이름")).toHaveAttribute("maxlength", "100");
+    expect(screen.getByLabelText("봇 역할")).toHaveAttribute("maxlength", "1000");
+    expect(screen.queryByText(/자까지 쓸 수 있어요/)).not.toBeInTheDocument();
+  });
+
+  it("끝까지 채우면 더 못 쓰는 이유를 알려 준다", () => {
+    render(<BotForm value={{ ...VALUE, name: "가".repeat(100), role: "나".repeat(1000) }} onChange={vi.fn()} />);
+    expect(screen.getByText("이름은 100자까지 쓸 수 있어요")).toBeInTheDocument();
+    expect(screen.getByText("역할은 1,000자까지 쓸 수 있어요")).toBeInTheDocument();
+  });
+});

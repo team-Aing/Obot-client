@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { useCallback, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
+import { getBranches } from "@/lib/api/repo";
 import { setRagTarget } from "@/lib/api/rag";
 import type { Repo } from "@/lib/types";
 import { RepoStep } from "./repo-step";
@@ -11,6 +12,10 @@ const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
 vi.mock("@/lib/api/rag", () => ({ setRagTarget: vi.fn(async () => {}) }));
+vi.mock("@/lib/api/repo", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/repo")>()),
+  getBranches: vi.fn(async () => ["main"]),
+}));
 vi.mock("@/components/wizard", () => ({
   WizardHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
   useWizardDraft: () => {
@@ -150,5 +155,32 @@ describe("RepoStep 레포 없을 때 돌아오면", () => {
     render(<RepoStep repos={repos} />);
     document.dispatchEvent(new Event("visibilitychange"));
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("RepoStep 앱 연결 안내", () => {
+  const noApp = [{ ...repos[1], hasApp: false }];
+
+  // obot_rag/__init__.py 는 비어 있다: 서버(Obot-Server app/pipeline/files.py)가 넣는 줄과 같아야 한다
+  it("직접 넣을 코드는 서버가 PR에 넣는 import 줄과 같다", () => {
+    render(<RepoStep repos={repos} />);
+    expect(screen.getByText("+ from obot_rag.router import router as obot_router")).toBeInTheDocument();
+  });
+
+  it("빈 레포면 PR을 만들 수 없다고 알리고 넘어가지 못하게 한다", async () => {
+    vi.mocked(getBranches).mockResolvedValueOnce([]);
+    render(<RepoStep repos={noApp} />);
+    fireEvent.click(screen.getByRole("radio"));
+    expect(await screen.findByText("아직 커밋이 없는 빈 레포예요")).toBeInTheDocument();
+    expect(screen.queryByText(/PR은 그대로 만들 수 있어요/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "계속" })).toBeDisabled();
+  });
+
+  it("브랜치를 확인하지 못했거나 커밋이 있으면 앱만 못 찾았다고 알린다", async () => {
+    vi.mocked(getBranches).mockRejectedValueOnce(new Error("down"));
+    render(<RepoStep repos={noApp} />);
+    fireEvent.click(screen.getByRole("radio"));
+    expect(await screen.findByText(/PR은 그대로 만들 수 있어요/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "계속" })).toBeEnabled());
   });
 });

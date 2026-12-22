@@ -13,13 +13,23 @@ export function romanize(text: string) {
   }).join("");
 }
 
-/** RAG 이름 → OBot 이 만들 브랜치 이름 (상품 안내 → obot/sangpum-annae) */
+const SLUG_MAX = 100; // 서버의 봇 주소 길이 제한 (Obot-Server app/slugs.py)
+
+/** 길면 되도록 낱말 사이(-)에서 자른다 */
+function cutSlug(slug: string) {
+  if (slug.length <= SLUG_MAX) return slug;
+  const cut = slug.slice(0, SLUG_MAX);
+  const lastWord = slug[SLUG_MAX] === "-" ? -1 : cut.lastIndexOf("-");
+  return (lastWord > 0 ? cut.slice(0, lastWord) : cut).replace(/-$/, "");
+}
+
+/** RAG 이름 → OBot 이 만들 브랜치 이름 (상품 안내 → obot/sangpum-annae). obot/ 뒤는 봇 주소로도 쓴다 */
 export function branchNameFor(name: string) {
   const slug = romanize(name)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `obot/${slug || "new-rag"}`;
+  return `obot/${cutSlug(slug) || "new-rag"}`;
 }
 
 /** 받침이 있으면 a, 없으면 b (이/가 · 을/를 · 으로/로) */

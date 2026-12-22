@@ -15,6 +15,14 @@ describe("branchNameFor", () => {
     expect(branchNameFor("  Shop FAQ!! ")).toBe("obot/shop-faq");
     expect(branchNameFor("")).toBe("obot/new-rag");
   });
+
+  // 서버의 봇 주소(slug)는 100자까지: 한글 100자를 로마자로 바꾸면 훌쩍 넘는다
+  it("긴 이름은 봇 주소가 100자를 넘지 않게, 되도록 낱말 사이에서 자른다", () => {
+    const slug = (name: string) => branchNameFor(name).slice("obot/".length);
+    expect(slug("상".repeat(100))).toHaveLength(100);
+    expect(slug(`${"a".repeat(60)} ${"b".repeat(60)}`)).toBe("a".repeat(60));
+    expect(slug(`${"a".repeat(100)} b`)).toBe("a".repeat(100));
+  });
 });
 
 describe("timeAgo", () => {
