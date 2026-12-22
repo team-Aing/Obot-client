@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { cn } from "cn";
 import { Toast } from "@/components/ui/toast";
-import { apiErrorMessage } from "@/lib/api/client";
+import { apiErrorMessage, needsPublicConfirm } from "@/lib/api/client";
 import {
   deleteRagDocument,
   replaceRagDocument,
@@ -15,7 +15,7 @@ import {
 import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
 import { josa } from "@/lib/text";
 import type { Rag, RagDocument } from "@/lib/types";
-import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, ReissueKeyModal, RenameDocumentModal } from "./rag-modals";
+import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, PublicRepoModal, ReissueKeyModal, RenameDocumentModal } from "./rag-modals";
 
 type DocState = RagDocument & { added?: boolean; renamed?: boolean };
 
@@ -34,6 +34,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DocState | null>(null);
   const [renaming, setRenaming] = useState<DocState | null>(null);
+  const [askPublic, setAskPublic] = useState(false);
   const [reissuing, setReissuing] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
 
@@ -90,14 +91,16 @@ export function RagDetail({ rag }: { rag: Rag }) {
     }, "문서를 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
 
-  async function handleSend() {
+  async function handleSend(confirmPublic = false) {
     setBusy(true);
+    setAskPublic(false);
     try {
-      const { prNumber } = await sendRagChanges(rag.id);
+      const { prNumber } = await sendRagChanges(rag.id, confirmPublic);
       setSentPr(prNumber);
       setToast({ message: `변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요` });
-    } catch {
-      setToast({ message: "PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    } catch (e) {
+      if (needsPublicConfirm(e)) setAskPublic(true);
+      else setToast({ message: apiErrorMessage(e, "PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요."), tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -247,7 +250,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
             ) : (
               <button
                 type="button"
-                onClick={handleSend}
+                onClick={() => handleSend()}
                 disabled={busy}
                 className="h-[45.41px] w-[174.09px] rounded-[13.25px] bg-app-btn text-[15.14px] text-white disabled:opacity-40"
               >
@@ -320,6 +323,12 @@ export function RagDetail({ rag }: { rag: Rag }) {
           markChanged(docs.map((d) => (d.id === docId ? { ...d, name, renamed: true } : d)));
           setRenaming(null);
         }}
+      />
+      <PublicRepoModal
+        open={askPublic}
+        repo={rag.repo}
+        onCancel={() => setAskPublic(false)}
+        onConfirm={() => handleSend(true)}
       />
       <DeleteDocumentModal
         doc={deleting}

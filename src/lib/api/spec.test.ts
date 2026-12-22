@@ -581,6 +581,14 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     });
   });
 
+  it("공개 레포라 거절되면 확인이 필요한 에러로 알린다", async () => {
+    stubApi(() => Response.json({ error: { code: "VALIDATION_ERROR", message: "공개", public_repo: true } }, { status: 400 }));
+    const { openPullRequest } = await import("./pull-request");
+    const { needsPublicConfirm } = await import("./client");
+    const error = await openPullRequest("rag_1", { type: "update" }).catch((e: unknown) => e);
+    expect(needsPublicConfirm(error)).toBe(true);
+  });
+
   it("공개 레포 확인은 confirm_public 으로 보낸다", async () => {
     const calls = stubApi(() => ({ pr_id: "pr_1", status: "open", number: 1, files: [] }));
     const { openPullRequest } = await import("./pull-request");

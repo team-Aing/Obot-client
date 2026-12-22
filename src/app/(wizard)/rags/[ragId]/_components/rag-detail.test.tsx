@@ -112,6 +112,19 @@ describe("RagDetail 실패", () => {
   const rag = mockRags[0];
   const fail = () => Promise.reject(new Error("server down"));
 
+  it("공개 레포면 확인을 받고, 확인하면 공개 확인과 함께 다시 보낸다", async () => {
+    vi.mocked(sendRagChanges)
+      .mockRejectedValueOnce(new ApiError(400, "공개 레포", "VALIDATION_ERROR", true))
+      .mockResolvedValueOnce({ prNumber: 17 });
+    render(<RagDetail rag={rag} />);
+    fireEvent.click(screen.getByRole("button", { name: "변경사항 PR 보내기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("공개 레포예요");
+    fireEvent.click(within(dialog).getByRole("button", { name: "공개돼도 괜찮아요" }));
+    expect(await screen.findByRole("link", { name: "GitHub에서 보기" })).toHaveAttribute("href", expect.stringContaining("/pull/17"));
+    expect(sendRagChanges).toHaveBeenLastCalledWith(rag.id, true);
+  });
+
   it("변경사항 PR을 보내지 못하면 알려 주고 다시 누를 수 있다", async () => {
     vi.mocked(sendRagChanges).mockImplementationOnce(fail);
     render(<RagDetail rag={rag} />);

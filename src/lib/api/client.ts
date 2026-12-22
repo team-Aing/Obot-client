@@ -28,6 +28,7 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public code?: string,
+    public publicRepo = false, // 공개 레포라 confirm_public 확인이 필요하다
   ) {
     super(message);
     this.name = "ApiError";
@@ -39,13 +40,16 @@ export function apiErrorMessage(e: unknown, fallback: string) {
   return e instanceof ApiError && e.code ? e.message : fallback;
 }
 
+/** 공개 레포라 사용자의 확인을 받고 다시 보내야 하는 에러 */
+export const needsPublicConfirm = (e: unknown) => e instanceof ApiError && e.publicRepo;
+
 async function toApiError(res: Response) {
   const text = await res.text().catch(() => "");
   try {
-    const body = JSON.parse(text) as { error?: { code?: unknown; message?: unknown } };
+    const body = JSON.parse(text) as { error?: { code?: unknown; message?: unknown; public_repo?: unknown } };
     const code = typeof body.error?.code === "string" ? body.error.code : undefined;
     const message = typeof body.error?.message === "string" ? body.error.message : undefined;
-    if (code || message) return new ApiError(res.status, message ?? res.statusText, code);
+    if (code || message) return new ApiError(res.status, message ?? res.statusText, code, body.error?.public_repo === true);
   } catch {
     // JSON 이 아니면 본문 글자 그대로
   }
