@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
-import { addRagDocument, deleteRagDocument, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
+import { addRagDocument, deleteRag, deleteRagDocument, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
 import { RagDetail } from "./rag-detail";
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api/rag", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/rag")>()),
   addRagDocument: vi.fn(),
+  deleteRag: vi.fn(async () => {}),
   deleteRagDocument: vi.fn(),
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),
@@ -18,6 +21,16 @@ vi.mock("@/lib/data-file", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data-file")>()),
   inspectDataFile: vi.fn(async (f: File) => ({ fileName: f.name, ext: "CSV" as const, recordCount: 3, fieldCount: 2 })),
 }));
+
+describe("RagDetail 데이터 삭제", () => {
+  it("확인하면 지우고 목록으로 돌아간다", async () => {
+    render(<RagDetail rag={mockRags[0]} />);
+    fireEvent.click(screen.getByRole("button", { name: "이 데이터 삭제" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "삭제하기" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/rags"));
+    expect(deleteRag).toHaveBeenCalledWith(mockRags[0].id);
+  });
+});
 
 // Figma "상세 · 문서 목록 (한 칸)": 흰 카드 한 칸에 문서를 가로로 나란히
 describe("RagDetail 문서 목록", () => {

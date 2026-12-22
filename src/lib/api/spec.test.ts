@@ -516,6 +516,13 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     expect(calls[0]).toMatchObject({ method: "DELETE", path: "/rags/rag_1" });
   });
 
+  it("데이터 삭제는 레포에 보낸 것도 지운다고 밝힌다 (?shipped=true)", async () => {
+    const calls = stubApi(() => undefined);
+    const { deleteRag } = await import("./rag");
+    await deleteRag("rag_1");
+    expect(calls[0]).toMatchObject({ method: "DELETE", path: "/rags/rag_1?shipped=true" });
+  });
+
   const botInput = {
     ragId: "rag_1",
     documentIds: ["doc_1", "doc_2"],

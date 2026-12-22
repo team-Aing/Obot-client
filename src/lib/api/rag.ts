@@ -247,6 +247,12 @@ export async function cancelRag(ragId: string): Promise<void> {
   await apiFetch(`/rags/${ragId}`, { method: "DELETE" });
 }
 
+/** 데이터 삭제. 레포에 보낸 데이터도 지운다 (열린 PR 이나 봇이 남아 있으면 409) */
+export async function deleteRag(ragId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(`/rags/${ragId}?shipped=true`, { method: "DELETE" });
+}
+
 // 아래 문서 변경은 OBot 인덱스에 바로 반영되고, 레포에는 sendRagChanges 로 PR 을 보내야 반영된다
 
 export async function addRagDocument(ragId: string, input: UploadRagDocument): Promise<RagDocument> {

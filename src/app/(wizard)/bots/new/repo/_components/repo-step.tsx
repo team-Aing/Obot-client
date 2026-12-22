@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "cn";
+import { DeleteRagModal } from "@/components/delete-rag-modal";
 import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { ErrorText } from "@/components/ui/error-text";
 import { ApiError } from "@/lib/api/client";
@@ -48,7 +49,8 @@ export function RepoStep({
 
   const selected = repos.find((r) => r.fullName === draft.repo);
   const appPath = selected?.appPath ?? DEFAULT_APP_PATH;
-  const takenBy = selected?.usedBy && selected.usedBy.ragId !== draft.ragId ? selected.usedBy.name : null;
+  const takenBy = selected?.usedBy && selected.usedBy.ragId !== draft.ragId ? selected.usedBy : null;
+  const [freeing, setFreeing] = useState(false); // 이 레포를 잡고 있는 내 데이터를 지우는 확인 창
   const branchError = selected ? branchProblem(draft.baseBranch, draft.newBranch) : null;
   const isEmpty = Boolean(selected) && emptyRepo === selected?.fullName;
   const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
@@ -133,6 +135,15 @@ export function RepoStep({
   return (
     <div className="mx-auto max-w-[642.4px] pt-7">
       <Toast message={toast} onClose={closeToast} />
+      <DeleteRagModal
+        rag={freeing && takenBy ? { id: takenBy.ragId, name: takenBy.name } : null}
+        onCancel={() => setFreeing(false)}
+        onDeleted={() => {
+          setFreeing(false);
+          setToast("데이터를 삭제했어요. 이제 이 레포를 쓸 수 있어요");
+          router.refresh();
+        }}
+      />
       <WizardHeading title="어디로 PR을 보낼까요?">내 GitHub 레포와 PR을 받을 브랜치를 골라요.</WizardHeading>
 
       {connectUrl ? (
@@ -241,9 +252,18 @@ export function RepoStep({
           )}
 
           {takenBy && (
-            <ErrorText className="mt-3 px-5">
-              이 레포는 이미 “{takenBy}” 데이터가 쓰고 있어요. 레포 하나에는 데이터 하나만 연결할 수 있어서 다른 레포를 골라 주세요.
-            </ErrorText>
+            <div className="mt-3 px-5">
+              <ErrorText>
+                이 레포는 이미 “{takenBy.name}” 데이터가 쓰고 있어요. 다른 레포를 고르거나, 더 쓰지 않는 데이터면 삭제하고 이 레포를 다시 쓸 수 있어요.
+              </ErrorText>
+              <button
+                type="button"
+                onClick={() => setFreeing(true)}
+                className="mt-2 text-[13px] font-semibold text-app-danger underline"
+              >
+                “{takenBy.name}” 데이터 삭제하기
+              </button>
+            </div>
           )}
 
           <SectionLabel>브랜치</SectionLabel>
