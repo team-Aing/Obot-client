@@ -71,6 +71,7 @@ export const toSnake = (value: unknown) => convertKeys(value, (k) => k.replace(/
 export interface ApiInit {
   method?: string;
   json?: unknown; // snake_case 로 바꿔 JSON 으로 보낸다
+  public?: boolean; // 로그인 없이 부르는 API: CSRF 토큰(로그인 필요)을 받지 않는다
   form?: FormData; // multipart (파일 업로드). Content-Type 은 브라우저가 boundary 와 함께 붙인다
 }
 
@@ -125,7 +126,7 @@ function getCsrfToken(): Promise<string> {
 }
 
 export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
-  if (!isWrite(init.method)) return parse<T>(await send(path, init));
+  if (init.public || !isWrite(init.method)) return parse<T>(await send(path, init));
 
   const token = await getCsrfToken();
   const res = await send(path, init, token);

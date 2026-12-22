@@ -58,6 +58,19 @@ describe("GuideChat", () => {
     expect(await screen.findByText(/OBot LLM은 무료/)).toBeInTheDocument();
   });
 
+  it("답을 받은 앞 대화만 다음 질문과 함께 보낸다", async () => {
+    vi.mocked(askGuide).mockResolvedValueOnce("첫 답").mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("셋째 답");
+    const input = open();
+    for (const [question, shown] of [["하나", "첫 답"], ["둘", /답을 가져오지 못했어요/], ["셋", "셋째 답"]] as const) {
+      ask(input, question);
+      await screen.findByText(shown);
+    }
+    expect(askGuide).toHaveBeenLastCalledWith("셋", [
+      { role: "user", content: "하나" },
+      { role: "assistant", content: "첫 답" },
+    ]);
+  });
+
   it("Esc 로 닫으면 버튼으로 초점이 돌아가고, 다시 열면 대화가 남아 있다", async () => {
     const input = open();
     ask(input, "무료야?");
