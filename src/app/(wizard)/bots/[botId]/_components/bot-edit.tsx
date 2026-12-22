@@ -9,6 +9,7 @@ import { BotForm, type BotFormValue } from "@/components/bot-form";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { deleteBot, generatePrompt, saveBot } from "@/lib/api/bot";
+import { apiErrorMessage } from "@/lib/api/client";
 import { TimeAgo } from "@/components/time-ago";
 import { josa } from "@/lib/text";
 import { botStatusBadge, type StatusTone } from "@/lib/status";
@@ -30,7 +31,7 @@ function statusBadge(bot: Bot): [string, string] {
 }
 
 // isLastBot: 데이터를 쓰는 마지막 봇이면 서버가 데이터까지 함께 지운다 (명세서 F-13)
-export function BotEdit({ bot, rags, isLastBot = false }: { bot: Bot; rags: Rag[]; isLastBot?: boolean }) {
+export function BotEdit({ bot, rags, isLastBot }: { bot: Bot; rags: Rag[]; isLastBot: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<BotFormValue>({
     name: bot.name,
@@ -91,10 +92,10 @@ export function BotEdit({ bot, rags, isLastBot = false }: { bot: Bot; rags: Rag[
     setBusy(true);
     setDeleteError(null);
     try {
-      await deleteBot(bot.id);
+      await deleteBot(bot.id, isLastBot);
       router.push("/bots");
-    } catch {
-      setDeleteError("삭제하지 못했어요. 잠시 뒤 다시 해 주세요.");
+    } catch (e) {
+      setDeleteError(apiErrorMessage(e, "삭제하지 못했어요. 잠시 뒤 다시 해 주세요."));
       setBusy(false);
     }
   }
@@ -235,7 +236,7 @@ export function BotEdit({ bot, rags, isLastBot = false }: { bot: Bot; rags: Rag[
               ? "이 봇이 쓰던 문서 · 검색 데이터 · OBot 키도 함께 지워지고 되돌릴 수 없어요."
               : "OBot에서는 바로 사라져요. 데이터는 다른 봇이 쓰고 있어서 남아요."}
             <br />
-            레포에 이미 들어간 파일은 그대로 남으니 GitHub에서 지워 주세요.
+            레포에 들어간 파일과 열려 있는 PR은 그대로 남으니 GitHub에서 정리해 주세요.
           </>
         }
       >

@@ -46,7 +46,7 @@ export function DeleteRagModal({
       description="문서 · 봇 · OBot 키가 모두 지워지고 되돌릴 수 없어요. 레포에 보낸 데이터라면 봇을 먼저 삭제해야 해요."
     >
       <p className="rounded-[10px] bg-app-danger-soft px-[14px] py-3 text-[13px] leading-[1.6] text-app-danger-text">
-        이 데이터의 OBot 키를 쓰는 챗봇은 바로 멈춰요. 레포에 머지된 코드는 그대로 남으니, 같은 레포로 다시 만들려면 GitHub에서 obot_rag 폴더를 먼저 지워 주세요.
+        이 데이터의 OBot 키를 쓰는 챗봇은 바로 멈춰요. 레포에 머지된 코드와 열려 있는 PR은 그대로 남으니, PR은 닫고 같은 레포로 다시 만들려면 GitHub에서 obot_rag 폴더를 먼저 지워 주세요.
       </p>
       {error && <ErrorText>{error}</ErrorText>}
       <ModalActions>

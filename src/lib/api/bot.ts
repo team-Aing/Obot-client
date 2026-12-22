@@ -247,7 +247,8 @@ export async function sendBotPr(botId: string, confirmPublic = false): Promise<{
   return { prNumber };
 }
 
-export async function deleteBot(botId: string): Promise<void> {
+/** withData: 마지막 봇이라 데이터까지 지운다고 알렸을 때만 true. 알리지 않은 마지막 봇은 서버가 409 로 막는다 */
+export async function deleteBot(botId: string, withData: boolean): Promise<void> {
   if (USE_MOCK) return;
-  return apiFetch(`/bots/${botId}`, { method: "DELETE" });
+  return apiFetch(`/bots/${botId}${withData ? "?with_data=true" : ""}`, { method: "DELETE" });
 }
