@@ -487,7 +487,7 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
   it("② 데이터 이름은 PATCH /rags/{id} 에 name 만 보낸다", async () => {
     const calls = stubApi(() => ({ rag_id: "rag_1", name: "상품 안내", suggested_branch: "obot/sangpum-annae" }));
     const { nameRag } = await import("./rag");
-    await nameRag("rag_1", "상품 안내");
+    expect(await nameRag("rag_1", "상품 안내")).toBe("상품 안내");
     expect(calls[0]).toMatchObject({ method: "PATCH", path: "/rags/rag_1", body: { name: "상품 안내" } });
   });
 

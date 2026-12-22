@@ -17,7 +17,7 @@ vi.mock("@/lib/api/rag", () => ({
   replaceRagDocument: vi.fn(async () => ({})),
   deleteRagDocument: vi.fn(async () => {}),
   renameRagDocument: vi.fn(async (_r: string, _d: string, name: string) => ({ name })),
-  nameRag: vi.fn(async () => {}),
+  nameRag: vi.fn(async (_r: string, name: string) => name),
 }));
 
 afterEach(() => vi.clearAllMocks());
