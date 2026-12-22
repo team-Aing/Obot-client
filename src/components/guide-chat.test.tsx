@@ -1,0 +1,72 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { askGuide } from "@/lib/api/guide";
+import { GUIDE_EXAMPLES } from "@/lib/guide";
+import { GuideChat } from "./guide-chat";
+
+vi.mock("@/lib/api/guide", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/guide")>();
+  return { askGuide: vi.fn(actual.askGuide) };
+});
+
+const open = () => {
+  render(<GuideChat />);
+  fireEvent.click(screen.getByRole("button", { name: "OBot 도우미 열기" }));
+  return screen.getByRole("textbox", { name: "질문" });
+};
+const ask = (input: HTMLElement, value: string) => {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.submit(input.closest("form")!);
+};
+
+describe("GuideChat", () => {
+  it("버튼을 누르기 전에는 채팅창이 없고, 열면 입력칸에 초점이 간다", () => {
+    render(<GuideChat />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "OBot 도우미 열기" }));
+    expect(screen.getByRole("dialog", { name: "OBot 도우미" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "질문" })).toHaveFocus();
+  });
+
+  it("질문을 입력하면 질문과 답이 차례로 보이고 입력칸이 비워진다", async () => {
+    const input = open();
+    ask(input, "파일 크기 제한 있어?");
+    expect(screen.getByText("파일 크기 제한 있어?")).toBeInTheDocument();
+    expect(await screen.findByText(/50MB/)).toBeInTheDocument();
+    expect(input).toHaveValue("");
+  });
+
+  it("예시 질문을 누르면 바로 답하고 예시는 사라진다", async () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: GUIDE_EXAMPLES[0] }));
+    expect(await screen.findByText(/Pull Request/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: GUIDE_EXAMPLES[1] })).not.toBeInTheDocument();
+  });
+
+  it("빈 질문은 보내지 않는다", () => {
+    vi.mocked(askGuide).mockClear();
+    ask(open(), "   ");
+    expect(askGuide).not.toHaveBeenCalled();
+  });
+
+  it("답을 못 받으면 알려 주고 다시 물어볼 수 있다", async () => {
+    vi.mocked(askGuide).mockRejectedValueOnce(new Error("down"));
+    const input = open();
+    ask(input, "무료야?");
+    expect(await screen.findByText(/답을 가져오지 못했어요/)).toBeInTheDocument();
+    ask(input, "무료야?");
+    expect(await screen.findByText(/OBot LLM은 무료/)).toBeInTheDocument();
+  });
+
+  it("Esc 로 닫으면 버튼으로 초점이 돌아가고, 다시 열면 대화가 남아 있다", async () => {
+    const input = open();
+    ask(input, "무료야?");
+    await screen.findByText(/OBot LLM은 무료/);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "OBot 도우미 열기" });
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(screen.getByText("무료야?")).toBeInTheDocument();
+  });
+});
