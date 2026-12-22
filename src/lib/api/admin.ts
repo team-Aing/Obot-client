@@ -18,7 +18,7 @@ interface RawRecent {
   bots: { name: string; user: string; ragName: string; createdAt: string }[];
 }
 
-const RECENT_LIMIT = 10;
+const RECENT_LIMIT = 50; // 서버가 한 번에 주는 최대 (Obot-Server app/routers/admin.py)
 
 const DAYS: Record<AdminPeriod, number | null> = { "7d": 7, "30d": 30, all: null };
 

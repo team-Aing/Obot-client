@@ -670,7 +670,7 @@ describe("관리자", () => {
       recentRags: [{ id: "recent_rag_0", name: "상품 안내", owner: "acme", documentCount: 3, embedding: "user", createdAt: "2026-12-01" }],
       recentBots: [{ id: "recent_bot_0", name: "쇼핑 도우미", owner: "acme", ragName: "상품 안내", createdAt: "2026-12-02" }],
     });
-    expect(calls.map((c) => c.path).sort()).toEqual(["/admin/recent?limit=10", "/admin/stats?period=30d"]);
+    expect(calls.map((c) => c.path).sort()).toEqual(["/admin/recent?limit=50", "/admin/stats?period=30d"]);
   });
 
   it("Claude 사용량은 /admin/claude-usage?period= 에서 받아 camelCase 로 바꾼다", async () => {
