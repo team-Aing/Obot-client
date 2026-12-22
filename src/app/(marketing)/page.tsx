@@ -1,6 +1,7 @@
 import { JetBrains_Mono } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { GuideChat } from "@/components/guide-chat";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getLoginUrl } from "@/lib/api/user";
@@ -205,6 +206,7 @@ export default function LandingPage() {
       </section>
 
       <SiteFooter />
+      <GuideChat />
     </div>
   );
 }
