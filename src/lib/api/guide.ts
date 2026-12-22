@@ -11,6 +11,9 @@ export interface GuideTurn {
 const MAX_TURNS = 6;
 const MAX_CHARS = 1000;
 
+// 글자 단위로 자른다: slice 는 이모지를 반으로 잘라 서버가 거절한다
+const cut = (text: string) => Array.from(text).slice(0, MAX_CHARS).join("");
+
 /** 서버의 도우미에게 묻는다. 서버가 답하지 못하면 준비된 답을 쓰고, 그것도 없으면 에러를 던진다 */
 export async function askGuide(question: string, history: GuideTurn[] = []): Promise<string> {
   const ready = findGuideAnswer(question);
@@ -21,7 +24,7 @@ export async function askGuide(question: string, history: GuideTurn[] = []): Pro
       public: true,
       json: {
         message: question,
-        history: history.slice(-MAX_TURNS).map(({ role, content }) => ({ role, content: content.slice(0, MAX_CHARS) })),
+        history: history.slice(-MAX_TURNS).map(({ role, content }) => ({ role, content: cut(content) })),
       },
     });
     return answer;

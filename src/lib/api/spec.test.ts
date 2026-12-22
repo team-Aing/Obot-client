@@ -723,6 +723,14 @@ describe("OBot 도우미", () => {
     expect(body.history.map((t) => t.content)).toEqual(["2", "3", "4", "5", "6", "7"].map((c) => c.repeat(1000)));
   });
 
+  it("앞 대화를 자를 때 이모지를 반으로 자르지 않는다", async () => {
+    const calls = stubApi(() => ({ answer: "서버 답" }));
+    const { askGuide } = await import("./guide");
+    await askGuide("하나", [{ role: "assistant", content: `${"가".repeat(999)}😀끝` }]);
+    const body = calls[0].body as { history: { content: string }[] };
+    expect(body.history[0].content).toBe(`${"가".repeat(999)}😀`);
+  });
+
   it("서버가 답하지 못하면 준비된 답을 쓰고, 없으면 에러를 던진다", async () => {
     stubApi(() => notFound());
     const { askGuide } = await import("./guide");
