@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
+import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import { installUrlBackTo } from "@/lib/api/repo";
 import { GITHUB_APP_INSTALL_URL, deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
 import type { BotDefaults, User, UserSettings } from "@/lib/types";
@@ -56,13 +57,13 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
 
   // 확인 창의 버튼: 실패하면 창을 열어 둔 채 안내하고 다시 누를 수 있게 한다
   // 성공하면 로그아웃 · 계정 삭제는 페이지를 떠나므로 버튼을 막아 둔 채로 둔다 (토큰 재발급은 reissue 가 직접 푼다)
-  async function attempt(action: () => Promise<void>, failMessage: string) {
+  async function attempt(action: () => Promise<void>, failMessage: string | ((e: unknown) => string)) {
     setBusy(true);
     setModalError(null);
     try {
       await action();
-    } catch {
-      setModalError(failMessage);
+    } catch (e) {
+      setModalError(typeof failMessage === "string" ? failMessage : failMessage(e));
       setBusy(false);
     }
   }
@@ -325,7 +326,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           {[
             `데이터 ${settings.counts.rags}개와 문서 ${settings.counts.documents}개`,
             `봇 ${settings.counts.bots}개`,
-            "OBot 임베딩 토큰 · 이 토큰을 쓰는 서비스는 바로 멈춰요",
+            "OBot 임베딩 · LLM 키 · 이 키를 쓰는 봇은 바로 멈춰요",
           ].map((item) => (
             <li key={item} className="flex items-center gap-2.5">
               <span className="flex size-3.5 shrink-0 items-center justify-center">
@@ -358,7 +359,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           <ModalButton
             className="bg-set-danger-btn text-white"
             disabled={busy || deleteText.trim() !== "삭제"}
-            onClick={() => attempt(removeAccount, "계정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.")}
+            onClick={() => attempt(removeAccount, deleteFailMessage)}
           >
             계정 삭제
           </ModalButton>
@@ -366,6 +367,12 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
       </Modal>
     </div>
   );
+}
+
+// PR 을 만드는 중이면 서버가 409 와 이유를 준다. 그 밖의 에러 문구는 사용자용이 아닐 수 있어 기본 문구를 쓴다
+function deleteFailMessage(e: unknown) {
+  const fallback = "계정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.";
+  return e instanceof ApiError && e.status === 409 ? apiErrorMessage(e, fallback) : fallback;
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
