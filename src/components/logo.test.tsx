@@ -8,6 +8,11 @@ describe("Logo", () => {
     expect(screen.getByText("OBot")).toBeInTheDocument();
   });
 
+  it("compact 면 좁은 화면에서 워드마크를 숨겨 메뉴 자리를 낸다", () => {
+    render(<Logo compact />);
+    expect(screen.getByText("OBot")).toHaveClass("hidden", "sm:inline");
+  });
+
   it("라이트·다크용 봇 마크를 둘 다 넣고 스크린리더에서는 숨긴다", () => {
     const { container } = render(<Logo />);
     const marks = container.querySelectorAll("img");
