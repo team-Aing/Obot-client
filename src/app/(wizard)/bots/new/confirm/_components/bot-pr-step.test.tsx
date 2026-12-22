@@ -113,8 +113,7 @@ describe("BotPrStep OBot LLM 키", () => {
     fireEvent.click(screen.getByRole("button", { name: "전체 복사" }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0][0]).toContain("OBOT_LLM_KEY=obk_llm_new");
-    // 챗봇 코드가 아직 제미나이 키를 읽지 않는다: 복사해 가서 그 키만 채우면 봇이 답하지 못한다
-    expect(writeText.mock.calls[0][0]).not.toContain("GEMINI_API_KEY");
+    expect(writeText.mock.calls[0][0]).toMatch(/^GEMINI_API_KEY=$/m);
   });
 
   it("이미 받은 키가 있으면 버튼 없이 값부터 보여 준다", async () => {

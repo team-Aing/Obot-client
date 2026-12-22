@@ -20,7 +20,7 @@ describe("EnvKeyList", () => {
     for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OBOT_LLM_KEY"]) {
       expect(screen.getByText(name)).toBeInTheDocument();
     }
-    expect(screen.getByText("Gemini · 준비 중")).toBeInTheDocument();
+    expect(screen.getByText("Gemini 쓸 때")).toBeInTheDocument();
     expect(screen.getByText("OBot LLM 쓸 때 · 무료")).toBeInTheDocument();
     // 답변 LLM 은 Claude · GPT · OBot LLM: Ollama 는 다루지 않는다
     expect(document.body.textContent).not.toMatch(/ollama/i);

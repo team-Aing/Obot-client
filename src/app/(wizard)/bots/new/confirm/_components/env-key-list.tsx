@@ -1,11 +1,9 @@
 import Image from "next/image";
-import { cn } from "cn";
 
-// soon: 백엔드가 만드는 챗봇 코드가 아직 읽지 않는 키. 목록에만 보이고 .env 복사에는 넣지 않는다 (지원되면 soon 을 지우고 "Gemini 쓸 때"로)
-export const LLM_KEYS: { name: string; hint: string; soon?: boolean }[] = [
+export const LLM_KEYS = [
   { name: "ANTHROPIC_API_KEY", hint: "Claude 쓸 때" },
   { name: "OPENAI_API_KEY", hint: "GPT 쓸 때" },
-  { name: "GEMINI_API_KEY", hint: "Gemini · 준비 중", soon: true },
+  { name: "GEMINI_API_KEY", hint: "Gemini 쓸 때" },
   { name: "OBOT_LLM_KEY", hint: "OBot LLM 쓸 때 · 무료" },
 ];
 
@@ -89,7 +87,7 @@ export function EnvKeyList({
           <IssueRow key={key.name} name={key.name} issuing={llmKey.issuing} onIssue={llmKey.onIssue} />
         ) : (
           <div key={key.name} className="flex items-center justify-between gap-4 px-[18px] py-3.5 text-xs whitespace-nowrap">
-            <span className={cn("font-mono", key.soon ? "text-app-faint" : "text-app-text")}>{key.name}</span>
+            <span className="font-mono text-app-text">{key.name}</span>
             <span className="text-app-faint">{key.hint}</span>
           </div>
         ),
