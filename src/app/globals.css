@@ -73,6 +73,8 @@
   --color-app-btn-alt: var(--app-btn-alt);
   --color-app-chip-green: var(--app-chip-green);
   --color-app-mint-soft: var(--app-mint-soft);
+  --color-app-mint-btn: var(--app-mint-btn);
+  --color-app-mint-ink: var(--app-mint-ink);
   --color-app-danger-soft: var(--app-danger-soft);
   --color-app-danger-text: var(--app-danger-text);
   --color-app-danger-btn: var(--app-danger-btn);
@@ -241,6 +243,8 @@
   --app-btn-alt: #3d3d3d;
   --app-chip-green: #e3f1e5;
   --app-mint-soft: #e0f5e8;
+  --app-mint-btn: #e0f5e8;
+  --app-mint-ink: #128f6d;
   --app-danger-soft: #fdecea;
   --app-danger-text: #a93226;
   --app-danger-btn: #ec6357;
@@ -368,6 +372,9 @@
   --app-btn-alt: #55555d;
   --app-chip-green: #1e3526;
   --app-mint-soft: #173328;
+  /* 꼭 보여야 하는 버튼: 어두운 초록 배경은 묻혀서 다크에서는 밝은 초록에 어두운 글자 */
+  --app-mint-btn: #2fc496;
+  --app-mint-ink: #0d1f18;
   --app-danger-soft: #3a1d1a;
   --app-danger-text: #f0948a;
   --app-danger-btn: #d9564a;
