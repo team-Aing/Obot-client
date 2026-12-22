@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOM_EMBED_KEY, INITIAL_BOT_DRAFT, embeddingSummary, restoreBotDraft } from "./draft";
+import { CUSTOM_EMBED_KEYS, INITIAL_BOT_DRAFT, embeddingSummary, restoreBotDraft } from "./draft";
 
 const base = INITIAL_BOT_DRAFT;
 
@@ -12,8 +12,9 @@ describe("embeddingSummary", () => {
     expect(embeddingSummary({ ...base, embedding: "user" })).toBe("내 임베딩 API · 유료");
   });
 
-  it("내 임베딩 API는 공통 키 이름 하나를 쓴다", () => {
-    expect(CUSTOM_EMBED_KEY).toBe("EMBEDDING_API_KEY");
+  // Obot-Server templates/obot_rag/fixed/embed_client.py 의 USER_VARS: 이름이 다르면 챗봇이 읽지 못한다
+  it("내 임베딩 API는 챗봇 코드가 읽는 주소 · 키 · 모델 이름을 쓴다", () => {
+    expect(CUSTOM_EMBED_KEYS.map((k) => k.name)).toEqual(["EMBED_BASE_URL", "EMBED_API_KEY", "EMBED_MODEL"]);
   });
 });
 

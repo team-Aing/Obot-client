@@ -469,7 +469,19 @@ describe("봇 만들기 위저드: RAG 를 단계마다 저장", () => {
     const calls = stubApi(() => ({ embedding_mode: "user", env_keys: [] }));
     const { setRagEmbedding } = await import("./rag");
     await setRagEmbedding("rag_1", "user");
-    expect(calls[0]).toMatchObject({ method: "PUT", path: "/rags/rag_1/embedding", body: { embedding_mode: "user" } });
+    // 서버는 user 방식이면 provider · model 이 없을 때, obot 방식이면 다른 필드가 있을 때 400 으로 거절한다
+    const user = { embedding_mode: "user", provider: "custom", model: "custom" };
+    expect(calls[0]).toMatchObject({ method: "PUT", path: "/rags/rag_1/embedding" });
+    expect(calls[0].body).toEqual(user);
+    await setRagEmbedding("rag_1", "obot");
+    expect(calls[1].body).toEqual({ embedding_mode: "obot" });
+  });
+
+  it("내 임베딩 API 로 RAG 를 새로 만들 때도 provider · model 을 보낸다", async () => {
+    const calls = stubApi(() => Response.json({ rag_id: "rag_1", status: "draft", embedding_mode: "user" }, { status: 201 }));
+    const { startRag } = await import("./rag");
+    await startRag("user");
+    expect(calls[0].body).toEqual({ embedding_mode: "user", provider: "custom", model: "custom" });
   });
 
   it("② 데이터 이름은 PATCH /rags/{id} 에 name 만 보낸다", async () => {

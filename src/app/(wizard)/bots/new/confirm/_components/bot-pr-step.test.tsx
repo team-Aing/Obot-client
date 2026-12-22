@@ -77,6 +77,23 @@ describe("BotPrStep 공개 레포", () => {
   });
 });
 
+describe("BotPrStep 내 임베딩 API", () => {
+  it("챗봇이 읽는 주소 · 키 · 모델 이름을 보여 주고 전체 복사에 넣는다", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(
+      <Wizard title="봇 만들기" steps={BOT_WIZARD_STEPS} cancelHref="/bots" initialDraft={{ ...INITIAL_BOT_DRAFT, ragId: "rag_1", embedding: "user" as const }} autoNext={false}>
+        <BotPrStep />
+      </Wizard>,
+    );
+    for (const name of ["EMBED_BASE_URL", "EMBED_API_KEY", "EMBED_MODEL"]) expect(await screen.findByText(name)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "전체 복사" }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0][0]).toMatch(/^EMBED_BASE_URL=\nEMBED_API_KEY=\nEMBED_MODEL=\n\n/);
+    expect(writeText.mock.calls[0][0]).not.toContain("OBOT_EMBED_KEY");
+  });
+});
+
 describe("BotPrStep OBot LLM 키", () => {
   const renderStep = (extra: object = {}) =>
     render(

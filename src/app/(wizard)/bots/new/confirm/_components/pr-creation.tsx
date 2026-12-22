@@ -10,7 +10,7 @@ import { createBot, type CreatedBot } from "@/lib/api/bot";
 import { apiErrorMessage } from "@/lib/api/client";
 import { BranchExistsError } from "@/lib/api/rag";
 import { isBranchAvailable } from "@/lib/api/repo";
-import { CUSTOM_EMBED_KEY, CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
+import { CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
 // step: 지금 하는 단계 (0 문서 정리 · 1 검색 인덱스 · 2 브랜치에 올리기 · 3 PR 열기)
@@ -344,7 +344,6 @@ function Failed({
 function Done({ result, envText, draft }: { result: CreatedBot; envText: string; draft: BotDraft }) {
   const { bot, pr } = result;
   const [copied, setCopied] = useState(false);
-  const envKey = draft.embedding === "obot" ? "OBOT_EMBED_KEY" : CUSTOM_EMBED_KEY;
 
   return (
     <div className="mx-auto flex max-w-[600px] flex-col items-center gap-7 pt-[90px] pb-20">
@@ -407,7 +406,7 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
           <NextStep
             n={1}
             title="내 서비스 .env에 키 넣기"
-            desc={draft.embedding === "obot" ? `${envKey}는 값까지 복사해 뒀어요` : `${envKey}에 내 API 키를 넣어 주세요`}
+            desc={draft.embedding === "obot" ? "OBOT_EMBED_KEY는 값까지 복사해 뒀어요" : "EMBED_로 시작하는 값에 내 API 주소 · 키 · 모델을 넣어 주세요"}
             action={
               <button
                 type="button"
