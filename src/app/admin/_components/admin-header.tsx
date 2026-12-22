@@ -18,8 +18,8 @@ export function AdminHeader({ user }: { user: User }) {
         </span>
       </Link>
       <div className="ml-3 flex min-w-0 items-center gap-2.5">
-        <span className="truncate text-[15.06px] text-app-muted">{user.name}</span>
         <Avatar name={user.name} url={user.avatarUrl} className="size-8 text-sm" />
+        <span className="truncate text-[15.06px] text-app-muted">{user.name}</span>
       </div>
     </header>
   );
