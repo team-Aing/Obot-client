@@ -50,11 +50,14 @@ export function BotList({
   const searchParams = useSearchParams();
   const savedId = searchParams.get("saved");
   const savedName = searchParams.get("name");
-  const [bots, setBots] = useState(() =>
-    initialBots.map((b) =>
-      b.id === savedId ? { ...b, status: "modified" as const } : b,
-    ),
-  );
+  const withSaved = (list: Bot[]) => list.map((b) => (b.id === savedId ? { ...b, status: "modified" as const } : b));
+  const [bots, setBots] = useState(() => withSaved(initialBots));
+  // Next 16 은 나간 화면을 숨겨 두었다가 새로 받은 목록과 함께 다시 보여 준다: 목록이 바뀌면 그걸로 바꾼다
+  const [source, setSource] = useState(initialBots);
+  if (source !== initialBots) {
+    setSource(initialBots);
+    setBots(withSaved(initialBots));
+  }
   const [confirming, setConfirming] = useState<Bot | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);

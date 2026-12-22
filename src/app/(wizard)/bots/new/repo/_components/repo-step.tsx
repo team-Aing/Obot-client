@@ -9,7 +9,7 @@ import { WizardHeading, useWizardDraft } from "@/components/wizard";
 import { ErrorText } from "@/components/ui/error-text";
 import { ApiError } from "@/lib/api/client";
 import { setRagTarget } from "@/lib/api/rag";
-import { GITHUB_APP_INSTALL_URL, branchProblem, installUrlBackTo } from "@/lib/api/repo";
+import { GITHUB_APP_INSTALL_URL, branchProblem, getBranches, installUrlBackTo } from "@/lib/api/repo";
 import { TimeAgo } from "@/components/time-ago";
 import { Toast } from "@/components/ui/toast";
 import { branchNameFor } from "@/lib/text";
@@ -18,7 +18,8 @@ import type { BotDraft } from "../../draft";
 
 const DEFAULT_APP_PATH = "app/main.py";
 const REPO_STEP = "/bots/new/repo";
-const ROUTER_LINES = ["+ from obot_rag import obot_router", "+ app.include_router(obot_router)"];
+// 서버(Obot-Server app/pipeline/files.py)가 PR 에 넣는 줄과 같아야 한다
+const ROUTER_LINES = ["+ from obot_rag.router import router as obot_router", "+ app.include_router(obot_router)"];
 
 // justConnected: GitHub App 설치 후 ?setup_action=install|update 로 돌아온 경우
 // connectUrl: GitHub 계정을 아직 연결하지 않은 사용자(DataGSM 로그인만)에게 보여 줄 연결 주소
@@ -42,12 +43,14 @@ export function RepoStep({
   const closeToast = useCallback(() => setToast(null), []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emptyRepo, setEmptyRepo] = useState<string | null>(null); // 커밋이 없다고 확인한 레포
   const recent = justConnected ? undefined : repos.find((r) => r.lastUsed);
 
   const selected = repos.find((r) => r.fullName === draft.repo);
   const appPath = selected?.appPath ?? DEFAULT_APP_PATH;
   const takenBy = selected?.usedBy && selected.usedBy.ragId !== draft.ragId ? selected.usedBy.name : null;
   const branchError = selected ? branchProblem(draft.baseBranch, draft.newBranch) : null;
+  const isEmpty = Boolean(selected) && emptyRepo === selected?.fullName;
   const shown = repos.filter((r) => r.fullName.toLowerCase().includes(query.trim().toLowerCase()));
 
   // RAG 이름으로 브랜치 이름 채우기 (직접 고치기 전까지)
@@ -90,6 +93,27 @@ export function RepoStep({
       confirmedPublic: false,
     });
   }
+
+  // 앱을 못 찾은 레포가 아예 빈 레포인지: 커밋이 없으면 브랜치도 없어서 PR 을 받을 수 없다.
+  // GitHub 에서 첫 커밋을 만들고 이 탭으로 돌아오면 다시 확인한다. 확인하지 못하면 막지 않는다
+  const checkRepo = selected && !selected.hasApp ? selected.fullName : null;
+  useEffect(() => {
+    if (!checkRepo) return;
+    let stale = false;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      getBranches(checkRepo).then(
+        (branches) => !stale && setEmptyRepo(branches.length === 0 ? checkRepo : null),
+        () => {},
+      );
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stale = true;
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [checkRepo]);
 
   // 아직 레포가 없으면: 다른 탭에서 GitHub App 을 설치하고 이 탭으로 돌아왔을 때 목록을 다시 불러온다
   useEffect(() => {
@@ -205,10 +229,12 @@ export function RepoStep({
               />
               <div className="flex flex-col gap-1">
                 <p className="text-sm leading-[1.4] font-semibold text-app-amber-title">
-                  이 레포에서 FastAPI 앱을 찾지 못했어요
+                  {isEmpty ? "아직 커밋이 없는 빈 레포예요" : "이 레포에서 FastAPI 앱을 찾지 못했어요"}
                 </p>
                 <p className="text-[13px] leading-[1.55] text-app-amber-body">
-                  PR은 그대로 만들 수 있어요. 다만 챗봇 라우터는 자동으로 넣을 수 없어서, 머지한 뒤 아래 두 줄을 앱 파일에 직접 넣어야 해요.
+                  {isEmpty
+                    ? "빈 레포에는 PR을 보낼 수 없어요. GitHub에서 README 같은 파일을 하나 올린 뒤 돌아오거나, 다른 레포를 골라 주세요."
+                    : "PR은 그대로 만들 수 있어요. 다만 챗봇 라우터는 자동으로 넣을 수 없어서, 머지한 뒤 아래 두 줄을 앱 파일에 직접 넣어야 해요."}
                 </p>
               </div>
             </div>
@@ -284,7 +310,7 @@ export function RepoStep({
       <div className="mt-11 flex flex-col items-center gap-3">
         <button
           type="button"
-          disabled={!selected || branchError !== null || takenBy !== null || saving}
+          disabled={!selected || branchError !== null || takenBy !== null || isEmpty || saving}
           onClick={next}
           className="h-[47.52px] w-[220px] rounded-[10.56px] bg-app-btn text-[15.84px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >

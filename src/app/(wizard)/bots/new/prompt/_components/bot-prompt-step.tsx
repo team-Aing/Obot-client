@@ -2,15 +2,25 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
-import { TONE_LABEL, generatePrompt } from "@/lib/api/bot";
+import { BOT_NAME_MAX, BOT_ROLE_MAX, TONE_LABEL, generatePrompt } from "@/lib/api/bot";
+import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import { josa } from "@/lib/text";
 import { useEnsureRag } from "../../_components/use-ensure-rag";
 import type { BotDraft } from "../../draft";
 
 const SKELETON = [360, 0, 470, 520, 330, 260, 420];
+
+const AI_FAILED = "AI가 응답하지 않았어요. 위의 다시 만들기를 눌러 주세요.";
+
+function failReason(e: unknown) {
+  const code = e instanceof ApiError ? e.code : undefined;
+  if (code === "VALIDATION_ERROR")
+    return `적어 주신 내용을 보낼 수 없어요. 이름은 ${BOT_NAME_MAX}자, 역할은 ${BOT_ROLE_MAX.toLocaleString("ko-KR")}자까지 쓸 수 있으니 이전 단계에서 줄여 주세요.`;
+  return code === "LLM_ERROR" ? AI_FAILED : apiErrorMessage(e, AI_FAILED);
+}
 
 // 봇 만들기 2단계: 적은 역할을 AI가 시스템 프롬프트로 다듬는다. 문서는 다음 단계에서 넣는다
 export function BotPromptStep() {
@@ -18,12 +28,14 @@ export function BotPromptStep() {
   const { draft, setDraft } = useWizardDraft<BotDraft>();
   const ensureRag = useEnsureRag();
   const [generating, setGenerating] = useState(!draft.prompt);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null); // 실패한 이유
   const started = useRef(false);
+  const latest = useRef(0); // 마지막 요청 번호: 늦게 온 이전 응답은 버린다
 
   const generate = useCallback(async () => {
+    const request = ++latest.current;
     setGenerating(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const prompt = await generatePrompt({
         name: draft.name,
@@ -34,12 +46,13 @@ export function BotPromptStep() {
         tone: draft.tone,
         language: draft.language,
       });
+      if (request !== latest.current) return;
       setDraft({ prompt, promptName: draft.name.trim() });
-    } catch {
+    } catch (e) {
       // 이미 다듬은 프롬프트가 있으면 그대로 두고 실패만 알린다
-      setFailed(true);
+      if (request === latest.current) setFailed(failReason(e));
     } finally {
-      setGenerating(false);
+      if (request === latest.current) setGenerating(false);
     }
   }, [draft.name, draft.role, draft.documents, draft.tone, draft.language, ensureRag, setDraft]);
 
@@ -50,7 +63,20 @@ export function BotPromptStep() {
     if (missingInput && !draft.prompt) router.replace("/bots/new/input");
   }, [missingInput, draft.prompt, router]);
 
-  useEffect(() => {
+  // Next 16 은 나간 단계를 숨겨 둔다(Activity). 숨겨질 때 처음 상태로 돌려야
+  // 역할을 고치고 다시 왔을 때 새로 만든다 (Next 문서 guides/preserving-ui-state)
+  useLayoutEffect(
+    () => () => {
+      latest.current++;
+      started.current = false;
+      setGenerating(false);
+      setFailed(null);
+    },
+    [],
+  );
+
+  // 그리기 전에 시작해서 빈 프롬프트 칸이 잠깐 보이지 않게 한다
+  useLayoutEffect(() => {
     if (started.current || draft.prompt || missingInput) return;
     started.current = true;
     generate();
@@ -101,6 +127,7 @@ export function BotPromptStep() {
               value={draft.name}
               onChange={(e) => setDraft({ name: e.target.value })}
               aria-label="봇 이름"
+              maxLength={BOT_NAME_MAX}
               placeholder="예: 쇼핑 도우미"
               className="-my-1.5 -mr-2.5 w-full max-w-[320px] rounded-[8px] border border-app-divider bg-transparent px-2.5 py-1.5 text-right outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
             />
@@ -143,7 +170,7 @@ export function BotPromptStep() {
         </div>
       ) : failed && !draft.prompt ? (
         <div className="flex min-h-[364.8px] flex-col items-center justify-center gap-3 rounded-[16.74px] bg-bot-card px-[23px] py-[29px] text-center">
-          <ErrorText className="text-[15px]">AI가 응답하지 않았어요. 위의 다시 만들기를 눌러 주세요.</ErrorText>
+          <ErrorText className="text-[15px]">{failed}</ErrorText>
           <p className="text-[13.16px] text-app-muted">적어 주신 역할과 말투는 그대로 있어요.</p>
         </div>
       ) : (

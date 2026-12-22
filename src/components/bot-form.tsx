@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "cn";
-import { TONE_LABEL } from "@/lib/api/bot";
+import { BOT_NAME_MAX, BOT_ROLE_MAX, TONE_LABEL } from "@/lib/api/bot";
 import type { Bot, BotTone, Rag } from "@/lib/types";
 
 /** 봇 만들기 첫 단계에서 묻는 것: 데이터는 그 뒤 단계에서 넣는다 */
@@ -59,9 +59,12 @@ export function BotForm({
         id="bot-name"
         value={value.name}
         onChange={(e) => onChange({ name: e.target.value })}
+        maxLength={BOT_NAME_MAX}
         placeholder="예: 쇼핑 도우미"
         className="h-[51.4px] rounded-[16px] bg-bot-card px-[21px] text-[16.06px] text-app-title outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
       />
+
+      {value.name.length >= BOT_NAME_MAX && <LimitHint>이름은 {BOT_NAME_MAX}자까지 쓸 수 있어요</LimitHint>}
 
       {rags && <Label className="mt-[30px]">답할 때 쓸 데이터와 문서</Label>}
       {!rags ? null : rags.length === 0 ? (
@@ -141,9 +144,12 @@ export function BotForm({
         value={value.role}
         onChange={(e) => onChange({ role: e.target.value })}
         placeholder="예: 쇼핑몰 상품 안내 봇이야. 손님이 원하는 조건에 맞는 상품을 추천해 줘."
+        maxLength={BOT_ROLE_MAX}
         rows={5}
         className="min-h-[167px] rounded-[16px] bg-bot-card px-[21px] py-[19px] text-[15.26px] leading-[1.75] text-app-title outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
       />
+
+      {value.role.length >= BOT_ROLE_MAX && <LimitHint>역할은 {BOT_ROLE_MAX.toLocaleString("ko-KR")}자까지 쓸 수 있어요</LimitHint>}
 
       <Label className="mt-[30px]">말투와 언어</Label>
       <div className="rounded-[16px] bg-bot-card">
@@ -188,6 +194,14 @@ function Label({ htmlFor, className, children }: { htmlFor?: string; className?:
     <label htmlFor={htmlFor} className={cn("mb-[9px] px-[21px] text-[11.24px] text-app-muted", className)}>
       {children}
     </label>
+  );
+}
+
+function LimitHint({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="status" className="mt-2 px-[21px] text-[12px] text-app-muted">
+      {children}
+    </p>
   );
 }
 
