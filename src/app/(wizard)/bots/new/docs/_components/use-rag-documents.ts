@@ -80,8 +80,8 @@ export function useRagDocuments() {
       patchDoc(doc.id, { savedName: name });
     }
     if (ragName.trim() !== savedRagName) {
-      await nameRag(ragId, ragName.trim());
-      setDraft({ savedRagName: ragName.trim() });
+      const saved = await nameRag(ragId, ragName.trim());
+      setDraft({ ragName: saved, savedRagName: saved });
     }
   }, [getDraft, patchDoc, setDraft]);
 

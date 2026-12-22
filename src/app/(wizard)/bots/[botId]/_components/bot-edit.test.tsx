@@ -47,6 +47,17 @@ describe("BotEdit 실패", () => {
   });
 });
 
+describe("BotEdit 삭제 안내", () => {
+  it.each([
+    [true, "OBot 키도 함께 지워지고 되돌릴 수 없어요"],
+    [false, "데이터는 다른 봇이 쓰고 있어서 남아요"],
+  ])("마지막 봇인지(%s)에 따라 데이터가 어떻게 되는지 알려 준다", async (isLastBot, text) => {
+    render(<BotEdit bot={bot} rags={mockRags} isLastBot={isLastBot} />);
+    fireEvent.click(screen.getByRole("button", { name: "이 봇 삭제" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(text);
+  });
+});
+
 describe("BotEdit 취소", () => {
   it("고친 게 없으면 확인 없이 봇 목록으로 간다", () => {
     render(<BotEdit bot={bot} rags={mockRags} />);

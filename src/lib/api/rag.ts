@@ -150,10 +150,11 @@ export async function setRagEmbedding(ragId: string, embedding: EmbeddingKind): 
   await apiFetch(`/rags/${ragId}/embedding`, { method: "PUT", json: embeddingBody(embedding) });
 }
 
-/** RAG 만들기 ②: 데이터 이름. 이름이 겹치면 409 */
-export async function nameRag(ragId: string, name: string): Promise<void> {
-  if (USE_MOCK) return;
-  await apiFetch(`/rags/${ragId}`, { method: "PATCH", json: { name } });
+/** RAG 만들기 ②: 데이터 이름. 이름이 겹치면 서버가 번호를 붙인다(-2): 저장된 이름을 돌려준다 */
+export async function nameRag(ragId: string, name: string): Promise<string> {
+  if (USE_MOCK) return name;
+  const saved = await apiFetch<{ name: string }>(`/rags/${ragId}`, { method: "PATCH", json: { name } });
+  return saved.name;
 }
 
 export interface RagTarget {
@@ -247,7 +248,7 @@ export async function cancelRag(ragId: string): Promise<void> {
   await apiFetch(`/rags/${ragId}`, { method: "DELETE" });
 }
 
-/** 데이터 삭제. 레포에 보낸 데이터도 지운다 (열린 PR 이나 봇이 남아 있으면 409) */
+/** 데이터 삭제. 레포에 보낸 데이터도 지운다 (봇이 남아 있으면 409) */
 export async function deleteRag(ragId: string): Promise<void> {
   if (USE_MOCK) return;
   await apiFetch(`/rags/${ragId}?shipped=true`, { method: "DELETE" });

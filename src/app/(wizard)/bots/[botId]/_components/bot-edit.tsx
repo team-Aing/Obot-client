@@ -29,7 +29,8 @@ function statusBadge(bot: Bot): [string, string] {
   return [badge.label, BADGE_STYLE[badge.tone]];
 }
 
-export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
+// isLastBot: 데이터를 쓰는 마지막 봇이면 서버가 데이터까지 함께 지운다 (명세서 F-13)
+export function BotEdit({ bot, rags, isLastBot = false }: { bot: Bot; rags: Rag[]; isLastBot?: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<BotFormValue>({
     name: bot.name,
@@ -230,16 +231,20 @@ export function BotEdit({ bot, rags }: { bot: Bot; rags: Rag[] }) {
         title={`${bot.name}${josa(bot.name, "을", "를")} 삭제할까요?`}
         description={
           <>
-            OBot에서는 바로 사라져요.
+            {isLastBot
+              ? "이 봇이 쓰던 문서 · 검색 데이터 · OBot 키도 함께 지워지고 되돌릴 수 없어요."
+              : "OBot에서는 바로 사라져요. 데이터는 다른 봇이 쓰고 있어서 남아요."}
             <br />
-            레포에 이미 들어간 봇 파일은 다음 PR에서 지워져요.
+            레포에 이미 들어간 파일은 그대로 남으니 GitHub에서 지워 주세요.
           </>
         }
       >
         <div className="flex items-center gap-2 rounded-[10px] bg-app-danger-soft px-[14px] py-3">
           <Image unoptimized src="/icons/alert.svg" alt="" width={13.76} height={12.51} className="shrink-0" />
           <p className="text-[13px] leading-[1.4] text-app-danger-text">
-            POST /obot/bots/{bot.slug}/chat 주소도 함께 없어져요
+            {isLastBot
+              ? "이 OBot 키를 쓰는 챗봇은 바로 멈춰요"
+              : `레포에서 파일을 지우면 POST /obot/bots/${bot.slug}/chat 주소도 없어져요`}
           </p>
         </div>
         {deleteError && <ErrorText>{deleteError}</ErrorText>}
