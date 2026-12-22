@@ -10,6 +10,8 @@ import { Toast } from "@/components/ui/toast";
 import { apiErrorMessage, needsPublicConfirm } from "@/lib/api/client";
 import {
   deleteRagDocument,
+  getRagEmbedKey,
+  getRagLlmKey,
   replaceRagDocument,
   reissueEmbedKey,
   sendRagChanges,
@@ -20,6 +22,13 @@ import type { Rag, RagDocument } from "@/lib/types";
 import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, PublicRepoModal, ReissueKeyModal, RenameDocumentModal } from "./rag-modals";
 
 type DocState = RagDocument & { added?: boolean; renamed?: boolean };
+
+/** .env 에 붙여 넣을 줄. LLM 키는 발급한 사람만 있다 */
+async function envLines(ragId: string): Promise<string[]> {
+  const [embed, llm] = await Promise.all([getRagEmbedKey(ragId), getRagLlmKey(ragId)]);
+  if (!embed) throw new Error("no embed key");
+  return [`OBOT_EMBED_KEY=${embed.key}`, ...(llm ? [`OBOT_LLM_KEY=${llm.key}`] : [])];
+}
 
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
@@ -120,9 +129,17 @@ export function RagDetail({ rag }: { rag: Rag }) {
   }
 
   async function handleCopyKey() {
-    await navigator.clipboard?.writeText(keyMasked);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    const lines = envLines(rag.id);
+    // Safari 는 키를 받아 온 뒤에 쓰면 막는다: 누른 순간 write 를 부르고 내용은 나중에 채운다
+    const text = lines.then((l) => new Blob([l.join("\n")], { type: "text/plain" }));
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+      setToast({ message: (await lines).length > 1 ? "임베딩 키와 LLM 키를 복사했어요" : "임베딩 키를 복사했어요" });
+    } catch {
+      setToast({ message: "키를 복사하지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    }
   }
 
   function sentSummary() {
@@ -266,7 +283,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
 
         {rag.embedding === "obot" && (
           <>
-            <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 임베딩 키</p>
+            <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 키</p>
             <div className="rounded-[19px] bg-app-surface">
               <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
                 <div className="min-w-0 flex-1">
