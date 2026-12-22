@@ -26,6 +26,7 @@ export interface BotDraft {
   tone: BotTone;
   language: string;
   prompt: string; // 2단계에서 AI가 다듬은 시스템 프롬프트
+  promptName?: string; // 프롬프트를 만들 때 쓴 봇 이름: 이름을 고치면 프롬프트에 남은 옛 이름을 알려 준다
   // 3단계부터: 이 봇이 답할 때 쓸 데이터
   ragName: string;
   documents: DraftDocument[];

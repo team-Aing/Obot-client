@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { useWizardDraft } from "@/components/wizard";
 import { TONE_LABEL, generatePrompt } from "@/lib/api/bot";
+import { josa } from "@/lib/text";
 import { useEnsureRag } from "../../_components/use-ensure-rag";
 import type { BotDraft } from "../../draft";
 
@@ -33,7 +34,7 @@ export function BotPromptStep() {
         tone: draft.tone,
         language: draft.language,
       });
-      setDraft({ prompt });
+      setDraft({ prompt, promptName: draft.name.trim() });
     } catch {
       // 이미 다듬은 프롬프트가 있으면 그대로 두고 실패만 알린다
       setFailed(true);
@@ -55,10 +56,13 @@ export function BotPromptStep() {
     generate();
   }, [generate, draft.prompt, missingInput]);
 
-  const rows = [
-    { label: "봇 이름", value: draft.name },
-    { label: "말투 · 언어", value: `${TONE_LABEL[draft.tone]} · ${draft.language}` },
-  ];
+  const missingName = !draft.name.trim();
+  // 프롬프트가 있을 때만 이름을 고친다: 만드는 중이면 요청한 이름과 어긋나고, 프롬프트 없이 이름을 비우면 입력 단계로 보내진다
+  const canRename = !generating && Boolean(draft.prompt);
+  const oldName =
+    canRename && !missingName && draft.promptName && draft.promptName !== draft.name.trim() && draft.prompt.includes(draft.promptName)
+      ? draft.promptName
+      : undefined;
 
   return (
     <div className="mx-auto max-w-[764.25px] pt-[45px]">
@@ -91,16 +95,26 @@ export function BotPromptStep() {
 
       <p className="mt-[46px] mb-3 px-[23px] text-[13.16px] text-app-muted">입력한 내용</p>
       <dl className="rounded-[16.74px] bg-bot-card">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex min-h-[56.5px] items-center justify-between gap-4 border-b border-app-divider px-[23px] py-3 last:border-b-0"
-          >
-            <dt className="shrink-0 text-[16.74px] font-medium text-app-text">{row.label}</dt>
-            <dd className="text-right text-[15px] text-app-body">{row.value}</dd>
-          </div>
-        ))}
+        <Row label="봇 이름">
+          {canRename ? (
+            <input
+              value={draft.name}
+              onChange={(e) => setDraft({ name: e.target.value })}
+              aria-label="봇 이름"
+              placeholder="예: 쇼핑 도우미"
+              className="-my-1.5 -mr-2.5 w-full max-w-[320px] rounded-[8px] border border-app-divider bg-transparent px-2.5 py-1.5 text-right outline-none placeholder:text-bot-placeholder focus:ring-[1.5px] focus:ring-app-btn"
+            />
+          ) : (
+            draft.name
+          )}
+        </Row>
+        <Row label="말투 · 언어">{`${TONE_LABEL[draft.tone]} · ${draft.language}`}</Row>
       </dl>
+      {oldName && (
+        <p role="status" className="mt-3 px-[23px] text-[13.16px] leading-[1.5] text-app-muted">
+          프롬프트에 이전 이름 &apos;{oldName}&apos;{josa(oldName, "이", "가")} 남아 있어요. 아래에서 직접 고치거나 다시 만들어 주세요.
+        </p>
+      )}
 
       <div className="mt-[39px] mb-3.5 flex items-center justify-between px-[19px] text-[13.75px] text-app-title">
         <span className="flex items-center gap-[9px]">
@@ -111,7 +125,7 @@ export function BotPromptStep() {
           )}
           {generating ? "AI가 다듬는 중…" : "AI가 다듬은 시스템 프롬프트"}
         </span>
-        <button type="button" onClick={generate} disabled={generating} className="flex items-center gap-[7px] disabled:opacity-40">
+        <button type="button" onClick={generate} disabled={generating || missingName} className="flex items-center gap-[7px] disabled:opacity-40">
           <Image unoptimized src="/icons/refresh-dark.svg" alt="" width={10.52} height={12.55} />
           다시 만들기
         </button>
@@ -151,16 +165,29 @@ export function BotPromptStep() {
       <div className="mt-[47px] flex flex-col items-center gap-[13px]">
         <button
           type="button"
-          disabled={generating || !draft.prompt.trim()}
+          disabled={generating || missingName || !draft.prompt.trim()}
           onClick={() => router.push("/bots/new/embedding")}
           className="h-[55px] w-[247.57px] rounded-[12px] bg-app-btn text-[17.94px] font-semibold text-white disabled:bg-app-disabled disabled:text-app-disabled-text"
         >
           임베딩 고르러 가기
         </button>
         <p className="text-[13.16px] text-app-muted">
-          {generating ? "다 만들면 고쳐 쓸 수 있어요" : "다음 단계에서 이 봇이 답할 때 쓸 문서를 넣어요."}
+          {generating
+            ? "다 만들면 고쳐 쓸 수 있어요"
+            : missingName
+              ? "봇 이름을 적어 주세요"
+              : "다음 단계에서 이 봇이 답할 때 쓸 문서를 넣어요."}
         </p>
       </div>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[56.5px] items-center justify-between gap-4 border-b border-app-divider px-[23px] py-3 last:border-b-0">
+      <dt className="shrink-0 text-[16.74px] font-medium text-app-text">{label}</dt>
+      <dd className="flex min-w-0 flex-1 justify-end text-right text-[15px] text-app-body">{children}</dd>
     </div>
   );
 }
