@@ -30,6 +30,14 @@ async function envLines(ragId: string): Promise<string[]> {
   return [`OBOT_EMBED_KEY=${embed.key}`, ...(llm ? [`OBOT_LLM_KEY=${llm.key}`] : [])];
 }
 
+async function copyWhenReady(text: Promise<string>) {
+  // 옛 Firefox 에는 ClipboardItem 이 없다
+  if (!("ClipboardItem" in window)) return navigator.clipboard.writeText(await text);
+  // Safari 는 키를 받아 온 뒤에 쓰면 막는다: 누른 순간 write 를 부르고 내용은 나중에 채운다
+  const blob = text.then((t) => new Blob([t], { type: "text/plain" }));
+  return navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+}
+
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
 export function RagDetail({ rag }: { rag: Rag }) {
@@ -38,11 +46,12 @@ export function RagDetail({ rag }: { rag: Rag }) {
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
   const [deletedCount, setDeletedCount] = useState(0);
   const [sentPr, setSentPr] = useState<number | null>(null);
-  const [toast, setToast] = useState<{ message: string; tone?: "error" } | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone?: "error"; pr?: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null); // 삭제 · 재발급 확인 창 안의 실패 안내
   const [keyMasked, setKeyMasked] = useState(rag.embedKeyMasked);
   const [copied, setCopied] = useState(false);
+  const [copying, setCopying] = useState(false);
 
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DocState | null>(null);
@@ -110,7 +119,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
     try {
       const { prNumber } = await sendRagChanges(rag.id, confirmPublic);
       setSentPr(prNumber);
-      setToast({ message: `변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요` });
+      setToast({ message: `변경사항 PR #${prNumber}을 ${rag.repo}에 보냈어요`, pr: prNumber });
     } catch (e) {
       if (needsPublicConfirm(e)) setAskPublic(true);
       else setToast({ message: apiErrorMessage(e, "PR을 보내지 못했어요. 잠시 뒤 다시 해 주세요."), tone: "error" });
@@ -129,16 +138,17 @@ export function RagDetail({ rag }: { rag: Rag }) {
   }
 
   async function handleCopyKey() {
+    setCopying(true);
     const lines = envLines(rag.id);
-    // Safari 는 키를 받아 온 뒤에 쓰면 막는다: 누른 순간 write 를 부르고 내용은 나중에 채운다
-    const text = lines.then((l) => new Blob([l.join("\n")], { type: "text/plain" }));
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      await copyWhenReady(lines.then((l) => l.join("\n")));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
       setToast({ message: (await lines).length > 1 ? "임베딩 키와 LLM 키를 복사했어요" : "임베딩 키를 복사했어요" });
     } catch {
       setToast({ message: "키를 복사하지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -155,7 +165,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
       <Toast
         message={toast?.message ?? null}
         tone={toast?.tone}
-        action={sentPr && !toast?.tone ? { label: "보기", href: prUrl(sentPr) } : undefined}
+        action={toast?.pr ? { label: "보기", href: prUrl(toast.pr) } : undefined}
         onClose={closeToast}
       />
 
@@ -293,6 +303,7 @@ export function RagDetail({ rag }: { rag: Rag }) {
                 <button
                   type="button"
                   onClick={handleCopyKey}
+                  disabled={copying}
                   className="flex h-[35.95px] min-w-[56.77px] shrink-0 items-center justify-center rounded-full bg-app-mint-soft px-3 text-sm font-semibold text-app-purple"
                 >
                   {copied ? "복사됨" : "복사"}

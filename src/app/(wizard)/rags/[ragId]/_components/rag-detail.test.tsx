@@ -130,6 +130,7 @@ describe("RagDetail 키 복사", () => {
     vi.stubGlobal("ClipboardItem", class { constructor(public data: Record<string, Promise<Blob>>) {} });
     vi.stubGlobal("navigator", {
       clipboard: {
+        writeText: async (text: string) => void copied.push(text),
         write: async ([item]: { data: Record<string, Promise<Blob>> }[]) => {
           const blob = await item.data["text/plain"];
           const reader = new FileReader(); // jsdom 의 Blob 에는 text() 가 없다
@@ -161,6 +162,34 @@ describe("RagDetail 키 복사", () => {
     clickCopy();
     expect(await screen.findByText("임베딩 키와 LLM 키를 복사했어요")).toBeInTheDocument();
     expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full\nOBOT_LLM_KEY=obk_llm_full"]);
+  });
+
+  it("키를 받기 전, 누른 순간에 클립보드 쓰기를 시작한다 (Safari)", () => {
+    stubClipboard();
+    const write = vi.spyOn(navigator.clipboard, "write");
+    vi.mocked(getRagEmbedKey).mockReturnValueOnce(new Promise(() => {}));
+    clickCopy();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "복사" })).toBeDisabled();
+  });
+
+  it("ClipboardItem 이 없는 브라우저에서도 복사한다", async () => {
+    const copied = stubClipboard();
+    Reflect.deleteProperty(globalThis, "ClipboardItem");
+    clickCopy();
+    expect(await screen.findByText("임베딩 키를 복사했어요")).toBeInTheDocument();
+    expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full"]);
+  });
+
+  it("PR 을 보낸 뒤 복사해도 알림에 PR 링크가 붙지 않는다", async () => {
+    stubClipboard();
+    vi.mocked(sendRagChanges).mockResolvedValueOnce({ prNumber: 17 });
+    render(<RagDetail rag={mockRags[0]} />);
+    fireEvent.click(screen.getByRole("button", { name: "변경사항 PR 보내기" }));
+    expect(await screen.findByRole("link", { name: "보기" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "복사" }));
+    await screen.findByText("임베딩 키를 복사했어요");
+    expect(screen.queryByRole("link", { name: "보기" })).not.toBeInTheDocument();
   });
 
   it("키를 받지 못하면 복사됐다고 하지 않고 알려 준다", async () => {
