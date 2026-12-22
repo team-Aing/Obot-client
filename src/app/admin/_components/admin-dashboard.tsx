@@ -129,18 +129,26 @@ function RecentList({
   return (
     <section>
       <h2 className="mb-[10px] px-[22px] text-[15.06px] text-app-muted">{title}</h2>
-      <ul className="min-h-[377.8px] rounded-[19.16px] bg-bot-card px-[22px]">
-        {rows.map((row) => (
-          <li key={row.id} className="flex h-[95.1px] items-center gap-4 border-b border-app-divider last:border-b-0">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[17.11px] text-app-text">{row.name}</p>
-              <p className="mt-[9px] truncate text-[14.37px] text-app-body">{row.meta}</p>
-            </div>
-            <span className="shrink-0 text-[14.37px] text-app-muted"><TimeAgo date={row.createdAt} /></span>
-          </li>
-        ))}
-        {rows.length === 0 && <li className="py-8 text-[14.37px] text-app-muted">이 기간에 만든 것이 없어요</li>}
-      </ul>
+      {/* 5줄 반 높이: 다음 줄이 살짝 보여서 더 내릴 수 있는 걸 안다 */}
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        className="max-h-[523px] min-h-[377.8px] overflow-y-auto rounded-[19.16px] bg-bot-card outline-none focus-visible:ring-[1.5px] focus-visible:ring-app-btn"
+      >
+        <ul className="px-[22px]">
+          {rows.map((row) => (
+            <li key={row.id} className="flex h-[95.1px] items-center gap-4 border-b border-app-divider last:border-b-0">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[17.11px] text-app-text">{row.name}</p>
+                <p className="mt-[9px] truncate text-[14.37px] text-app-body">{row.meta}</p>
+              </div>
+              <span className="shrink-0 text-[14.37px] text-app-muted"><TimeAgo date={row.createdAt} /></span>
+            </li>
+          ))}
+          {rows.length === 0 && <li className="py-8 text-[14.37px] text-app-muted">이 기간에 만든 것이 없어요</li>}
+        </ul>
+      </div>
     </section>
   );
 }

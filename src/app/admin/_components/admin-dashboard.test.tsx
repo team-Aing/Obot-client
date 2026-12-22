@@ -28,6 +28,16 @@ describe("AdminDashboard", () => {
     expect(screen.queryByText(/RAG/)).not.toBeInTheDocument();
   });
 
+  // 봇이 많아도 아래 Claude 사용량이 밀려나지 않게 목록 칸 안에서 스크롤한다 (키보드로도 스크롤되게 초점을 받는다)
+  it("최근 목록은 칸 안에서 스크롤한다", async () => {
+    await renderDashboard();
+    for (const name of ["최근 만든 데이터", "최근 만든 봇"]) {
+      const list = screen.getByRole("region", { name });
+      expect(list).toHaveClass("overflow-y-auto");
+      expect(list).toHaveAttribute("tabindex", "0");
+    }
+  });
+
   it("현황 아래에 Claude 사용량이 보인다", async () => {
     await renderDashboard();
     expect(screen.getByText("Claude 사용량")).toBeInTheDocument();
