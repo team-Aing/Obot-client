@@ -37,13 +37,21 @@ const repos: Repo[] = [
 
 describe("RepoStep", () => {
   // Figma "레포선택 · 이미 연결한 레포가 있을 때 (다시 방문)"
-  it("다시 방문하면 최근에 쓴 레포를 미리 고르고 최근 사용 배지를 붙인다", () => {
+  it("다시 방문해도 레포를 미리 고르지 않고 최근 사용 배지만 붙인다", () => {
     render(<RepoStep repos={repos} />);
     const recent = screen.getByRole("radio", { name: /acme\/shop-api/ });
-    expect(recent).toHaveAttribute("aria-checked", "true");
+    expect(recent).toHaveAttribute("aria-checked", "false");
     expect(within(recent).getByText("최근 사용")).toBeInTheDocument();
     expect(within(screen.getByRole("radio", { name: /acme\/other/ })).queryByText("최근 사용")).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("연결한 레포가 있어도 GitHub에서 다른 레포를 더 연결하고 이 단계로 돌아올 수 있다", () => {
+    render(<RepoStep repos={repos} installUrl="https://github.com/apps/obot-bot/installations/new" />);
+    expect(screen.getByRole("link", { name: "다른 레포 연결하기" })).toHaveAttribute(
+      "href",
+      "https://github.com/apps/obot-bot/installations/new?state=%2Fbots%2Fnew%2Frepo",
+    );
   });
 
   // Figma "레포선택 · 레포 연결하고 돌아왔을 때"
@@ -64,6 +72,7 @@ describe("RepoStep", () => {
 describe("RepoStep PR 대상 저장", () => {
   it("레포 · 브랜치 · 라우터 연결을 저장하고 마지막 단계로 간다", async () => {
     render(<RepoStep repos={repos} />);
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/shop-api/ }));
     fireEvent.click(screen.getByRole("button", { name: "계속" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/bots/new/confirm"));
     expect(setRagTarget).toHaveBeenCalledWith("rag_1", {
@@ -78,6 +87,7 @@ describe("RepoStep PR 대상 저장", () => {
     push.mockClear();
     vi.mocked(setRagTarget).mockRejectedValueOnce(new ApiError(403, "forbidden"));
     render(<RepoStep repos={repos} />);
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/shop-api/ }));
     fireEvent.click(screen.getByRole("button", { name: "계속" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("이 레포에 쓸 권한이 없어요");
     expect(push).not.toHaveBeenCalled();
@@ -106,6 +116,7 @@ describe("RepoStep 연결 · 브랜치 검사", () => {
 
   it("OBot 브랜치가 PR 받을 브랜치와 같으면 알리고 계속을 막는다", () => {
     render(<RepoStep repos={repos} />);
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/shop-api/ }));
     const head = screen.getByRole("textbox", { name: "OBot이 만들 브랜치" });
     fireEvent.change(head, { target: { value: "main" } });
     expect(screen.getByRole("alert")).toHaveTextContent("obot/");
@@ -114,6 +125,7 @@ describe("RepoStep 연결 · 브랜치 검사", () => {
 
   it("FastAPI 앱 경로를 찾았으면 그 파일 이름을 보여 준다", () => {
     render(<RepoStep repos={[{ ...repos[0], appPath: "src/server.py" }]} />);
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/shop-api/ }));
     expect(screen.getByText("# src/server.py")).toBeInTheDocument();
     expect(screen.getByText("PR에서 src/server.py에 두 줄을 넣어 드려요")).toBeInTheDocument();
   });

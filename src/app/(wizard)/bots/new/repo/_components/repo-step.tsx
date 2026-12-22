@@ -90,19 +90,6 @@ export function RepoStep({
     });
   }
 
-  // 다시 방문: 아직 고른 레포가 없으면 최근에 쓴 레포를 미리 고른다
-  useEffect(() => {
-    if (recent && !draft.repo) {
-      setDraft({
-        repo: recent.fullName,
-        baseBranch: recent.defaultBranch,
-        autoRouter: recent.hasApp,
-        repoPrivate: recent.isPrivate,
-        confirmedPublic: false,
-      });
-    }
-  }, [recent, draft.repo, setDraft]);
-
   // 아직 레포가 없으면: 다른 탭에서 GitHub App 을 설치하고 이 탭으로 돌아왔을 때 목록을 다시 불러온다
   useEffect(() => {
     if (repos.length > 0 || connectUrl) return;
@@ -196,6 +183,13 @@ export function RepoStep({
             ))}
             {shown.length === 0 && <li className="px-5 py-5 text-[13px] text-app-muted">찾는 레포가 없어요</li>}
           </ul>
+          {/* 이미 연결한 레포가 있어도 GitHub 에서 더 고를 수 있게 한다 (레포 하나에는 데이터 하나라 새 봇에는 다른 레포가 필요하다) */}
+          <a
+            href={installUrlBackTo(installUrl, REPO_STEP)}
+            className="mt-2.5 inline-block px-5 text-[13px] font-semibold text-app-accent"
+          >
+            다른 레포 연결하기
+          </a>
 
           {selected && !selected.hasApp && (
             <div className="mt-3.5 flex gap-2.5 rounded-[12px] bg-app-amber-soft py-3.5 pr-[18px] pl-4">
