@@ -4,12 +4,26 @@ import { ArrowUp, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { BrandMark } from "@/components/logo";
-import { askGuide } from "@/lib/api/guide";
+import { apiErrorMessage } from "@/lib/api/client";
+import { askGuide, type GuideTurn } from "@/lib/api/guide";
 import { GUIDE_EXAMPLES } from "@/lib/guide";
 
 interface Message {
   from: "user" | "guide";
   text: string;
+  failed?: boolean; // 답 대신 보여 준 안내: 다음 질문에 앞 대화로 보내지 않는다
+}
+
+// 답을 받은 질문과 답만 짝지어 앞 대화로 보낸다
+function answeredTurns(messages: Message[]): GuideTurn[] {
+  return messages.flatMap((m, i) => {
+    const answer = messages[i + 1];
+    if (m.from !== "user" || !answer || answer.failed) return [];
+    return [
+      { role: "user" as const, content: m.text },
+      { role: "assistant" as const, content: answer.text },
+    ];
+  });
 }
 
 const FOCUS_RING = "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
@@ -43,8 +57,11 @@ export function GuideChat() {
     setWaiting(true);
     setMessages((prev) => [...prev, { from: "user", text: question }]);
     input.current?.focus(); // 누른 예시 버튼이 사라져도 이어서 입력할 수 있게
-    const answer = await askGuide(question).catch(() => "답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요.");
-    setMessages((prev) => [...prev, { from: "guide", text: answer }]);
+    const reply: Message = await askGuide(question, answeredTurns(messages)).then(
+      (answer) => ({ from: "guide", text: answer }),
+      (e) => ({ from: "guide", text: apiErrorMessage(e, "답을 가져오지 못했어요. 잠시 뒤 다시 물어봐 주세요."), failed: true }),
+    );
+    setMessages((prev) => [...prev, reply]);
     setWaiting(false);
   }
 
@@ -152,7 +169,7 @@ function Bubble({ from, children }: { from: Message["from"]; children: React.Rea
   return (
     <p
       className={cn(
-        "max-w-[85%] rounded-[14px] px-3.5 py-2.5 text-[15px] leading-[1.6] break-keep wrap-anywhere",
+        "max-w-[85%] rounded-[14px] px-3.5 py-2.5 text-[15px] leading-[1.6] whitespace-pre-line break-keep wrap-anywhere",
         from === "user" ? "self-end bg-brand text-on-inverse" : "self-start bg-tile text-fg-1",
       )}
     >

@@ -708,3 +708,25 @@ describe("관리자", () => {
     expect(u.unpricedModels).toEqual(["x"]);
   });
 });
+
+// 명세서 F-19: 로그인 전 소개 화면에서도 부르므로 CSRF 토큰을 받으러 가지 않는다
+describe("OBot 도우미", () => {
+  it("POST /guide/chat 에 질문과 최근 대화 6개만, 1000자로 잘라 보낸다", async () => {
+    const calls = stubApi(() => ({ answer: "서버 답" }));
+    const { askGuide } = await import("./guide");
+    const history = Array.from({ length: 8 }, (_, i) => ({ role: "user" as const, content: `${i}`.repeat(1200) }));
+    expect(await askGuide("어떻게 써요?", history)).toBe("서버 답");
+    expect(fetch).toHaveBeenCalledTimes(1); // GET /users/me 도 없다
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/guide/chat" });
+    const body = calls[0].body as { message: string; history: { content: string }[] };
+    expect(body.message).toBe("어떻게 써요?");
+    expect(body.history.map((t) => t.content)).toEqual(["2", "3", "4", "5", "6", "7"].map((c) => c.repeat(1000)));
+  });
+
+  it("서버가 답하지 못하면 준비된 답을 쓰고, 없으면 에러를 던진다", async () => {
+    stubApi(() => notFound());
+    const { askGuide } = await import("./guide");
+    expect(await askGuide("무료야?")).toContain("무료");
+    await expect(askGuide("오늘 날씨 어때?")).rejects.toMatchObject({ status: 404 });
+  });
+});
