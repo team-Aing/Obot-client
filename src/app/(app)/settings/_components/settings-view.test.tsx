@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
+import { ApiError } from "@/lib/api/client";
 import { deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
 import { SettingsView } from "./settings-view";
 
@@ -77,6 +78,12 @@ describe("SettingsView", () => {
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "삭제" } });
     expect(confirm).toBeEnabled();
   });
+
+  it("계정 삭제 확인 창은 OBot 임베딩 · LLM 키를 쓰는 봇이 멈춘다고 알려 준다", () => {
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: "OBot 계정 삭제" }));
+    expect(within(screen.getByRole("dialog")).getByText("OBot 임베딩 · LLM 키 · 이 키를 쓰는 봇은 바로 멈춰요")).toBeInTheDocument();
+  });
 });
 
 describe("SettingsView 실패", () => {
@@ -122,6 +129,21 @@ describe("SettingsView 실패", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "계정 삭제" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("계정을 삭제하지 못했어요");
     expect(window.location.href).toBe("http://localhost/settings");
+  });
+
+  it.each([
+    ["PR 을 만드는 중(409)이면 서버가 알려 준 이유를 보여 준다", 409, "CONFLICT", "PR을 만드는 중이라 지금은 삭제할 수 없어요"],
+    ["다른 서버 에러면 기본 문구를 보여 준다", 405, "METHOD_NOT_ALLOWED", "Method Not Allowed"],
+  ])("계정 삭제: %s", async (_, status, code, message) => {
+    vi.mocked(deleteAccount).mockImplementationOnce(() => Promise.reject(new ApiError(status, message, code)));
+    render(<SettingsView user={mockUser} settings={mockSettings} />);
+    fireEvent.click(screen.getByRole("button", { name: /계정 삭제/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "삭제" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "계정 삭제" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      status === 409 ? message : "계정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.",
+    );
   });
 });
 
