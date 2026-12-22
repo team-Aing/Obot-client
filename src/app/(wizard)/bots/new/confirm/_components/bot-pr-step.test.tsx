@@ -98,7 +98,7 @@ describe("BotPrStep OBot LLM 키", () => {
   it("발급을 누르면 키를 받아 가린 값을 보여 준다", async () => {
     reset();
     renderStep();
-    fireEvent.click(await screen.findByRole("button", { name: "발급" }));
+    fireEvent.click(await screen.findByRole("button", { name: "무료 발급" }));
     expect(await screen.findByText("obk_llm_••••")).toBeInTheDocument();
     expect(issueRagLlmKey).toHaveBeenCalledExactlyOnceWith("rag_1");
   });
@@ -108,7 +108,7 @@ describe("BotPrStep OBot LLM 키", () => {
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderStep();
-    fireEvent.click(await screen.findByRole("button", { name: "발급" }));
+    fireEvent.click(await screen.findByRole("button", { name: "무료 발급" }));
     await screen.findByText("obk_llm_••••");
     fireEvent.click(screen.getByRole("button", { name: "전체 복사" }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -120,14 +120,14 @@ describe("BotPrStep OBot LLM 키", () => {
     vi.mocked(getRagLlmKey).mockResolvedValueOnce({ key: "obk_llm_old", masked: "obk_llm_old••" });
     renderStep();
     expect(await screen.findByText("obk_llm_old••")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "발급" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "무료 발급" })).not.toBeInTheDocument();
   });
 
   it("이미 받은 키 조회가 실패해도 오류 없이 발급 버튼을 보여 준다", async () => {
     reset();
     vi.mocked(getRagLlmKey).mockRejectedValueOnce(new Error("server down"));
     renderStep({ embedding: "custom" });
-    expect(await screen.findByRole("button", { name: "발급" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "무료 발급" })).toBeInTheDocument();
     await vi.waitFor(() => expect(getRagLlmKey).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -136,7 +136,7 @@ describe("BotPrStep OBot LLM 키", () => {
     reset();
     vi.mocked(issueRagLlmKey).mockRejectedValueOnce(new Error("server down"));
     renderStep({ embedding: "custom" });
-    fireEvent.click(await screen.findByRole("button", { name: "발급" }));
+    fireEvent.click(await screen.findByRole("button", { name: "무료 발급" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("OBot LLM 키를 받지 못했어요");
     fireEvent.click(screen.getByRole("button", { name: "OBOT_LLM_KEY 다시 받기" }));
     expect(await screen.findByText("obk_llm_••••")).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe("BotPrStep OBot LLM 키", () => {
     vi.mocked(getRagLlmKey).mockReturnValueOnce(new Promise((r) => (resolveLookup = r)));
     vi.mocked(issueRagLlmKey).mockRejectedValueOnce(new Error("network"));
     renderStep({ embedding: "custom" });
-    fireEvent.click(await screen.findByRole("button", { name: "발급" }));
+    fireEvent.click(await screen.findByRole("button", { name: "무료 발급" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("OBot LLM 키를 받지 못했어요");
     resolveLookup({ key: "obk_llm_old", masked: "obk_llm_old••" });
     expect(await screen.findByText("obk_llm_old••")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("BotPrStep OBot LLM 키", () => {
   it("발급을 빠르게 두 번 눌러도 한 번만 요청한다", async () => {
     reset();
     renderStep();
-    const button = await screen.findByRole("button", { name: "발급" });
+    const button = await screen.findByRole("button", { name: "무료 발급" });
     fireEvent.click(button);
     fireEvent.click(button);
     await screen.findByText("obk_llm_••••");
@@ -170,6 +170,6 @@ describe("BotPrStep OBot LLM 키", () => {
     reset();
     renderStep({ ragId: "" });
     expect(await screen.findByText("OBOT_LLM_KEY")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "발급" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "무료 발급" })).not.toBeInTheDocument();
   });
 });

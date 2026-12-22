@@ -8,7 +8,7 @@ export const LLM_KEYS = [
 
 export type EmbedKeyRow = { name: string; hint: string; masked?: string };
 
-/** OBOT_LLM_KEY 줄: 값이 없으면 "발급" 버튼, 받았으면 가린 값 + 복사 버튼 */
+/** OBOT_LLM_KEY 줄: 값이 없으면 "무료 발급" 버튼, 받았으면 가린 값 + 복사 버튼 */
 export type LlmKeyRow = { masked?: string; issuing?: boolean; onIssue?: () => void; onCopy?: () => void };
 
 // 이름 · 설명 왼쪽, 가린 값 · 복사 버튼 오른쪽 (Figma "pr생성" 356:179 의 OBOT_EMBED_KEY 줄)
@@ -32,6 +32,26 @@ function KeyValueRow({ name, hint, masked, onCopy }: { name: string; hint: strin
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// 아직 받지 않은 OBot LLM 키: Claude · GPT 키가 없는 사람이 놓치지 않게 줄 전체를 강조한다 (피그마에 없음)
+function IssueRow({ name, issuing, onIssue }: { name: string; issuing?: boolean; onIssue: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 bg-app-mint-soft py-3 pr-3.5 pl-[18px]">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="font-mono text-xs font-semibold text-app-text">{name}</span>
+        <span className="text-xs leading-[1.4] break-keep text-app-body">Claude · GPT 키가 없으면 이걸 쓰세요</span>
+      </div>
+      <button
+        type="button"
+        onClick={onIssue}
+        disabled={issuing}
+        className="h-9 shrink-0 rounded-[8px] bg-app-btn px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+      >
+        {issuing ? "발급 중…" : "무료 발급"}
+      </button>
     </div>
   );
 }
@@ -62,22 +82,12 @@ export function EnvKeyList({
             masked={llmKey.masked}
             onCopy={llmKey.onCopy}
           />
+        ) : key.name === "OBOT_LLM_KEY" && llmKey?.onIssue ? (
+          <IssueRow key={key.name} name={key.name} issuing={llmKey.issuing} onIssue={llmKey.onIssue} />
         ) : (
           <div key={key.name} className="flex items-center justify-between gap-4 px-[18px] py-3.5 text-xs whitespace-nowrap">
             <span className="font-mono text-app-text">{key.name}</span>
-            <span className="flex items-center gap-3">
-              <span className="text-app-faint">{key.hint}</span>
-              {key.name === "OBOT_LLM_KEY" && llmKey?.onIssue && (
-                <button
-                  type="button"
-                  onClick={llmKey.onIssue}
-                  disabled={llmKey.issuing}
-                  className="text-[11px] font-semibold text-app-accent disabled:opacity-50"
-                >
-                  발급
-                </button>
-              )}
-            </span>
+            <span className="text-app-faint">{key.hint}</span>
           </div>
         ),
       )}
