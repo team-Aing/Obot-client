@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { cn } from "cn";
+import { DeleteRagModal } from "@/components/delete-rag-modal";
 import { Toast } from "@/components/ui/toast";
 import { apiErrorMessage, needsPublicConfirm } from "@/lib/api/client";
 import {
@@ -22,6 +24,8 @@ type DocState = RagDocument & { added?: boolean; renamed?: boolean };
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
 export function RagDetail({ rag }: { rag: Rag }) {
+  const router = useRouter();
+  const [removing, setRemoving] = useState(false);
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
   const [deletedCount, setDeletedCount] = useState(0);
   const [sentPr, setSentPr] = useState<number | null>(null);
@@ -303,8 +307,22 @@ export function RagDetail({ rag }: { rag: Rag }) {
             </p>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setRemoving(true)}
+          className="mt-[31px] flex items-center gap-1.5 text-sm leading-[1.4] text-app-danger"
+        >
+          <Image unoptimized src="/icons/trash-red.svg" alt="" width={11.67} height={12.83} className="m-[0.6px]" />
+          이 데이터 삭제
+        </button>
       </div>
 
+      <DeleteRagModal
+        rag={removing ? rag : null}
+        onCancel={() => setRemoving(false)}
+        onDeleted={() => router.push("/rags")}
+      />
       <AddDocumentModal
         open={adding}
         onOpenChange={setAdding}

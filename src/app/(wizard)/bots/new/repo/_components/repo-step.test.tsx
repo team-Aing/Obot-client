@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import { getBranches } from "@/lib/api/repo";
-import { setRagTarget } from "@/lib/api/rag";
+import { deleteRag, setRagTarget } from "@/lib/api/rag";
 import type { Repo } from "@/lib/types";
 import { RepoStep } from "./repo-step";
 
@@ -11,7 +11,7 @@ const replace = vi.fn();
 const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
-vi.mock("@/lib/api/rag", () => ({ setRagTarget: vi.fn(async () => {}) }));
+vi.mock("@/lib/api/rag", () => ({ setRagTarget: vi.fn(async () => {}), deleteRag: vi.fn(async () => {}) }));
 vi.mock("@/lib/api/repo", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/repo")>()),
   getBranches: vi.fn(async () => ["main"]),
@@ -76,6 +76,35 @@ describe("RepoStep", () => {
   it("연결하고 돌아온 표시는 주소에서 지워서 새로고침해도 다시 뜨지 않는다", () => {
     render(<RepoStep repos={repos} justConnected />);
     expect(replace).toHaveBeenCalledWith("/bots/new/repo", { scroll: false });
+  });
+});
+
+// 봇을 지워도 데이터가 레포를 잡고 있다: 그 데이터를 지우면 같은 레포를 다시 쓸 수 있다
+describe("RepoStep 이미 쓰는 레포", () => {
+  const taken: Repo[] = [{ ...repos[0], usedBy: { ragId: "rag_old", name: "옛 데이터" } }];
+
+  async function openDelete() {
+    const view = render(<RepoStep repos={taken} />);
+    fireEvent.click(screen.getByRole("radio"));
+    expect(screen.getByRole("button", { name: "계속" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /옛 데이터.*삭제하기/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "삭제하기" }));
+    return view;
+  }
+
+  it("데이터를 지우면 목록을 다시 불러와 그 레포로 계속할 수 있다", async () => {
+    const { rerender } = await openDelete();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(deleteRag).toHaveBeenCalledWith("rag_old");
+    rerender(<RepoStep repos={[repos[0]]} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "계속", hidden: true })).toBeEnabled());
+  });
+
+  it("지우지 못하면 서버가 알려 준 이유를 보여 준다", async () => {
+    vi.mocked(deleteRag).mockRejectedValueOnce(new ApiError(409, "봇을 먼저 삭제해 주세요", "CONFLICT"));
+    await openDelete();
+    expect(await screen.findByText("봇을 먼저 삭제해 주세요")).toBeInTheDocument();
   });
 });
 
