@@ -43,13 +43,13 @@ function IssueRow({ name, issuing, onIssue }: { name: string; issuing?: boolean;
     <div className="flex items-center justify-between gap-3 bg-app-mint-soft py-3 pr-3.5 pl-[18px]">
       <div className="flex min-w-0 flex-col gap-1">
         <span className="font-mono text-xs font-semibold text-app-text">{name}</span>
-        <span className="text-xs leading-[1.4] break-keep text-app-body">Claude · GPT 키가 없으면 이걸 쓰세요</span>
+        <span className="text-xs leading-[1.4] break-keep text-app-body">Claude · GPT · Gemini 키가 없으면 이걸 쓰세요</span>
       </div>
       <button
         type="button"
         onClick={onIssue}
         disabled={issuing}
-        className="h-9 shrink-0 rounded-[8px] bg-app-btn px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+        className="h-9 shrink-0 rounded-[8px] bg-app-btn px-3.5 text-[13px] font-semibold text-white disabled:opacity-50 dark:bg-app-mint-btn dark:text-app-mint-ink"
       >
         {issuing ? "발급 중…" : "무료 발급"}
       </button>

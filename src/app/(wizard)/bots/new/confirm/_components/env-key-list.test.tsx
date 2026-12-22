@@ -41,7 +41,7 @@ describe("EnvKeyList", () => {
   it("OBot LLM 키가 없으면 발급 버튼을 보여 준다", async () => {
     const onIssue = vi.fn();
     render(<EnvKeyList embedKey={embed} llmKey={{ onIssue }} />);
-    expect(screen.getByText("Claude · GPT 키가 없으면 이걸 쓰세요")).toBeInTheDocument();
+    expect(screen.getByText("Claude · GPT · Gemini 키가 없으면 이걸 쓰세요")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "무료 발급" }));
     expect(onIssue).toHaveBeenCalledOnce();
   });

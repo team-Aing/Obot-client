@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -186,9 +187,9 @@ export function RepoStep({
           {/* 이미 연결한 레포가 있어도 GitHub 에서 더 고를 수 있게 한다 (레포 하나에는 데이터 하나라 새 봇에는 다른 레포가 필요하다) */}
           <a
             href={installUrlBackTo(installUrl, REPO_STEP)}
-            className="mt-2.5 flex h-12 items-center justify-center gap-2 rounded-[12.32px] bg-app-mint-soft text-[15px] font-semibold text-app-accent"
+            className="mt-2.5 flex h-12 items-center justify-center gap-2 rounded-[12.32px] bg-app-mint-btn text-[15px] font-semibold text-app-mint-ink"
           >
-            <Image unoptimized src="/icons/plus-green.svg" alt="" width={12} height={12} />
+            <Plus size={16} strokeWidth={2.5} aria-hidden />
             다른 레포 연결하기
           </a>
 
