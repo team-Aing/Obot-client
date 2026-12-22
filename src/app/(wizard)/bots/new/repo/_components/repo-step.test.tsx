@@ -46,6 +46,12 @@ describe("RepoStep", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("언어도 FastAPI 앱도 모르는 레포는 푸시 시각 앞에 점을 남기지 않는다", () => {
+    render(<RepoStep repos={[{ ...repos[1], language: "", hasApp: false }]} />);
+    expect(screen.getByRole("radio").textContent).toMatch(/푸시$/);
+    expect(screen.getByRole("radio").textContent).not.toContain("·");
+  });
+
   it("연결한 레포가 있어도 GitHub에서 다른 레포를 더 연결하고 이 단계로 돌아올 수 있다", () => {
     render(<RepoStep repos={repos} installUrl="https://github.com/apps/obot-bot/installations/new" />);
     expect(screen.getByRole("link", { name: "다른 레포 연결하기" })).toHaveAttribute(

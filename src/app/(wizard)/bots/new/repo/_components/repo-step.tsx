@@ -171,7 +171,7 @@ export function RepoStep({
                       )}
                     </span>
                     <span className="mt-[3.8px] block text-[12.32px] text-app-muted">
-                      {[repo.language, repo.hasApp && "FastAPI 앱 찾음"].filter(Boolean).join(" · ")} ·{" "}
+                      {[repo.language, repo.hasApp && "FastAPI 앱 찾음"].filter(Boolean).map((info) => `${info} · `)}
                       <TimeAgo date={repo.pushedAt} /> 푸시
                     </span>
                   </span>
