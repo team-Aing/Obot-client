@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
-import { addRagDocument, deleteRag, deleteRagDocument, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
+import { addRagDocument, deleteRag, deleteRagDocument, getRagEmbedKey, getRagLlmKey, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
 import { RagDetail } from "./rag-detail";
 
@@ -12,6 +12,8 @@ vi.mock("@/lib/api/rag", async (importOriginal) => ({
   addRagDocument: vi.fn(),
   deleteRag: vi.fn(async () => {}),
   deleteRagDocument: vi.fn(),
+  getRagEmbedKey: vi.fn(async () => ({ key: "obk_live_full", masked: "obk_live_••••" })),
+  getRagLlmKey: vi.fn(async () => null),
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),
   renameRagDocument: vi.fn(),
@@ -118,6 +120,85 @@ describe("RagDetail 문서 이름 수정", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("이름을 바꾸지 못했어요");
     expect(screen.getByText("상품 목록", { selector: "span" })).toBeInTheDocument();
+  });
+});
+
+describe("RagDetail 키 복사", () => {
+  // 브라우저처럼 내용(Promise)이 준비될 때까지 기다린다
+  function stubClipboard() {
+    const copied: string[] = [];
+    vi.stubGlobal("ClipboardItem", class { constructor(public data: Record<string, Promise<Blob>>) {} });
+    vi.stubGlobal("navigator", {
+      clipboard: {
+        writeText: async (text: string) => void copied.push(text),
+        write: async ([item]: { data: Record<string, Promise<Blob>> }[]) => {
+          const blob = await item.data["text/plain"];
+          const reader = new FileReader(); // jsdom 의 Blob 에는 text() 가 없다
+          reader.readAsText(blob);
+          await new Promise((done) => (reader.onload = done));
+          copied.push(reader.result as string);
+        },
+      },
+    });
+    return copied;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  const clickCopy = () => {
+    render(<RagDetail rag={mockRags[0]} />);
+    fireEvent.click(screen.getByRole("button", { name: "복사" }));
+  };
+
+  it("LLM 키가 없으면 가리지 않은 임베딩 키만 복사한다", async () => {
+    const copied = stubClipboard();
+    clickCopy();
+    expect(await screen.findByText("임베딩 키를 복사했어요")).toBeInTheDocument();
+    expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full"]);
+  });
+
+  it("LLM 키를 발급했으면 함께 복사한다", async () => {
+    vi.mocked(getRagLlmKey).mockResolvedValueOnce({ key: "obk_llm_full", masked: "obk_llm_••••" });
+    const copied = stubClipboard();
+    clickCopy();
+    expect(await screen.findByText("임베딩 키와 LLM 키를 복사했어요")).toBeInTheDocument();
+    expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full\nOBOT_LLM_KEY=obk_llm_full"]);
+  });
+
+  it("키를 받기 전, 누른 순간에 클립보드 쓰기를 시작한다 (Safari)", () => {
+    stubClipboard();
+    const write = vi.spyOn(navigator.clipboard, "write");
+    vi.mocked(getRagEmbedKey).mockReturnValueOnce(new Promise(() => {}));
+    clickCopy();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "복사" })).toBeDisabled();
+  });
+
+  it("ClipboardItem 이 없는 브라우저에서도 복사한다", async () => {
+    const copied = stubClipboard();
+    Reflect.deleteProperty(globalThis, "ClipboardItem");
+    clickCopy();
+    expect(await screen.findByText("임베딩 키를 복사했어요")).toBeInTheDocument();
+    expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full"]);
+  });
+
+  it("PR 을 보낸 뒤 복사해도 알림에 PR 링크가 붙지 않는다", async () => {
+    stubClipboard();
+    vi.mocked(sendRagChanges).mockResolvedValueOnce({ prNumber: 17 });
+    render(<RagDetail rag={mockRags[0]} />);
+    fireEvent.click(screen.getByRole("button", { name: "변경사항 PR 보내기" }));
+    expect(await screen.findByRole("link", { name: "보기" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "복사" }));
+    await screen.findByText("임베딩 키를 복사했어요");
+    expect(screen.queryByRole("link", { name: "보기" })).not.toBeInTheDocument();
+  });
+
+  it("키를 받지 못하면 복사됐다고 하지 않고 알려 준다", async () => {
+    vi.mocked(getRagEmbedKey).mockRejectedValueOnce(new Error("server down"));
+    const copied = stubClipboard();
+    clickCopy();
+    expect(await screen.findByRole("alert")).toHaveTextContent("키를 복사하지 못했어요");
+    expect(copied).toEqual([]);
+    expect(screen.getByRole("button", { name: "복사" })).toBeInTheDocument();
   });
 });
 

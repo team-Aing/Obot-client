@@ -401,7 +401,7 @@ export function NewKeyModal({ newKey, onClose }: { newKey: string | null; onClos
       description={
         <>
           아래 키를 내 서비스 .env에 넣어 주세요.
-          <br />이 창을 닫으면 키 전체를 다시 볼 수 없어요.
+          <br />창을 닫은 뒤에도 데이터 상세의 복사 버튼으로 다시 복사할 수 있어요.
         </>
       }
       icon={
