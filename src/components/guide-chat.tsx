@@ -111,7 +111,7 @@ export function GuideChat() {
             {m.text}
           </Bubble>
         ))}
-        {waiting && <Bubble from="guide">답을 찾고 있어요…</Bubble>}
+        {waiting && <Bubble from="guide">...</Bubble>}
         {messages.length === 0 && (
           <div className="flex flex-col items-start gap-2">
             {GUIDE_EXAMPLES.map((q) => (
