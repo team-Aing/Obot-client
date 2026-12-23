@@ -271,4 +271,44 @@ describe("Wizard 입력값 저장", () => {
     expect(screen.getByRole("button", { name: "PR 생성" })).toBeInTheDocument();
     expect(screen.queryByText("PR 완료")).not.toBeInTheDocument();
   });
+
+  // PR 완료 화면에서 넣은 문서를 보고 돌아오면 완료 화면이 그대로 있어야 한다
+  describe("돌아올 수 있게 두고 떠나면", () => {
+    function Step() {
+      const { finishDraft, keepOnLeave } = useWizardDraft<Draft>();
+      const [done, setDone] = useState(false);
+      return done ? <button onClick={keepOnLeave}>문서 보기</button> : <button onClick={() => { finishDraft(); setDone(true); }}>PR 생성</button>;
+    }
+    const ui = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Wizard title="봇 만들기" steps={STEPS} cancelHref="/bots" initialDraft={INITIAL} autoNext={false} storageKey={KEY}>
+          <Step />
+        </Wizard>
+      </Activity>
+    );
+    const leave = () => {
+      pathname = "/bots/new/confirm";
+      const { rerender } = render(ui("visible"));
+      fireEvent.click(screen.getByRole("button", { name: "PR 생성" }));
+      fireEvent.click(screen.getByRole("button", { name: "문서 보기" }));
+      rerender(ui("hidden"));
+      return rerender;
+    };
+
+    it("같은 화면으로 돌아오면 완료 화면이 남아 있고, 그 뒤 그냥 떠나면 비운다", () => {
+      const rerender = leave();
+      rerender(ui("visible"));
+      expect(screen.getByRole("button", { name: "문서 보기" })).toBeInTheDocument();
+      rerender(ui("hidden"));
+      rerender(ui("visible"));
+      expect(screen.getByRole("button", { name: "PR 생성" })).toBeInTheDocument();
+    });
+
+    it("돌아오지 않고 새 봇을 만들면 처음부터 시작한다", () => {
+      const rerender = leave();
+      pathname = "/bots/new/input";
+      rerender(ui("visible"));
+      expect(screen.getByRole("button", { name: "PR 생성" })).toBeInTheDocument();
+    });
+  });
 });

@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import { addRagDocument, deleteRag, deleteRagDocument, getRagEmbedKey, getRagLlmKey, reissueEmbedKey, reissueLlmKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
+import { setOpenedFromDone } from "@/lib/rag-return";
 import { RagDetail } from "./rag-detail";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const back = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back }) }));
 vi.mock("@/lib/api/rag", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/rag")>()),
   addRagDocument: vi.fn(),
@@ -24,6 +26,24 @@ vi.mock("@/lib/data-file", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data-file")>()),
   inspectDataFile: vi.fn(async (f: File) => ({ fileName: f.name, ext: "CSV" as const, recordCount: 3, fieldCount: 2 })),
 }));
+
+describe("RagDetail 왼쪽 위 버튼", () => {
+  afterEach(() => act(() => setOpenedFromDone(null)));
+
+  it("PR 완료 화면에서 열었으면 이전 화면으로 돌아간다", () => {
+    setOpenedFromDone(mockRags[0].id);
+    render(<RagDetail rag={mockRags[0]} />);
+    expect(screen.queryByRole("link", { name: "나의 RAG" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "이전으로" }));
+    expect(back).toHaveBeenCalled();
+  });
+
+  it("다른 곳에서 열었으면 나의 RAG 로 간다", () => {
+    setOpenedFromDone("다른_rag");
+    render(<RagDetail rag={mockRags[0]} />);
+    expect(screen.getByRole("link", { name: "나의 RAG" })).toHaveAttribute("href", "/rags");
+  });
+});
 
 describe("RagDetail 데이터 삭제", () => {
   it("확인하면 지우고 목록으로 돌아간다", async () => {

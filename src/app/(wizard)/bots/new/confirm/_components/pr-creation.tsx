@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { useWizardDraft } from "@/components/wizard";
 import { createBot, type CreatedBot } from "@/lib/api/bot";
 import { apiErrorMessage } from "@/lib/api/client";
 import { BranchExistsError } from "@/lib/api/rag";
 import { isBranchAvailable } from "@/lib/api/repo";
+import { setOpenedFromDone } from "@/lib/rag-return";
 import { CUSTOM_EMBED_LABEL, type BotDraft } from "../../draft";
 
 type StepState = "done" | "doing" | "todo" | "failed";
@@ -343,7 +344,11 @@ function Failed({
 
 function Done({ result, envText, draft }: { result: CreatedBot; envText: string; draft: BotDraft }) {
   const { bot, pr } = result;
+  const { keepOnLeave } = useWizardDraft<BotDraft>();
   const [copied, setCopied] = useState(false);
+
+  // 문서를 보고 돌아왔으면 표시를 지운다: 다음에 목록에서 같은 RAG 를 열 때는 "나의 RAG"로 가야 한다
+  useLayoutEffect(() => setOpenedFromDone(null), []);
 
   return (
     <div className="mx-auto flex max-w-[600px] flex-col items-center gap-7 pt-[90px] pb-20">
@@ -446,6 +451,10 @@ function Done({ result, envText, draft }: { result: CreatedBot; envText: string;
         </div>
         <Link
           href={`/rags/${draft.ragId}`}
+          onNavigate={() => {
+            keepOnLeave();
+            setOpenedFromDone(draft.ragId ?? null);
+          }}
           className="flex items-center gap-1 text-sm leading-[1.4] font-semibold text-app-accent"
         >
           넣은 문서 보기
