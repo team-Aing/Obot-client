@@ -5,17 +5,14 @@ import { getLoginUrl } from "@/lib/api/user";
 import { LoginButtons } from "./login-buttons";
 
 describe("LoginButtons", () => {
-  it("GitHub·DataGSM 로그인 링크를 보여준다", () => {
+  it("GitHub 로그인 링크만 보여준다", () => {
     render(<LoginButtons />);
 
     expect(screen.getByRole("link", { name: "GitHub로 계속하기" })).toHaveAttribute(
       "href",
       getLoginUrl("github"),
     );
-    expect(screen.getByRole("link", { name: "DataGSM으로 계속하기" })).toHaveAttribute(
-      "href",
-      getLoginUrl("datagsm"),
-    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("GitHub 버튼을 누르면 이동 중 상태로 바뀐다", async () => {

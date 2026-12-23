@@ -26,11 +26,10 @@ describe("공통: apiFetch", () => {
 });
 
 describe("인증 · 내 정보 · 설정", () => {
-  it("로그인은 /auth/{github|datagsm}/login 으로 보낸다", async () => {
+  it("로그인은 /auth/github/login 으로 보낸다", async () => {
     stubApi(() => ({}));
     const { getLoginUrl } = await import("./user");
     expect(getLoginUrl("github")).toBe(`${TEST_BASE}/auth/github/login`);
-    expect(getLoginUrl("datagsm")).toBe(`${TEST_BASE}/auth/datagsm/login`);
   });
 
   it("GET /users/me 를 화면용 User 로 바꾼다", async () => {
