@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import Image from "next/image";
 import { Suspense } from "react";
 import { GuideChat } from "@/components/guide-chat";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { LandingHeader, LoginStartButton, StartButton } from "./_components/landing-session";
 import { PinnedCards } from "./_components/pinned-cards";
 import { PrCard } from "./_components/pr-card";
@@ -13,6 +15,18 @@ import { Reveal } from "./_components/reveal";
 
 // Figma Mono/S: 단계 번호에만 쓴다
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: "400" });
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// 구글 검색 결과에 주소 대신 "OBot"이라는 사이트 이름이 나오게 한다
+const SITE_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "OBot",
+  alternateName: "오봇",
+  url: `${SITE_URL}/`,
+  description: SITE_DESCRIPTION,
+});
 
 const FEATURES = [
   {
@@ -61,6 +75,7 @@ const FOCUS_RING =
 export default function LandingPage() {
   return (
     <div className="flex flex-1 flex-col bg-canvas">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }} />
       <Suspense fallback={<SiteHeader />}>
         <LandingHeader />
       </Suspense>
