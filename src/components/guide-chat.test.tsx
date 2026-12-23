@@ -43,12 +43,13 @@ describe("GuideChat", () => {
     expect(screen.queryByRole("button", { name: GUIDE_EXAMPLES[1] })).not.toBeInTheDocument();
   });
 
-  it("답을 기다리는 동안 ... 만 보이고, 답이 오면 사라진다", async () => {
+  it("답을 기다리는 동안 점 세 개가 움직이고, 답이 오면 사라진다", async () => {
     const input = open();
     ask(input, "무료야?");
-    expect(screen.getByText("...")).toBeInTheDocument();
+    const waiting = screen.getByText("답변 준비 중").parentElement!; // 화면에는 안 보이고 화면 낭독기만 읽는다
+    expect(waiting.querySelectorAll(".animate-typing-dot")).toHaveLength(3);
     await screen.findByText(/OBot LLM은 무료/);
-    expect(screen.queryByText("...")).not.toBeInTheDocument();
+    expect(screen.queryByText("답변 준비 중")).not.toBeInTheDocument();
   });
 
   it("빈 질문은 보내지 않는다", () => {
