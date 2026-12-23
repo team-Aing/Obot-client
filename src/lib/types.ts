@@ -23,7 +23,6 @@ export interface BotDefaults {
 export interface UserSettings {
   github: { login: string; repoCount: number; url: string }[];
   defaults: BotDefaults;
-  embedTokens: { repo: string; masked: string }[];
   // 계정 삭제 확인 창에 보여 줄 개수
   counts: { rags: number; documents: number; bots: number };
 }

@@ -10,7 +10,7 @@ import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
 import { Toast } from "@/components/ui/toast";
 import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import { installUrlBackTo } from "@/lib/api/repo";
-import { GITHUB_APP_INSTALL_URL, deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
+import { GITHUB_APP_INSTALL_URL, deleteAccount, logout, updateBotDefaults } from "@/lib/api/user";
 import type { BotDefaults, User, UserSettings } from "@/lib/types";
 
 const OPTIONS = {
@@ -36,8 +36,6 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
     () => false,
   );
   const [defaults, setDefaults] = useState(settings.defaults);
-  const [tokens, setTokens] = useState(settings.embedTokens);
-  const [reissuing, setReissuing] = useState<string | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
@@ -56,7 +54,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
   }
 
   // 확인 창의 버튼: 실패하면 창을 열어 둔 채 안내하고 다시 누를 수 있게 한다
-  // 성공하면 로그아웃 · 계정 삭제는 페이지를 떠나므로 버튼을 막아 둔 채로 둔다 (토큰 재발급은 reissue 가 직접 푼다)
+  // 성공하면 페이지를 떠나므로 버튼을 막아 둔 채로 둔다
   async function attempt(action: () => Promise<void>, failMessage: string | ((e: unknown) => string)) {
     setBusy(true);
     setModalError(null);
@@ -70,19 +68,9 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
 
   function closeModals() {
     setConfirmLogout(false);
-    setReissuing(null);
     setConfirmDelete(false);
     setDeleteText("");
     setModalError(null);
-  }
-
-  async function reissue(repo: string) {
-    const { token, masked } = await reissueEmbedToken(repo);
-    setTokens((prev) => prev.map((t) => (t.repo === repo ? { ...t, masked } : t)));
-    await navigator.clipboard?.writeText(`OBOT_EMBED_KEY=${token}`);
-    setBusy(false);
-    closeModals();
-    setToast({ message: "새 토큰을 복사했어요. 내 서비스 .env에 바로 넣어 주세요" });
   }
 
   // 로그아웃 · 계정 삭제 뒤에는 router.push 대신 페이지를 새로 불러온다 (Next 문서 guides/preserving-ui-state 권장).
@@ -191,45 +179,7 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
         </label>
       </Card>
 
-      <SectionLabel>OBot 임베딩 토큰</SectionLabel>
-      {tokens.length === 0 ? (
-        <>
-          <Card>
-            <div className="flex min-h-[67.6px] flex-col justify-center px-[21.7px] py-3">
-              <p className="text-[18.11px] text-app-title">아직 발급한 토큰이 없어요</p>
-              <p className="mt-[2px] text-[13.28px] text-app-muted">OBot 임베딩으로 데이터를 만들면 여기에 생겨요.</p>
-            </div>
-          </Card>
-          <p className="mt-[7px] px-[21.7px] text-[13.28px] font-medium text-app-muted">
-            OBot 임베딩을 쓰는 봇의 .env에 넣는 토큰이에요.
-          </p>
-        </>
-      ) : (
-        <>
-          <Card>
-            {tokens.map((t) => (
-              <div key={t.repo} className="flex min-h-[67.6px] items-center gap-4 border-b border-set-line px-[21.7px] py-3 last:border-b-0">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[18.11px] font-medium text-app-title">{t.repo}</p>
-                  <p className="mt-[2px] text-[13.28px] text-app-muted">{t.masked}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReissuing(t.repo)}
-                  className="h-[36.21px] shrink-0 rounded-full bg-app-mint-soft px-[18px] text-[15.69px] font-semibold text-app-accent"
-                >
-                  다시 발급
-                </button>
-              </div>
-            ))}
-          </Card>
-          <p className="mt-[7px] px-[21.7px] text-[13.28px] font-medium text-app-muted">
-            OBot 임베딩을 쓰는 봇의 .env에 넣는 토큰이에요. 다시 발급하면 이전 토큰은 바로 멈춰요.
-          </p>
-        </>
-      )}
-
-      <p className="mt-[18px] mb-[11px] px-[21.7px] text-[13.28px] text-set-label">화면 모드</p>
+      <SectionLabel>화면 모드</SectionLabel>
       <Card>
         <div className="flex h-[67.6px] items-center justify-between px-[21.7px]">
           <span className="text-base text-app-text">다크모드</span>
@@ -279,34 +229,6 @@ export function SettingsView({ user, settings }: { user: User; settings: UserSet
           </ModalButton>
           <ModalButton disabled={busy} onClick={() => attempt(signOut, "로그아웃하지 못했어요. 잠시 뒤 다시 해 주세요.")}>
             로그아웃
-          </ModalButton>
-        </ModalActions>
-      </Modal>
-
-      <Modal
-        open={reissuing !== null}
-        onOpenChange={(open) => !open && closeModals()}
-        title="토큰을 다시 발급할까요?"
-        description={
-          <>
-            {reissuing}에서 쓰는 지금 토큰은 바로 멈춰요.
-            <br />새 토큰은 발급하자마자 복사해 드려요.
-          </>
-        }
-      >
-        {modalError && <ErrorText>{modalError}</ErrorText>}
-        <ModalActions>
-          <ModalButton variant="secondary" onClick={closeModals}>
-            취소
-          </ModalButton>
-          <ModalButton
-            variant="danger"
-            disabled={busy}
-            onClick={() =>
-              reissuing && attempt(() => reissue(reissuing), "토큰을 발급하지 못했어요. 지금 토큰은 그대로예요.")
-            }
-          >
-            다시 발급하기
           </ModalButton>
         </ModalActions>
       </Modal>

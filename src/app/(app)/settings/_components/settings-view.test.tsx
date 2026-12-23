@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
 import { ApiError } from "@/lib/api/client";
-import { deleteAccount, logout, reissueEmbedToken, updateBotDefaults } from "@/lib/api/user";
+import { deleteAccount, logout, updateBotDefaults } from "@/lib/api/user";
 import { SettingsView } from "./settings-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -10,7 +10,6 @@ vi.mock("@/lib/api/user", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user")>()),
   logout: vi.fn(async () => {}),
   updateBotDefaults: vi.fn(),
-  reissueEmbedToken: vi.fn(),
   deleteAccount: vi.fn(async () => {}),
 }));
 // 로그아웃 테스트가 바꾼 location 을 다음 테스트로 넘기지 않는다
@@ -20,24 +19,26 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark", setThe
 
 describe("SettingsView", () => {
   // Figma "설정 · 처음 (가입 직후)" 275:271
-  it("방금 가입한 사용자는 레포·토큰이 비어 있다는 안내를 본다", () => {
+  it("방금 가입한 사용자는 레포가 비어 있다는 안내를 본다", () => {
     render(<SettingsView user={mockUser} settings={mockNewUserSettings} />);
     expect(screen.getByText("아직 연결한 레포가 없어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /GitHub에서 레포 연결하기/ })).toBeInTheDocument();
-    expect(screen.getByText("아직 발급한 토큰이 없어요")).toBeInTheDocument();
-    expect(screen.getByText("OBot 임베딩으로 데이터를 만들면 여기에 생겨요.")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "OBot 임베딩 (무료)" })).toBeInTheDocument();
   });
 
   // Figma "설정" 49:1049
-  it("연결한 GitHub 계정과 레포별 임베딩 토큰을 보여 준다", () => {
+  it("연결한 GitHub 계정을 보여 준다", () => {
     render(<SettingsView user={mockUser} settings={mockSettings} />);
     for (const account of mockSettings.github) {
       expect(screen.getByRole("link", { name: new RegExp(`${account.login}.*레포 ${account.repoCount}개`) })).toBeInTheDocument();
     }
     expect(screen.getByRole("link", { name: "계정 추가하기" })).toBeInTheDocument();
-    expect(screen.getByText(mockSettings.embedTokens[0].repo)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "다시 발급" })).toBeInTheDocument();
+  });
+
+  // 서버가 토큰 목록을 주지 않아 키가 있어도 늘 "없어요"로 보였다. 키는 데이터 상세에서 본다
+  it("임베딩 토큰 칸은 두지 않는다", () => {
+    render(<SettingsView user={mockUser} settings={mockNewUserSettings} />);
+    expect(screen.queryByText(/토큰/)).not.toBeInTheDocument();
   });
 
   it("다크모드 글자는 다크 모드에서도 흰 카드 위에서 보이게 색을 바꾸지 않는다", () => {
@@ -97,15 +98,6 @@ describe("SettingsView 실패", () => {
     fireEvent.change(select, { target: { value: "GPT" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("기본값을 바꾸지 못했어요");
     expect(select).toHaveValue(before);
-  });
-
-  it("토큰을 다시 발급하지 못하면 확인 창에서 알려 준다", async () => {
-    vi.mocked(reissueEmbedToken).mockImplementationOnce(fail);
-    render(<SettingsView user={mockUser} settings={mockSettings} />);
-    fireEvent.click(screen.getByRole("button", { name: "다시 발급" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "다시 발급하기" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("토큰을 발급하지 못했어요");
   });
 
   it("로그아웃하지 못하면 화면을 옮기지 않고 알려 준다", async () => {

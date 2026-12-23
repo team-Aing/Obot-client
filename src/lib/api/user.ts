@@ -56,7 +56,6 @@ interface RawSettings {
   defaultLlm?: string;
   prBranch?: string;
   theme?: string;
-  embedTokens?: UserSettings["embedTokens"]; // 명세서에 없음: 키는 RAG 마다 (/rags/{id}/api-key)
 }
 
 function toDefaults(raw: RawSettings): BotDefaults {
@@ -101,7 +100,6 @@ export async function getSettings(): Promise<UserSettings> {
       url: `https://github.com/${i.account}`,
     })),
     defaults: toDefaults(settings ?? {}),
-    embedTokens: settings?.embedTokens ?? [],
     counts: { rags: rags.ragCount, documents: rags.documentCount, bots: bots.length },
   };
 }
@@ -114,16 +112,6 @@ export async function updateBotDefaults(patch: Partial<BotDefaults>): Promise<Bo
   if (patch.llm) body.defaultLlm = LLM_API[patch.llm];
   if (patch.branchName !== undefined) body.prBranch = patch.branchName;
   return toDefaults(await apiFetch<RawSettings>("/users/me/settings", { method: "PATCH", json: body }));
-}
-
-/** 레포별 OBot 임베딩 토큰 다시 발급. 이전 토큰은 바로 멈춘다. 명세서에 없음: 백엔드 확인 필요 (키는 RAG 마다) */
-export async function reissueEmbedToken(repo: string): Promise<{ token: string; masked: string }> {
-  if (USE_MOCK) {
-    const hex = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
-    const token = `obot_${hex}`;
-    return { token, masked: `obot_••••••••${token.slice(-4)}` };
-  }
-  return apiFetch(`/users/me/embed-tokens/${repo}`, { method: "POST" });
 }
 
 export async function deleteAccount(): Promise<void> {
