@@ -68,7 +68,7 @@ const TOPICS: { keywords: string[]; answer: string }[] = [
   },
   {
     keywords: ["로그인", "가입", "계정", "깃허브", "github", "datagsm"],
-    answer: "GitHub나 DataGSM 계정으로 로그인해요. PR을 받으려면 GitHub 레포를 연결해야 해요.",
+    answer: "GitHub 계정으로 로그인해요. PR을 받으려면 GitHub 레포도 연결해야 해요.",
   },
   {
     keywords: ["어떻게", "사용법", "사용방법", "쓰는법", "시작", "만들", "순서", "방법"],

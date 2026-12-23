@@ -4,7 +4,7 @@ import { SESSION_COOKIE } from "../session";
 import type { BotDefaults, User, UserSettings } from "../types";
 import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull, apiUrl } from "./client";
 
-export type OAuthProvider = "github" | "datagsm";
+export type OAuthProvider = "github";
 
 /**
  * OAuth 시작 URL. 목업은 /signup 에서 가짜 세션을 만든다.
