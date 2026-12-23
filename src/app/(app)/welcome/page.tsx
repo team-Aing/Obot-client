@@ -3,13 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { getMe } from "@/lib/api/user";
+import { GuideSlides } from "./_components/guide-slides";
 
 export const metadata: Metadata = { title: "가입 완료" };
 
-// 봇을 먼저 만들고, 이어서 그 봇이 답할 때 쓸 문서를 넣는다
-const DATA_STEPS = ["임베딩 고르기", "문서 올리기", "레포 고르기", "PR 받기"];
-
-// Figma "가입 완료 · 환영 (처음 가입했을 때)"
+// Figma "가입 완료 · 환영 (처음 가입했을 때)". 3단계 목록 자리에는 넘겨 보는 사용법을 넣었다
 export default async function WelcomePage() {
   const user = await getMe();
 
@@ -30,37 +28,7 @@ export default async function WelcomePage() {
         </div>
       </div>
 
-      <section className="w-full rounded-[16px] bg-app-surface">
-        <div className="flex items-center justify-between border-b border-onboard-divider px-7 pt-6 pb-5">
-          <h2 className="text-lg font-bold text-app-text">첫 챗봇까지 3단계</h2>
-          <p className="text-sm text-app-faint">0 / 3 완료</p>
-        </div>
-        <ol>
-          <Step n={1} now title="봇 만들기" desc="역할만 적으면 시스템 프롬프트는 AI가 다듬어요." />
-          <Step n={2} title="문서 넣고 PR 받기" desc="봇이 답할 때 쓸 문서로 검색 인덱스를 만들고, 내 레포에 PR로 보내요.">
-            <ol className="flex flex-wrap items-center gap-2 pt-2">
-              {DATA_STEPS.map((step, i) => (
-                <li key={step} className="flex items-center gap-2">
-                  {i > 0 && (
-                    <span className="flex size-[14px] items-center justify-center" aria-hidden>
-                      <Image unoptimized src="/icons/chevron-right-sm.svg" alt="" width={4.67} height={8.17} />
-                    </span>
-                  )}
-                  <span className="flex items-center gap-2 rounded-full bg-canvas py-2 pr-[14px] pl-[10px]">
-                    <span className="flex size-5 items-center justify-center rounded-[10px] bg-app-raised text-[11px] leading-[1.4] font-bold text-app-soft-text">
-                      {i + 1}
-                    </span>
-                    <span className="text-[13px] leading-[1.4] font-medium text-app-soft-text">{step}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </Step>
-          <Step n={3} title="PR 머지하고 바로 쓰기" desc="PR을 머지하면 내 서비스에서 바로 챗봇을 불러 쓸 수 있어요.">
-            <p className="text-[13px] text-app-faint">예: POST /obot/bots/shopping/chat</p>
-          </Step>
-        </ol>
-      </section>
+      <GuideSlides />
 
       <div className="flex flex-col items-center gap-5">
         <div className="flex flex-wrap justify-center gap-3">
@@ -83,43 +51,5 @@ export default async function WelcomePage() {
         </p>
       </div>
     </div>
-  );
-}
-
-function Step({
-  n,
-  title,
-  desc,
-  now,
-  children,
-}: {
-  n: number;
-  title: string;
-  desc: string;
-  now?: boolean;
-  children?: React.ReactNode;
-}) {
-  return (
-    <li className="flex gap-[18px] border-b border-onboard-divider px-7 py-6 last:border-b-0">
-      <span
-        className={
-          now
-            ? "flex size-8 shrink-0 items-center justify-center rounded-full bg-app-btn text-sm font-bold text-white"
-            : "flex size-8 shrink-0 items-center justify-center rounded-full bg-app-icon-bg text-sm font-bold text-app-disabled-text"
-        }
-      >
-        {n}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-lg leading-[1.4] font-bold text-app-text">{title}</h3>
-          {now && (
-            <span className="rounded-full bg-onboard-now-bg px-2 py-[3px] text-xs font-semibold text-onboard-now">지금 할 일</span>
-          )}
-        </div>
-        <p className="text-[15px] leading-[1.6] text-app-muted">{desc}</p>
-        {children}
-      </div>
-    </li>
   );
 }
