@@ -55,13 +55,13 @@ export function KeyRow({
         <p className="text-[17.03px] font-medium text-app-text">{name}</p>
         <p className="mt-[5px] truncate text-[13.25px] text-app-muted">{masked}</p>
       </div>
-      {/* 재발급은 OBot 초록(관리자 배지와 같은 색), 복사는 회색 */}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      {/* 복사는 채운 버튼, 재발급은 바탕 없이 OBot 초록 글자만 */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={onReissue}
           aria-label={`${name} 재발급`}
-          className={cn("h-9 rounded-[10px] bg-app-mint-soft px-3.5 text-[13.25px] font-semibold text-app-accent", FOCUS_RING)}
+          className={cn("h-9 rounded-[10px] px-3 text-[13.25px] font-semibold text-app-accent", FOCUS_RING)}
         >
           재발급
         </button>
