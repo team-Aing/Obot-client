@@ -22,7 +22,7 @@ const SLIDES: { title: string; desc: string; art: React.ReactNode }[] = [
     desc: "적은 역할을 보고 AI가 봇의 지시문을 만들어요. 마음에 안 드는 부분은 직접 고칠 수 있어요.",
     art: (
       <Card>
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-app-accent">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-app-title">
           <Sparkles size={14} /> AI가 만든 프롬프트
         </p>
         <p className="rounded-[10px] bg-canvas px-3.5 py-3 text-[13px] leading-[1.7] text-app-title">
@@ -40,7 +40,7 @@ const SLIDES: { title: string; desc: string; art: React.ReactNode }[] = [
           <p key={name} className="flex items-center gap-2.5 rounded-[10px] bg-canvas px-3.5 py-3 text-[13px] text-app-title">
             <FileText size={16} className="shrink-0 text-app-muted" />
             <span className="flex-1">{name}</span>
-            <Check size={16} strokeWidth={2.5} className="shrink-0 text-app-accent" />
+            <Check size={16} strokeWidth={2.5} className="shrink-0 text-app-muted" />
           </p>
         ))}
       </Card>
@@ -56,7 +56,7 @@ const SLIDES: { title: string; desc: string; art: React.ReactNode }[] = [
             key={name}
             className={cn(
               "flex items-center gap-2.5 rounded-[10px] px-3.5 py-3 text-[13px] text-app-title",
-              i === 0 ? "bg-app-accent/10" : "bg-canvas",
+              i === 0 ? "bg-app-search-bg" : "bg-canvas",
             )}
           >
             <span
@@ -124,7 +124,7 @@ export function GuideSlides() {
               i === index ? "opacity-100" : "invisible opacity-0",
             )}
           >
-            <div aria-hidden className="flex h-[230px] items-center justify-center bg-app-accent/10 px-5 sm:h-[300px] sm:w-1/2">
+            <div aria-hidden className="flex h-[230px] items-center justify-center bg-app-search-bg px-5 sm:h-[300px] sm:w-1/2">
               {slide.art}
             </div>
             <div className="flex flex-col justify-center gap-3 px-5 py-6 break-keep sm:w-1/2 sm:px-8">
@@ -159,7 +159,7 @@ export function GuideSlides() {
               className="flex h-8 items-center px-1"
             >
               <span
-                className={cn("h-2 rounded-full transition-all", i === index ? "w-5 bg-app-accent" : "w-2 bg-app-todo")}
+                className={cn("h-2 rounded-full transition-all", i === index ? "w-5 bg-app-btn" : "w-2 bg-app-todo")}
               />
             </button>
           ))}
