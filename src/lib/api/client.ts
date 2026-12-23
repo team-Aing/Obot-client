@@ -2,7 +2,7 @@
 // 웹 API 는 https://{OBOT_HOST}/api/v1 아래에 있다 (API 명세서): NEXT_PUBLIC_API_BASE_URL 에 /api/v1 까지 넣는다
 
 import { redirect } from "next/navigation";
-import { EXPIRED_LOGIN_URL, SESSION_COOKIE } from "../session";
+import { EXPIRED_LOGIN_URL, SESSION_COOKIE, SUSPENDED_CODE, SUSPENDED_URL } from "../session";
 
 const PUBLIC_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 // 배포에서는 NEXT_PUBLIC_API_BASE_URL 이 같은 주소의 "/api/v1" 이다. 서버 렌더링(Node)은 상대 주소로 fetch 할 수 없어서
@@ -71,6 +71,7 @@ export const toSnake = (value: unknown) => convertKeys(value, (k) => k.replace(/
 export interface ApiInit {
   method?: string;
   json?: unknown; // snake_case 로 바꿔 JSON 으로 보낸다
+  stayWhenSuspended?: boolean; // 정지된 계정이어도 안내 화면으로 보내지 않고 에러로만 알린다 (안내 화면 자신이 부를 때)
   public?: boolean; // 로그인 없이 부르는 API: CSRF 토큰(로그인 필요)을 받지 않는다
   form?: FormData; // multipart (파일 업로드). Content-Type 은 브라우저가 boundary 와 함께 붙인다
 }
@@ -97,10 +98,17 @@ async function send(path: string, { method, json, form }: ApiInit, csrfToken?: s
   });
 }
 
-async function parse<T>(res: Response): Promise<T> {
+async function parse<T>(res: Response, stayWhenSuspended = false): Promise<T> {
   // 로그인 만료: 서버에서 그리던 화면은 로그인으로 보낸다. 브라우저에서는 입력값을 잃지 않게 에러로만 알린다
   if (res.status === 401 && typeof window === "undefined") redirect(EXPIRED_LOGIN_URL);
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const error = await toApiError(res);
+    if (error.code === SUSPENDED_CODE && !stayWhenSuspended) {
+      if (typeof window === "undefined") redirect(SUSPENDED_URL);
+      if (window.location.pathname !== SUSPENDED_URL) window.location.assign(SUSPENDED_URL);
+    }
+    throw error;
+  }
   if (res.status === 204) return undefined as T;
   return toCamel(await res.json()) as T;
 }
@@ -126,7 +134,7 @@ function getCsrfToken(): Promise<string> {
 }
 
 export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
-  if (init.public || !isWrite(init.method)) return parse<T>(await send(path, init));
+  if (init.public || !isWrite(init.method)) return parse<T>(await send(path, init), init.stayWhenSuspended);
 
   const token = await getCsrfToken();
   const res = await send(path, init, token);
