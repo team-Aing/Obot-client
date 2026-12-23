@@ -111,7 +111,7 @@ export function GuideChat() {
             {m.text}
           </Bubble>
         ))}
-        {waiting && <Bubble from="guide">...</Bubble>}
+        {waiting && <TypingBubble />}
         {messages.length === 0 && (
           <div className="flex flex-col items-start gap-2">
             {GUIDE_EXAMPLES.map((q) => (
@@ -175,5 +175,19 @@ function Bubble({ from, children }: { from: Message["from"]; children: React.Rea
     >
       {children}
     </p>
+  );
+}
+
+// 멈춘 게 아니라 답을 준비하는 중임을 보여 준다: 점 세 개가 차례로 튄다
+function TypingBubble() {
+  return (
+    <Bubble from="guide">
+      <span className="sr-only">답변 준비 중</span>
+      <span aria-hidden className="flex h-6 items-center gap-1">
+        {[0, 160, 320].map((delay) => (
+          <span key={delay} className="size-1.5 animate-typing-dot rounded-full bg-fg-2" style={{ animationDelay: `${delay}ms` }} />
+        ))}
+      </span>
+    </Bubble>
   );
 }

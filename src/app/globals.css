@@ -484,6 +484,34 @@
     scale: none !important;
   }
 }
+/* 도우미 챗봇이 답을 준비하는 동안 튀는 점. 움직임 줄이기를 켠 사람에게는 튀지 않고 밝기만 바뀐다 */
+@theme {
+  --animate-typing-dot: typing-dot 1.2s ease-in-out infinite both;
+}
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes typing-dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+}
 /* Figma 봇 화면 (봇 목록 · 봇 만들기 · 봇 수정) */
 @theme inline {
   --color-bot-bg: var(--bot-bg);
