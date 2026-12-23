@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockNewUserSettings, mockSettings, mockUser } from "@/lib/mocks";
 import { ApiError } from "@/lib/api/client";
@@ -23,7 +24,7 @@ describe("SettingsView", () => {
     render(<SettingsView user={mockUser} settings={mockNewUserSettings} />);
     expect(screen.getByText("아직 연결한 레포가 없어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /GitHub에서 레포 연결하기/ })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "OBot 임베딩 (무료)" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "임베딩" })).toHaveTextContent("OBot 임베딩 (무료)");
   });
 
   // Figma "설정" 49:1049
@@ -94,10 +95,12 @@ describe("SettingsView 실패", () => {
     vi.mocked(updateBotDefaults).mockImplementationOnce(fail);
     render(<SettingsView user={mockUser} settings={mockSettings} />);
     const select = screen.getByRole("combobox", { name: /답변 LLM/ });
-    const before = (select as HTMLSelectElement).value;
-    fireEvent.change(select, { target: { value: "GPT" } });
+    const before = select.textContent!;
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole("option", { name: "GPT" }));
+    expect(updateBotDefaults).toHaveBeenLastCalledWith({ ...mockSettings.defaults, llm: "GPT" });
     expect(await screen.findByRole("alert")).toHaveTextContent("기본값을 바꾸지 못했어요");
-    expect(select).toHaveValue(before);
+    expect(select).toHaveTextContent(before);
   });
 
   it("로그아웃하지 못하면 화면을 옮기지 않고 알려 준다", async () => {
@@ -152,14 +155,14 @@ describe("SettingsView 이름 · 값 칸", () => {
 });
 
 describe("SettingsView 답변 LLM", () => {
-  it("답변 LLM 은 Claude · GPT · OBot LLM 을 고를 수 있다 (Ollama 없음)", () => {
+  it("답변 LLM 은 Claude · GPT · OBot LLM 을 고를 수 있다 (Ollama 없음)", async () => {
     render(<SettingsView user={mockUser} settings={mockSettings} />);
-    const select = screen.getByRole("combobox", { name: /답변 LLM/ }) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["Claude", "GPT", "OBot"]);
-    expect([...select.options].map((o) => o.textContent)).toEqual(["Claude", "GPT", "OBot LLM (무료)"]);
+    await userEvent.click(screen.getByRole("combobox", { name: "답변 LLM" }));
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Claude", "GPT", "OBot LLM (무료)"]);
+    await userEvent.keyboard("{Escape}");
     // 임베딩의 OBot 은 그대로 "OBot 임베딩"
-    const embedding = screen.getByRole("combobox", { name: /임베딩/ }) as HTMLSelectElement;
-    expect([...embedding.options].find((o) => o.value === "OBot")?.textContent).toBe("OBot 임베딩 (무료)");
+    await userEvent.click(screen.getByRole("combobox", { name: "임베딩" }));
+    expect(await screen.findByRole("option", { name: "OBot 임베딩 (무료)" })).toBeInTheDocument();
   });
 });
 

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Rag } from "@/lib/types";
 import { BotForm, type BotFormValue } from "./bot-form";
@@ -22,6 +23,20 @@ describe("BotForm", () => {
     expect(screen.getByText("데이터")).toBeInTheDocument();
     expect(screen.getByText("쓸 문서 · 0개 골랐어요")).toBeInTheDocument();
     expect(screen.queryByText(/RAG/)).not.toBeInTheDocument();
+  });
+});
+
+describe("BotForm 선택 상자", () => {
+  it("데이터를 바꾸면 골라 둔 문서를 비우고, 답변 언어도 고를 수 있다", async () => {
+    const rags = [{ id: "rag_1", name: "상품 안내", documents: [] }, { id: "rag_2", name: "반품 안내", documents: [] }] as unknown as Rag[];
+    const onChange = vi.fn();
+    render(<BotForm value={{ ...VALUE, ragId: "rag_1", documentIds: ["d1"] }} onChange={onChange} rags={rags} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "데이터" }));
+    await userEvent.click(await screen.findByRole("option", { name: "반품 안내" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ragId: "rag_2", documentIds: [] });
+    await userEvent.click(screen.getByRole("combobox", { name: "답변 언어" }));
+    await userEvent.click(await screen.findByRole("option", { name: "English" }));
+    expect(onChange).toHaveBeenLastCalledWith({ language: "English" });
   });
 });
 

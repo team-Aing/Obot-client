@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { Avatar } from "@/components/ui/avatar";
 import { ErrorText } from "@/components/ui/error-text";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { Toast } from "@/components/ui/toast";
 import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import { installUrlBackTo } from "@/lib/api/repo";
@@ -323,19 +324,9 @@ function SelectRow<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <label className="flex h-[58.7px] items-center justify-between gap-4 border-b border-set-line px-[21.7px]">
-      <span className="text-base font-medium text-app-title">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className="appearance-none bg-transparent text-right text-[15px] text-app-body outline-none"
-      >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {labels[o] ?? o}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="flex h-[58.7px] items-center justify-between gap-4 border-b border-set-line px-[21.7px]">
+      <span className="shrink-0 text-base font-medium text-app-title">{label}</span>
+      <Select aria-label={label} value={value} options={options.map((o) => ({ value: o, label: labels[o] ?? o }))} onChange={onChange} />
+    </div>
   );
 }
