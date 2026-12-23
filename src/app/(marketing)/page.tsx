@@ -1,15 +1,15 @@
 import { JetBrains_Mono } from "next/font/google";
 import Image from "next/image";
-import Link from "next/link";
+import { Suspense } from "react";
 import { GuideChat } from "@/components/guide-chat";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { getLoginUrl } from "@/lib/api/user";
+import { LandingHeader, LoginStartButton, StartButton } from "./_components/landing-session";
 import { PinnedCards } from "./_components/pinned-cards";
 import { PrCard } from "./_components/pr-card";
 import { Reveal } from "./_components/reveal";
 
-// Figma "메인(로그인전)" 프레임 (node 4:97)
+// Figma "메인(로그인전)" 프레임 (node 4:97). 로그인한 뒤에도 열리고, 상단바와 시작 버튼만 바뀐다
 
 // Figma Mono/S: 단계 번호에만 쓴다
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: "400" });
@@ -61,19 +61,9 @@ const FOCUS_RING =
 export default function LandingPage() {
   return (
     <div className="flex flex-1 flex-col bg-canvas">
-      <SiteHeader>
-        <nav className="flex items-center gap-8">
-          <a href="#features" className="text-[15px] leading-[1.4] font-medium text-fg-nav">
-            기능
-          </a>
-          <Link
-            href="/login"
-            className={`rounded-[8px] bg-inverse px-[18px] py-[11px] text-[15px] leading-[1.4] font-bold text-on-inverse transition-colors hover:bg-inverse/85 ${FOCUS_RING}`}
-          >
-            시작하기
-          </Link>
-        </nav>
-      </SiteHeader>
+      <Suspense fallback={<SiteHeader />}>
+        <LandingHeader />
+      </Suspense>
 
       {/* Hero */}
       <section className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-16 px-4 pt-24 pb-[88px] sm:px-10 lg:px-20 xl:min-h-[851px] xl:flex-row xl:items-center xl:justify-between">
@@ -91,13 +81,7 @@ export default function LandingPage() {
               FastAPI 프로젝트에 맞춰 챗봇을 구성하고, PR 생성까지 한 번에.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a
-                href={getLoginUrl("github")}
-                className={`flex items-center gap-2 rounded-[10px] bg-brand px-6 py-4 text-base leading-[1.3] font-bold text-on-inverse transition-colors hover:bg-brand/85 ${FOCUS_RING}`}
-              >
-                <Image src="/landing/git-branch-white.svg" alt="" width={18} height={18} unoptimized />
-                GitHub로 시작하기
-              </a>
+              <Start icon="/landing/git-branch-white.svg" className={`flex items-center gap-2 rounded-[10px] bg-brand px-6 py-4 text-base leading-[1.3] font-bold text-on-inverse transition-colors hover:bg-brand/85 ${FOCUS_RING}`} />
               <a
                 href="#how"
                 className={`flex items-center rounded-[10px] border border-line bg-app-surface px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
@@ -195,19 +179,22 @@ export default function LandingPage() {
               파일 하나만 있으면 바로 시작할 수 있어요.
             </p>
           </div>
-          <a
-            href={getLoginUrl("github")}
-            className={`flex shrink-0 items-center gap-2 rounded-[10px] bg-app-surface px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`}
-          >
-            <Image src="/landing/git-branch.svg" alt="" width={18} height={18} unoptimized />
-            GitHub로 시작하기
-          </a>
+          <Start icon="/landing/git-branch.svg" className={`flex shrink-0 items-center gap-2 rounded-[10px] bg-app-surface px-6 py-4 text-base leading-[1.3] font-bold text-fg-1 transition-colors hover:bg-tile ${FOCUS_RING}`} />
         </Reveal>
       </section>
 
       <SiteFooter />
       <GuideChat />
     </div>
+  );
+}
+
+// 로그인 여부를 알기 전에는 로그인 전 버튼을 둔다: JS 없이도 첫 화면이 바로 보이게
+function Start(props: { icon: string; className: string }) {
+  return (
+    <Suspense fallback={<LoginStartButton {...props} />}>
+      <StartButton {...props} />
+    </Suspense>
   );
 }
 

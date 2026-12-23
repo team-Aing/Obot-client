@@ -9,7 +9,7 @@ import { completeSignup } from "@/lib/api/user";
 const STEPS = ["GitHub 인증", "프로필 정보 가져오기", "OBot 계정 만들기"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// 인증은 이미 끝난 상태로 시작한다. 계정을 만드는 요청이 끝나면 새 사용자는 /welcome, 아니면 /rags 로 보낸다
+// 인증은 이미 끝난 상태로 시작한다. 계정을 만드는 요청이 끝나면 새 사용자는 /welcome, 아니면 메인(/)으로 보낸다
 export function SignupProgress() {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -27,7 +27,7 @@ export function SignupProgress() {
         if (cancelled) return;
         setStep(3);
         await sleep(400);
-        if (!cancelled) router.replace(isNewUser ? "/welcome" : "/bots");
+        if (!cancelled) router.replace(isNewUser ? "/welcome" : "/");
       } catch {
         if (!cancelled) setError(true);
       }

@@ -61,7 +61,7 @@ flowchart LR
 |---|---|---|
 | `/` | `(marketing)` | 서비스 소개 랜딩 페이지 |
 | `/login` | `(marketing)` | GitHub 로그인 |
-| `/rags` | `(app)` | 나의 RAG 목록 — **로그인 후 첫 화면** |
+| `/rags` | `(app)` | 나의 RAG 목록 |
 | `/rags/[ragId]` | `(app)` | RAG 상세 — 문서 · 임베딩 · PR 이력 관리 |
 | `/bots` | `(app)` | 봇 목록 · 관리 |
 | `/settings` | `(app)` | 설정 |
