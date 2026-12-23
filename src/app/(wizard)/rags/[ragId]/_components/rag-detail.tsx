@@ -14,6 +14,7 @@ import {
   getRagLlmKey,
   replaceRagDocument,
   reissueEmbedKey,
+  reissueLlmKey,
   sendRagChanges,
 } from "@/lib/api/rag";
 import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
@@ -37,12 +38,14 @@ export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: stri
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null); // 삭제 · 재발급 확인 창 안의 실패 안내
   const [keyMasked, setKeyMasked] = useState(rag.embedKeyMasked);
+  const [llmMasked, setLlmMasked] = useState(llmKeyMasked);
 
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DocState | null>(null);
   const [renaming, setRenaming] = useState<DocState | null>(null);
   const [askPublic, setAskPublic] = useState(false);
   const [reissuing, setReissuing] = useState(false);
+  const [reissueKind, setReissueKind] = useState<"embed" | "llm">("embed"); // 창이 닫히는 동안에도 글자가 바뀌지 않게 따로 둔다
   const [newKey, setNewKey] = useState<string | null>(null);
 
   const replaceInput = useRef<HTMLInputElement>(null);
@@ -113,10 +116,15 @@ export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: stri
     }
   }
 
+  function openReissue(kind: "embed" | "llm") {
+    setReissueKind(kind);
+    setReissuing(true);
+  }
+
   function handleReissue() {
     return attempt(async () => {
-      const { key, masked } = await reissueEmbedKey(rag.id);
-      setKeyMasked(masked);
+      const { key, masked } = await (reissueKind === "llm" ? reissueLlmKey : reissueEmbedKey)(rag.id);
+      (reissueKind === "llm" ? setLlmMasked : setKeyMasked)(masked);
       setReissuing(false);
       setNewKey(key);
     }, "키를 발급하지 못했어요. 지금 키는 그대로예요.");
@@ -261,23 +269,27 @@ export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: stri
           </div>
         )}
 
-        {(rag.embedding === "obot" || llmKeyMasked) && (
+        {(rag.embedding === "obot" || llmMasked) && (
           <>
             <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 키</p>
             <div className="rounded-[19px] bg-app-surface">
               {rag.embedding === "obot" && (
-                <KeyRow name="OBOT_EMBED_KEY" masked={keyMasked} getKey={() => getRagEmbedKey(rag.id)} onToast={setToast}>
-                  <button
-                    type="button"
-                    onClick={() => setReissuing(true)}
-                    className="flex h-[35.95px] w-[68.12px] shrink-0 items-center justify-center rounded-full bg-app-soft text-[13.25px] font-semibold text-app-strong"
-                  >
-                    재발급
-                  </button>
-                </KeyRow>
+                <KeyRow
+                  name="OBOT_EMBED_KEY"
+                  masked={keyMasked}
+                  getKey={() => getRagEmbedKey(rag.id)}
+                  onToast={setToast}
+                  onReissue={() => openReissue("embed")}
+                />
               )}
-              {llmKeyMasked && (
-                <KeyRow name="OBOT_LLM_KEY" masked={llmKeyMasked} getKey={() => getRagLlmKey(rag.id)} onToast={setToast} />
+              {llmMasked && (
+                <KeyRow
+                  name="OBOT_LLM_KEY"
+                  masked={llmMasked}
+                  getKey={() => getRagLlmKey(rag.id)}
+                  onToast={setToast}
+                  onReissue={() => openReissue("llm")}
+                />
               )}
               <div className="flex items-center justify-between px-[22.7px] py-[23px]">
                 <p className="text-[17.03px] font-medium text-app-text">사용량</p>
@@ -358,12 +370,13 @@ export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: stri
           setReissuing(open);
           if (!open) setModalError(null);
         }}
-        keyMasked={keyMasked}
+        label={reissueKind === "llm" ? "OBot LLM 키" : "OBot 임베딩 키"}
+        keyMasked={reissueKind === "llm" ? (llmMasked ?? "") : keyMasked}
         onConfirm={handleReissue}
         busy={busy}
         error={modalError}
       />
-      <NewKeyModal newKey={newKey} onClose={() => setNewKey(null)} />
+      <NewKeyModal name={reissueKind === "llm" ? "OBOT_LLM_KEY" : "OBOT_EMBED_KEY"} newKey={newKey} onClose={() => setNewKey(null)} />
     </div>
   );
 }

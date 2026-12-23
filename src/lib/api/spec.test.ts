@@ -316,6 +316,13 @@ describe("RAG", () => {
     expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/api-key/rotate" });
   });
 
+  it("LLM 키 재발급은 POST /rags/{id}/api-key/rotate?kind=llm", async () => {
+    const calls = stubApi(() => ({ key: "obk_llm_aaaabbbbccccdddd", revoked_key_prefix: "obk_llm_xx" }));
+    const { reissueLlmKey } = await import("./rag");
+    expect(await reissueLlmKey("rag_1")).toEqual({ key: "obk_llm_aaaabbbbccccdddd", masked: "obk_llm_aaaab••••••••dddd" });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/rags/rag_1/api-key/rotate?kind=llm" });
+  });
+
   it("LLM 키 조회는 GET /rags/{id}/api-key?kind=llm", async () => {
     const calls = stubApi(() => ({ env_name: "OBOT_LLM_KEY", key: "obk_llm_aaaabbbbccccdddd", created_at: "x" }));
     const { getRagLlmKey } = await import("./rag");
