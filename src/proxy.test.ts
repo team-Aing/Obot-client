@@ -38,4 +38,9 @@ describe("proxy", () => {
       }
     }
   });
+
+  // 이미 로그아웃됐는데 버튼을 한 번 더 누르면 POST 가 로그인 화면으로 넘어가 깨진다
+  it("정지 안내의 로그아웃은 쿠키가 없어도 연다", () => {
+    expect(proxy(request("/suspended/logout", false)).headers.get("location")).toBeNull();
+  });
 });

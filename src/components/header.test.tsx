@@ -35,6 +35,11 @@ describe("AdminNavLink", () => {
     expect(await AdminNavLink({ stay: true })).toBeNull();
   });
 
+  it("메인 화면이어도 정지된 계정이면 정지 안내로 보낸다 (로그인하면 메인으로 온다)", async () => {
+    vi.mocked(getMe).mockImplementationOnce(async () => redirect("/suspended"));
+    await expect(AdminNavLink({ stay: true })).rejects.toMatchObject({ digest: expect.stringContaining("/suspended") });
+  });
+
   it("세션 만료로 로그인 화면에 보내는 redirect 는 삼키지 않는다", async () => {
     vi.mocked(getMe).mockImplementationOnce(async () => redirect("/login?expired"));
     await expect(AdminNavLink({})).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });

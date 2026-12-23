@@ -3,13 +3,14 @@ import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getMe } from "@/lib/api/user";
+import { isSuspendedRedirect } from "@/lib/session";
 
 // 관리자(서버 ADMIN_GITHUB_LOGINS)에게만 보이는 /admin 입구. 피그마에 없어 "설정"과 같은 글자 링크로 둔다
 // 내 정보는 요청마다 달라서 Suspense 안에서 받는다 (cacheComponents). 못 받으면 링크만 숨긴다
-// stay: 메인 화면은 세션이 만료됐어도 로그인으로 보내지 않는다
+// stay: 메인 화면은 세션이 만료됐어도 로그인으로 보내지 않는다. 정지된 계정은 로그인하면 메인으로 오므로 안내로 보낸다
 export async function AdminNavLink({ stay }: { stay?: boolean }) {
   const me = await getMe().catch((e) => {
-    if (!stay) unstable_rethrow(e); // 세션 만료 redirect 같은 Next 내부 동작은 그대로 보낸다
+    if (!stay || isSuspendedRedirect(e)) unstable_rethrow(e); // 세션 만료 redirect 같은 Next 내부 동작은 그대로 보낸다
     return null;
   });
   if (me?.role !== "admin") return null;

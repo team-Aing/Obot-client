@@ -2,9 +2,9 @@
 // 비로그인 → /login, 로그인 상태로 /login → /bots. 메인(/)은 로그인한 뒤에도 연다
 // /signup 은 GitHub 인증 직후 계정을 만드는 화면, /terms · /privacy 는 약관이라 로그인 여부와 관계없이 연다
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/session";
+import { SESSION_COOKIE, SUSPENDED_LOGOUT_URL } from "@/lib/session";
 
-const ALWAYS_OPEN = ["/", "/signup", "/terms", "/privacy"];
+const ALWAYS_OPEN = ["/", "/signup", "/terms", "/privacy", SUSPENDED_LOGOUT_URL];
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
