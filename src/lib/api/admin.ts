@@ -1,5 +1,14 @@
-import { emptyAdminStats, emptyClaudeUsage, mockAdminStats, mockClaudeUsage } from "../mocks";
-import type { AdminPeriod, AdminStats, ClaudeUsage, EmbeddingKind } from "../types";
+import {
+  emptyAdminStats,
+  emptyClaudeUsage,
+  mockAdminContents,
+  mockAdminFailures,
+  mockAdminKeys,
+  mockAdminStats,
+  mockAdminUsers,
+  mockClaudeUsage,
+} from "../mocks";
+import type { AdminContent, AdminFailure, AdminKey, AdminPage, AdminPeriod, AdminStats, AdminUser, ClaudeUsage, EmbeddingKind } from "../types";
 import { MOCK_SAMPLE, USE_MOCK, apiFetch } from "./client";
 
 // 명세서: GET /admin/stats?period= · GET /admin/recent?limit= · GET /admin/claude-usage?period= (F-16, #45)
@@ -71,3 +80,74 @@ export async function getClaudeUsage(period: AdminPeriod = "30d"): Promise<Claud
   if (USE_MOCK) return { ...(MOCK_SAMPLE ? mockClaudeUsage : emptyClaudeUsage), period };
   return apiFetch<ClaudeUsage>(`/admin/claude-usage?period=${period}`);
 }
+
+// ── 관리 목록: GET ?q=&limit=&offset= + 거르기 → { items, total } ──
+export interface AdminQuery<F extends string> {
+  filter: F;
+  q?: string;
+  offset?: number;
+}
+export type AdminUserFilter = "all" | "active" | "suspended";
+export type AdminContentFilter = "all" | AdminContent["type"];
+export type AdminKeyFilter = "all" | AdminKey["kind"];
+export type AdminFailureFilter = "all" | AdminFailure["kind"];
+
+const PAGE_SIZE = 50;
+
+// 목업: 서버가 하는 거르기 · 찾기 · 나누기를 예시 데이터에 똑같이 한다
+function mockPage<T>(rows: T[], { q = "", offset = 0 }: AdminQuery<string>, keep: (row: T) => boolean, text: (row: T) => string): AdminPage<T> {
+  const found = (MOCK_SAMPLE ? rows : []).filter((row) => keep(row) && text(row).toLowerCase().includes(q.toLowerCase()));
+  return { items: found.slice(offset, offset + PAGE_SIZE), total: found.length };
+}
+
+function getPage<T>(path: string, filterName: string, { filter, q = "", offset = 0 }: AdminQuery<string>) {
+  const params = new URLSearchParams({ [filterName]: filter, q, limit: String(PAGE_SIZE), offset: String(offset) });
+  return apiFetch<AdminPage<T>>(`${path}?${params}`);
+}
+
+export async function getAdminUsers(query: AdminQuery<AdminUserFilter>): Promise<AdminPage<AdminUser>> {
+  if (USE_MOCK)
+    return mockPage(
+      mockAdminUsers,
+      query,
+      (u) => query.filter === "all" || (query.filter === "suspended") === Boolean(u.suspendedAt),
+      (u) => `${u.login} ${u.name}`,
+    );
+  return getPage("/admin/users", "status", query);
+}
+
+export async function getAdminContents(query: AdminQuery<AdminContentFilter>): Promise<AdminPage<AdminContent>> {
+  if (USE_MOCK)
+    return mockPage(mockAdminContents, query, (c) => query.filter === "all" || query.filter === c.type, (c) => `${c.name ?? ""} ${c.user}`);
+  return getPage("/admin/contents", "type", query);
+}
+
+export async function getAdminKeys(query: AdminQuery<AdminKeyFilter>): Promise<AdminPage<AdminKey>> {
+  if (USE_MOCK)
+    return mockPage(mockAdminKeys, query, (k) => query.filter === "all" || query.filter === k.kind, (k) => `${k.prefix} ${k.user} ${k.ragName ?? ""}`);
+  return getPage("/admin/keys", "kind", query);
+}
+
+export async function getAdminFailures(query: AdminQuery<AdminFailureFilter>): Promise<AdminPage<AdminFailure>> {
+  if (USE_MOCK)
+    return mockPage(
+      mockAdminFailures,
+      query,
+      (f) => query.filter === "all" || query.filter === f.kind,
+      (f) => `${f.user} ${f.target ?? ""} ${f.message} ${f.code}`,
+    );
+  return getPage("/admin/failures", "kind", query);
+}
+
+export const ADMIN_REASON_MAX = 255;
+
+async function change(path: string, method: "POST" | "DELETE", json?: unknown): Promise<void> {
+  if (USE_MOCK) return;
+  await apiFetch(path, { method, json });
+}
+
+/** 정지하면 그 사용자는 바로 OBot 을 쓸 수 없고 키도 멈춘다. 이유는 그 사용자에게 보인다 */
+export const suspendUser = (userId: string, reason: string) => change(`/admin/users/${userId}/suspend`, "POST", { reason });
+export const unsuspendUser = (userId: string) => change(`/admin/users/${userId}/unsuspend`, "POST");
+export const revokeAdminKey = (keyId: string, reason: string) => change(`/admin/keys/${keyId}/revoke`, "POST", { reason });
+export const deleteAdminContent = (type: AdminContent["type"], id: string) => change(`/admin/${type}s/${id}`, "DELETE");

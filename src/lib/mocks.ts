@@ -1,6 +1,6 @@
 // API 나오기 전 가짜 데이터. lib/api/* 함수 안에서만 사용.
 // RAG · 레포 · 봇 예시는 NEXT_PUBLIC_MOCK_SCENARIO=sample 일 때만 보인다 (api/client.ts).
-import type { AdminStats, Bot, ClaudeUsage, Rag, Repo, User, UserSettings } from "./types";
+import type { AdminContent, AdminFailure, AdminKey, AdminStats, AdminUser, Bot, ClaudeUsage, Rag, Repo, User, UserSettings } from "./types";
 
 export const mockUser: User = {
   id: "u_1",
@@ -203,3 +203,50 @@ export const mockClaudeUsage: ClaudeUsage = {
   month: { estimatedCostUsd: 0.92, budgetUsd: 20 },
   unpricedModels: [],
 };
+
+const days = (n: number) => minutesAgo(60 * 24 * n);
+
+// 관리자 화면 예시 (시안 obot-admin-mockup-v2 의 이름 그대로)
+const adminUser = (login: string, botCount: number, ragCount: number, joinedDaysAgo: number, reason: string | null = null): AdminUser => ({
+  userId: `u_${login}`,
+  login,
+  name: login,
+  avatarUrl: null,
+  role: "user",
+  botCount,
+  ragCount,
+  createdAt: days(joinedDaysAgo),
+  suspendedAt: reason && days(1),
+  suspendedReason: reason,
+});
+
+export const mockAdminUsers: AdminUser[] = [
+  adminUser("haneul-dev", 3, 2, 12),
+  adminUser("minji-lab", 1, 1, 9),
+  adminUser("spam-tester9", 3, 3, 3, "광고성 봇을 반복해서 생성"),
+  adminUser("jun-school", 0, 1, 1),
+  { ...adminUser("admin-01", 0, 0, 20), role: "admin" },
+];
+
+const adminBot = { type: "bot", documentCount: null, botCount: null } as const;
+const adminRag = { type: "rag", ragName: null, deletesData: false } as const;
+export const mockAdminContents: AdminContent[] = [
+  { ...adminBot, id: "bot_meal", name: "급식 도우미", user: "haneul-dev", ragName: "학교 급식 안내", status: "merged", deletesData: false, createdAt: days(1) },
+  { ...adminBot, id: "bot_coupon", name: "무료 쿠폰 받기", user: "spam-tester9", ragName: "쿠폰 목록", status: "pr_open", deletesData: true, createdAt: days(2) },
+  { ...adminRag, id: "rag_coupon", name: "쿠폰 목록", user: "spam-tester9", documentCount: 1, botCount: 1, status: "pr_open", createdAt: days(2) },
+  { ...adminRag, id: "rag_draft", name: null, user: "jun-school", documentCount: 2, botCount: 0, status: "draft", createdAt: minutesAgo(180) },
+];
+
+export const mockAdminKeys: AdminKey[] = [
+  { keyId: "key_1", kind: "embed", prefix: "obk_7Qf2", user: "haneul-dev", ragName: "학교 급식 안내", createdAt: days(10), lastUsedAt: minutesAgo(3), revokedAt: null },
+  { keyId: "key_2", kind: "llm", prefix: "obk_llm_m4Xa", user: "haneul-dev", ragName: "학교 급식 안내", createdAt: days(10), lastUsedAt: minutesAgo(3), revokedAt: null },
+  { keyId: "key_3", kind: "embed", prefix: "obk_9sKe", user: "minji-lab", ragName: "논문 요약 모음", createdAt: days(8), lastUsedAt: days(1), revokedAt: null },
+  { keyId: "key_4", kind: "embed", prefix: "obk_Lw81", user: "jun-school", ragName: null, createdAt: days(1), lastUsedAt: null, revokedAt: null },
+];
+
+export const mockAdminFailures: AdminFailure[] = [
+  { failureId: "f_1", kind: "pull_request", user: "haneul-dev", target: "학교 급식 안내", code: "LLM_ERROR", message: "Claude 응답을 받지 못했어요", createdAt: minutesAgo(25) },
+  { failureId: "f_2", kind: "upload", user: "jun-school", target: "members.csv", code: "FILE_TOO_LARGE", message: "파일이 50MB를 넘어요", createdAt: minutesAgo(200) },
+  { failureId: "f_3", kind: "embedding", user: "minji-lab", target: "논문 요약 모음", code: "EMBEDDING_ERROR", message: "임베딩 서버가 응답하지 않았어요", createdAt: days(1) },
+  { failureId: "f_4", kind: "upload", user: "minji-lab", target: "notes.json", code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요", createdAt: days(1) },
+];
