@@ -1,5 +1,6 @@
 // 정지된 계정: API 가 403 ACCOUNT_SUSPENDED 를 주면 /suspended 로 보내고, 그 화면에서는 다시 보내지 않는다
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isSuspendedRedirect } from "../session";
 import { TEST_BASE, resetApi } from "./test-api";
 
 afterEach(() => {
@@ -53,5 +54,12 @@ describe("정지된 계정", () => {
   it("정지가 풀렸으면 문구가 없다", async () => {
     const { getSuspensionMessage } = await load("server", { user_id: "u_1" }, 200);
     expect(await getSuspensionMessage()).toBeNull();
+  });
+
+  it("정지 안내로 가는 이동인지 로그인 만료 이동과 구분한다", async () => {
+    const banned = await load("server", suspended, 403);
+    expect(isSuspendedRedirect(await banned.apiFetch("/bots").catch((e: unknown) => e))).toBe(true);
+    const expired = await load("server", { error: { code: "UNAUTHORIZED", message: "로그인" } }, 401);
+    expect(isSuspendedRedirect(await expired.apiFetch("/bots").catch((e: unknown) => e))).toBe(false);
   });
 });
