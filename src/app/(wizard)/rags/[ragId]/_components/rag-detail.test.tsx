@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
-import { addRagDocument, deleteRag, deleteRagDocument, getRagEmbedKey, getRagLlmKey, reissueEmbedKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
+import { addRagDocument, deleteRag, deleteRagDocument, getRagEmbedKey, getRagLlmKey, reissueEmbedKey, reissueLlmKey, renameRagDocument, replaceRagDocument, sendRagChanges } from "@/lib/api/rag";
 import { mockRags } from "@/lib/mocks";
 import { RagDetail } from "./rag-detail";
 
@@ -16,6 +16,7 @@ vi.mock("@/lib/api/rag", async (importOriginal) => ({
   getRagLlmKey: vi.fn(async () => null),
   sendRagChanges: vi.fn(),
   reissueEmbedKey: vi.fn(),
+  reissueLlmKey: vi.fn(),
   renameRagDocument: vi.fn(),
   replaceRagDocument: vi.fn(),
 }));
@@ -247,7 +248,7 @@ describe("RagDetail 실패", () => {
   it("키를 다시 발급하지 못하면 확인 창에서 알려 준다", async () => {
     vi.mocked(reissueEmbedKey).mockImplementationOnce(fail);
     render(<RagDetail rag={rag} />);
-    fireEvent.click(screen.getByRole("button", { name: "재발급" }));
+    fireEvent.click(screen.getByRole("button", { name: "OBOT_EMBED_KEY 재발급" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "다시 발급하기" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("키를 발급하지 못했어요");
@@ -265,6 +266,42 @@ describe("RagDetail 실패", () => {
     await vi.waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("문서를 올리지 못했어요");
+  });
+});
+
+describe("RagDetail 키 재발급", () => {
+  const reissue = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: `${name} 재발급` }));
+    const dialog = await screen.findByRole("dialog");
+    return { dialog, confirm: () => fireEvent.click(within(dialog).getByRole("button", { name: "다시 발급하기" })) };
+  };
+
+  it("LLM 키 줄에서 재발급하면 LLM 키만 바뀌고 새 값을 보여 준다", async () => {
+    vi.mocked(reissueEmbedKey).mockClear();
+    vi.mocked(reissueLlmKey).mockResolvedValueOnce({ key: "obk_llm_new", masked: "obk_llm_새키" });
+    render(<RagDetail rag={mockRags[0]} llmKeyMasked="obk_llm_옛키" />);
+    const { dialog, confirm } = await reissue("OBOT_LLM_KEY");
+    expect(dialog).toHaveTextContent("OBot LLM 키를 다시 발급할까요?");
+    expect(dialog).toHaveTextContent("obk_llm_옛키");
+    confirm();
+    expect(await screen.findByText("OBOT_LLM_KEY=obk_llm_new")).toBeInTheDocument();
+    expect(screen.getByText("obk_llm_새키")).toBeInTheDocument();
+    expect(screen.getByText(mockRags[0].embedKeyMasked)).toBeInTheDocument();
+    expect(reissueLlmKey).toHaveBeenCalledWith(mockRags[0].id);
+    expect(reissueEmbedKey).not.toHaveBeenCalled();
+  });
+
+  it("임베딩 키 줄에서 재발급하면 임베딩 키만 바뀐다", async () => {
+    vi.mocked(reissueLlmKey).mockClear();
+    vi.mocked(reissueEmbedKey).mockResolvedValueOnce({ key: "obk_live_new", masked: "obk_live_새키" });
+    render(<RagDetail rag={mockRags[0]} llmKeyMasked="obk_llm_옛키" />);
+    const { dialog, confirm } = await reissue("OBOT_EMBED_KEY");
+    expect(dialog).toHaveTextContent("OBot 임베딩 키를 다시 발급할까요?");
+    confirm();
+    expect(await screen.findByText("OBOT_EMBED_KEY=obk_live_new")).toBeInTheDocument();
+    expect(screen.getByText("obk_live_새키")).toBeInTheDocument();
+    expect(screen.getByText("obk_llm_옛키")).toBeInTheDocument();
+    expect(reissueLlmKey).not.toHaveBeenCalled();
   });
 });
 

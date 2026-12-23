@@ -1,4 +1,6 @@
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { cn } from "cn";
 
 async function envLine(name: string, getKey: () => Promise<{ key: string } | null>) {
   const found = await getKey();
@@ -14,19 +16,21 @@ async function copyWhenReady(text: Promise<string>) {
   return navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
 }
 
+const FOCUS_RING = "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
 /** OBot 키 한 줄. 복사하면 .env 에 붙여 넣을 `이름=값` 이 담긴다 */
 export function KeyRow({
   name,
   masked,
   getKey,
   onToast,
-  children,
+  onReissue,
 }: {
   name: string;
   masked: string;
   getKey: () => Promise<{ key: string } | null>;
   onToast: (toast: { message: string; tone?: "error" }) => void;
-  children?: React.ReactNode;
+  onReissue: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -46,21 +50,35 @@ export function KeyRow({
   }
 
   return (
-    <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
+      <div className="min-w-[160px] flex-1">
         <p className="text-[17.03px] font-medium text-app-text">{name}</p>
         <p className="mt-[5px] truncate text-[13.25px] text-app-muted">{masked}</p>
       </div>
-      <button
-        type="button"
-        onClick={handleCopy}
-        disabled={copying}
-        aria-label={`${name} 복사`}
-        className="flex h-[35.95px] min-w-[56.77px] shrink-0 items-center justify-center rounded-full bg-app-mint-soft px-3 text-sm font-semibold text-app-purple"
-      >
-        {copied ? "복사됨" : "복사"}
-      </button>
-      {children}
+      {/* 복사는 채운 버튼, 재발급은 바탕 없이 OBot 초록 글자만 */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={onReissue}
+          aria-label={`${name} 재발급`}
+          className={cn("h-9 rounded-[10px] px-3 text-[13.25px] font-semibold text-app-accent", FOCUS_RING)}
+        >
+          재발급
+        </button>
+        <button
+          type="button"
+          onClick={handleCopy}
+          disabled={copying}
+          aria-label={`${name} 복사`}
+          className={cn(
+            "flex h-9 w-[84px] items-center justify-center gap-1.5 rounded-[10px] bg-app-chip text-[13.25px] font-semibold text-app-text",
+            FOCUS_RING,
+          )}
+        >
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+          {copied ? "복사됨" : "복사"}
+        </button>
+      </div>
     </div>
   );
 }

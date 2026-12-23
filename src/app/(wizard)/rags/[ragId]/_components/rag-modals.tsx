@@ -334,6 +334,7 @@ export function DeleteDocumentModal({
 export function ReissueKeyModal({
   open,
   onOpenChange,
+  label,
   keyMasked,
   onConfirm,
   busy,
@@ -341,6 +342,7 @@ export function ReissueKeyModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  label: string; // 다시 발급할 키 이름
   keyMasked: string;
   onConfirm: () => void;
   busy?: boolean;
@@ -350,7 +352,7 @@ export function ReissueKeyModal({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title="OBot 임베딩 키를 다시 발급할까요?"
+      title={`${label}를 다시 발급할까요?`}
       description={
         <>
           지금 쓰는 키는 바로 멈춰요.
@@ -380,10 +382,10 @@ export function ReissueKeyModal({
 }
 
 // Figma "상세 · 새 키 발급됨"
-export function NewKeyModal({ newKey, onClose }: { newKey: string | null; onClose: () => void }) {
+export function NewKeyModal({ name, newKey, onClose }: { name: string; newKey: string | null; onClose: () => void }) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
-  const line = `OBOT_EMBED_KEY=${newKey ?? ""}`;
+  const line = `${name}=${newKey ?? ""}`;
 
   function close() {
     if (!saved) return;

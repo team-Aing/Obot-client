@@ -315,6 +315,12 @@ export async function reissueEmbedKey(ragId: string): Promise<{ key: string; mas
   return { key, masked: maskKey(key) };
 }
 
+export async function reissueLlmKey(ragId: string): Promise<{ key: string; masked: string }> {
+  if (USE_MOCK) return randomKey("obk_llm_");
+  const { key } = await apiFetch<{ key: string }>(`/rags/${ragId}/api-key/rotate?kind=llm`, { method: "POST" });
+  return { key, masked: maskKey(key) };
+}
+
 function randomKey(prefix = "obk_live_") {
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
     b.toString(16).padStart(2, "0"),
