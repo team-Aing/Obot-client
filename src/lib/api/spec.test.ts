@@ -58,7 +58,6 @@ describe("인증 · 내 정보 · 설정", () => {
     expect(await getSettings()).toEqual({
       github: [{ login: "acme", repoCount: 3, url: "https://github.com/acme" }],
       defaults: { embedding: "OBot", llm: "GPT", branchName: "obot/setup" },
-      embedTokens: [],
       counts: { rags: 2, documents: 5, bots: 2 },
     });
     expect(calls.map((c) => c.path).sort()).toEqual(["/bots", "/github/installations", "/rags", "/users/me/settings"]);
@@ -75,7 +74,6 @@ describe("인증 · 내 정보 · 설정", () => {
     expect(await getSettings()).toEqual({
       github: [],
       defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
-      embedTokens: [],
       counts: { rags: 1, documents: 2, bots: 0 },
     });
   });

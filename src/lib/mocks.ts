@@ -15,7 +15,6 @@ export const mockSettings: UserSettings = {
     { login: "obot-user", repoCount: 1, url: "https://github.com/settings/installations" },
   ],
   defaults: { embedding: "Voyage", llm: "Claude", branchName: "obot/setup" },
-  embedTokens: [{ repo: "acme/Flooding-AI-V2", masked: "obot_••••••••a91f" }],
   counts: { rags: 3, documents: 6, bots: 3 },
 };
 
@@ -23,7 +22,6 @@ export const mockSettings: UserSettings = {
 export const mockNewUserSettings: UserSettings = {
   github: [],
   defaults: { embedding: "OBot", llm: "Claude", branchName: "obot/setup" },
-  embedTokens: [],
   counts: { rags: 0, documents: 0, bots: 0 },
 };
 
