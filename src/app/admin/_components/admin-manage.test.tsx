@@ -184,7 +184,7 @@ describe("AdminFailures", () => {
   it("종류를 골라 서버에 묻고, 목록을 못 받으면 알린다", async () => {
     vi.mocked(api.getAdminFailures).mockRejectedValueOnce(new Error("끊김"));
     render(<AdminFailures initial={page(mockAdminFailures)} />);
-    expect(screen.getByText("파일이 50MB를 넘어요")).toBeInTheDocument();
+    expect(screen.getByText("파일이 20MB를 넘어요")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "PR 생성" }));
     expect(api.getAdminFailures).toHaveBeenCalledWith({ filter: "pull_request", q: "", offset: 0 });
     expect(await screen.findByRole("alert")).toHaveTextContent("목록을 불러오지 못했어요");

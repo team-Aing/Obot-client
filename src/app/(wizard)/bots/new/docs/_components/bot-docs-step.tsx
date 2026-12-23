@@ -6,13 +6,13 @@ import { useRef, useState } from "react";
 import { cn } from "cn";
 import { ErrorText } from "@/components/ui/error-text";
 import { WizardHeading, WizardNext, useWizardDraft } from "@/components/wizard";
-import { ACCEPT_DATA_FILES, fileExt, inspectDataFile } from "@/lib/data-file";
+import { ACCEPT_DATA_FILES, MAX_DATA_FILE_MB, fileExt, inspectDataFile } from "@/lib/data-file";
 import type { DraftDocument, BotDraft } from "../../draft";
 import { DocCard } from "./doc-card";
 import { useRagDocuments } from "./use-rag-documents";
 
-// 백엔드 제한: 파일당 50MB, 계정의 모든 문서를 합쳐 100MB. 건수 제한은 없다
-const LIMIT_TEXT = "JSON · JSONL · CSV · 파일당 50MB, 모두 합쳐 100MB까지";
+// 백엔드 제한: 계정의 모든 문서를 합쳐 100MB. 건수 제한은 없다
+const LIMIT_TEXT = `JSON · JSONL · CSV · 파일당 ${MAX_DATA_FILE_MB}MB, 모두 합쳐 100MB까지`;
 
 const baseName = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 

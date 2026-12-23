@@ -1,6 +1,8 @@
 // OBot 도우미가 고르는 준비된 답. 내용은 Obot-Server 의 README · docs/spec.md 와 실제 제한값 기준이다
 // 기능이 바뀌면 여기 문구도 같이 고친다
 
+import { MAX_DATA_FILE_MB } from "./data-file";
+
 export const GUIDE_EXAMPLES = ["OBot이 뭐예요?", "어떻게 써요?", "무료로 쓸 수 있어요?"];
 
 export const GUIDE_UNKNOWN =
@@ -45,7 +47,7 @@ const TOPICS: { keywords: string[]; answer: string }[] = [
   {
     keywords: ["파일", "형식", "확장자", "csv", "json", "엑셀", "excel", "xlsx", "pdf", "워드", "용량", "크기", "업로드", "mb"],
     answer:
-      "JSON, JSONL, CSV 파일을 올릴 수 있어요. 파일 하나에 50MB, 계정 전체로는 100MB까지예요. 엑셀 파일은 CSV로 저장해서 올려 주세요.",
+      `JSON, JSONL, CSV 파일을 올릴 수 있어요. 파일 하나에 ${MAX_DATA_FILE_MB}MB, 계정 전체로는 100MB까지예요. 엑셀 파일은 CSV로 저장해서 올려 주세요.`,
   },
   {
     keywords: ["무료", "유료", "요금", "가격", "비용", "얼마", "결제", "공짜"],

@@ -45,20 +45,20 @@ describe("inspectDataFile", () => {
     await expect(inspectDataFile(file("a.txt", "x"))).rejects.toThrow("CSV · JSON · JSONL");
   });
 
-  // 파일 하나는 50MB 까지: 넘으면 읽지 않고 바로 알려 준다
-  it("파일 용량 한도는 50MB 다", () => {
-    expect(MAX_DATA_FILE_BYTES).toBe(50 * 1024 * 1024);
+  // 파일 하나는 20MB 까지: 넘으면 읽지 않고 바로 알려 준다
+  it("파일 용량 한도는 20MB 다", () => {
+    expect(MAX_DATA_FILE_BYTES).toBe(20 * 1024 * 1024);
   });
 
-  it("50MB 를 넘으면 읽지 않고 에러", async () => {
+  it("20MB 를 넘으면 읽지 않고 에러", async () => {
     const big = file("big.csv", "a\n1\n");
     Object.defineProperty(big, "size", { value: MAX_DATA_FILE_BYTES + 1 });
     const onProgress = vi.fn();
-    await expect(inspectDataFile(big, onProgress)).rejects.toThrow("50MB");
+    await expect(inspectDataFile(big, onProgress)).rejects.toThrow("20MB");
     expect(onProgress).not.toHaveBeenCalled();
   });
 
-  it("딱 50MB 는 올릴 수 있다", async () => {
+  it("딱 20MB 는 올릴 수 있다", async () => {
     const edge = file("edge.csv", "a\n1\n");
     Object.defineProperty(edge, "size", { value: MAX_DATA_FILE_BYTES });
     await expect(inspectDataFile(edge)).resolves.toMatchObject({ recordCount: 1 });
