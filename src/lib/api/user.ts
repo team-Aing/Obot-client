@@ -1,8 +1,8 @@
 // 로그인, 설정
 import { mockNewUserSettings, mockSettings, mockUser } from "../mocks";
-import { SESSION_COOKIE } from "../session";
+import { SESSION_COOKIE, SUSPENDED_CODE } from "../session";
 import type { BotDefaults, User, UserSettings } from "../types";
-import { MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull, apiUrl } from "./client";
+import { ApiError, MOCK_SAMPLE, USE_MOCK, apiFetch, apiFetchOrNull, apiUrl } from "./client";
 
 export type OAuthProvider = "github";
 
@@ -41,6 +41,18 @@ export async function getMe(): Promise<User> {
   if (USE_MOCK) return mockUser;
   const me = await apiFetch<RawMe>("/users/me");
   return { id: me.userId, name: me.name ?? me.githubLogin, avatarUrl: me.avatarUrl ?? "", githubLogin: me.githubLogin, role: me.role ?? "user" };
+}
+
+/** 정지된 계정이면 서버가 준 안내 문구, 아니면 null. 정지 안내 화면에서만 쓴다: 여기서 또 이동하면 끝없이 돈다 */
+export async function getSuspensionMessage(): Promise<string | null> {
+  if (USE_MOCK) return MOCK_SAMPLE ? "광고성 봇을 반복해서 만들어 계정이 정지됐어요." : null;
+  try {
+    await apiFetch("/users/me", { stayWhenSuspended: true });
+    return null;
+  } catch (e) {
+    if (e instanceof ApiError && e.code === SUSPENDED_CODE) return e.message;
+    throw e;
+  }
 }
 
 // 명세서 설정 값은 소문자 (예: default_llm "openai"). 화면은 고르는 글자 그대로

@@ -139,3 +139,56 @@ export interface ClaudeUsage extends ClaudeUsageRow {
   month: { estimatedCostUsd: number; budgetUsd: number | null }; // 이번 달(UTC), 기간과 상관없음
   unpricedModels: string[]; // 단가를 몰라 비용 0으로 계산한 모델
 }
+
+// 관리자 목록 (사용자 · 봇과 데이터 · 키 · 실패 기록): 필드 이름은 API 그대로 camelCase 로만 바꾼 것
+export interface AdminPage<T> {
+  items: T[];
+  total: number; // 거르고 찾은 결과 전체 개수
+}
+
+export interface AdminUser {
+  userId: string;
+  login: string | null;
+  name: string;
+  avatarUrl: string | null;
+  role: Role;
+  botCount: number;
+  ragCount: number;
+  createdAt: string;
+  suspendedAt: string | null; // null = 정상
+  suspendedReason: string | null;
+}
+
+export interface AdminContent {
+  type: "bot" | "rag";
+  id: string;
+  name: string | null; // 이름을 정하기 전의 데이터는 null
+  user: string;
+  ragName: string | null; // 봇이 쓰는 데이터
+  documentCount: number | null;
+  botCount: number | null; // 데이터에 연결된 봇
+  status: string;
+  deletesData: boolean; // 마지막 봇이라 지우면 데이터도 함께 지워진다
+  createdAt: string;
+}
+
+export interface AdminKey {
+  keyId: string;
+  prefix: string; // 앞자리만. 전체 값은 관리자에게도 주지 않는다
+  kind: "embed" | "llm";
+  user: string;
+  ragName: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface AdminFailure {
+  failureId: string;
+  kind: "upload" | "embedding" | "pull_request";
+  user: string;
+  target: string | null; // 파일이나 데이터 이름
+  code: string;
+  message: string;
+  createdAt: string;
+}

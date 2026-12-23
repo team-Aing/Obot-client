@@ -692,6 +692,39 @@ describe("관리자", () => {
     expect(calls.map((c) => c.path).sort()).toEqual(["/admin/recent?limit=50", "/admin/stats?period=30d"]);
   });
 
+  it("관리 목록은 거르기 · 찾기 · 나누기를 주소에 붙이고 items · total 을 준다", async () => {
+    const calls = stubApi(() => ({ items: [{ user_id: "u_1", bot_count: 2, suspended_at: null }], total: 12 }));
+    const { getAdminUsers, getAdminContents, getAdminKeys, getAdminFailures } = await import("./admin");
+    expect(await getAdminUsers({ filter: "suspended", q: "a&b", offset: 50 })).toEqual({
+      items: [{ userId: "u_1", botCount: 2, suspendedAt: null }],
+      total: 12,
+    });
+    await getAdminContents({ filter: "rag" });
+    await getAdminKeys({ filter: "llm" });
+    await getAdminFailures({ filter: "pull_request" });
+    expect(calls.map((c) => c.path)).toEqual([
+      "/admin/users?status=suspended&q=a%26b&limit=50&offset=50",
+      "/admin/contents?type=rag&q=&limit=50&offset=0",
+      "/admin/keys?kind=llm&q=&limit=50&offset=0",
+      "/admin/failures?kind=pull_request&q=&limit=50&offset=0",
+    ]);
+  });
+
+  it("정지 · 해제 · 폐기 · 삭제를 정한 주소로 보낸다", async () => {
+    const calls = stubApi(() => ({ csrf_token: "c" }));
+    const { suspendUser, unsuspendUser, revokeAdminKey, deleteAdminContent } = await import("./admin");
+    await suspendUser("u_1", "도배");
+    await unsuspendUser("u_1");
+    await revokeAdminKey("key_1", "유출");
+    await deleteAdminContent("rag", "rag_1");
+    expect(calls.filter((c) => c.path.startsWith("/admin")).map((c) => [c.method, c.path, c.body])).toEqual([
+      ["POST", "/admin/users/u_1/suspend", { reason: "도배" }],
+      ["POST", "/admin/users/u_1/unsuspend", undefined],
+      ["POST", "/admin/keys/key_1/revoke", { reason: "유출" }],
+      ["DELETE", "/admin/rags/rag_1", undefined],
+    ]);
+  });
+
   it("Claude 사용량은 /admin/claude-usage?period= 에서 받아 camelCase 로 바꾼다", async () => {
     const calls = stubApi(() => ({
       period: "7d",
