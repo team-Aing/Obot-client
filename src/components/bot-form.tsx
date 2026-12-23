@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "cn";
+import { Select } from "@/components/ui/select";
 import { BOT_NAME_MAX, BOT_ROLE_MAX, TONE_LABEL } from "@/lib/api/bot";
 import type { Bot, BotTone, Rag } from "@/lib/types";
 
@@ -86,30 +87,15 @@ export function BotForm({
         </div>
       ) : (
         <div className="rounded-[16px] bg-bot-card">
-          <label className="flex h-[52.6px] items-center justify-between gap-4 border-b border-app-divider px-[21px]">
-            <span className="text-[16.06px] font-medium text-app-title">데이터</span>
-            <span className="relative flex items-center">
-              <select
-                value={value.ragId}
-                onChange={(e) => onChange({ ragId: e.target.value, documentIds: [] })}
-                className="appearance-none bg-transparent pr-5 text-right text-[15px] text-app-body outline-none"
-              >
-                {rags.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-              <Image
-                unoptimized
-                src="/icons/chevron-down.svg"
-                alt=""
-                width={9.33}
-                height={5.33}
-                className="pointer-events-none absolute right-0"
-              />
-            </span>
-          </label>
+          <div className="flex h-[52.6px] items-center justify-between gap-4 border-b border-app-divider px-[21px]">
+            <span className="shrink-0 text-[16.06px] font-medium text-app-title">데이터</span>
+            <Select
+              aria-label="데이터"
+              value={value.ragId ?? ""}
+              options={rags.map((r) => ({ value: r.id, label: r.name }))}
+              onChange={(ragId) => onChange({ ragId, documentIds: [] })}
+            />
+          </div>
           <div className="px-[21px] pt-4 pb-4">
             <p className="text-[11.24px] text-app-muted">쓸 문서 · {documentIds.length}개 골랐어요</p>
             <div className="mt-[11px] flex flex-wrap gap-[7.5px]">
@@ -172,18 +158,15 @@ export function BotForm({
             ))}
           </div>
         </div>
-        <label className="flex h-[52px] items-center justify-between gap-4 border-t border-app-divider px-[21px]">
-          <span className="text-[16.06px] font-medium text-app-title">답변 언어</span>
-          <select
+        <div className="flex h-[52px] items-center justify-between gap-4 border-t border-app-divider px-[21px]">
+          <span className="shrink-0 text-[16.06px] font-medium text-app-title">답변 언어</span>
+          <Select
+            aria-label="답변 언어"
             value={value.language}
-            onChange={(e) => onChange({ language: e.target.value })}
-            className="appearance-none bg-transparent text-right text-[15px] text-app-body outline-none"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
-        </label>
+            options={LANGUAGES.map((l) => ({ value: l, label: l }))}
+            onChange={(language) => onChange({ language })}
+          />
+        </div>
       </div>
     </div>
   );
