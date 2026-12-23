@@ -19,28 +19,15 @@ import {
 import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
 import { josa } from "@/lib/text";
 import type { Rag, RagDocument } from "@/lib/types";
+import { KeyRow } from "./key-row";
 import { AddDocumentModal, DeleteDocumentModal, NewKeyModal, PublicRepoModal, ReissueKeyModal, RenameDocumentModal } from "./rag-modals";
 
 type DocState = RagDocument & { added?: boolean; renamed?: boolean };
 
-/** .env 에 붙여 넣을 줄. LLM 키는 발급한 사람만 있다 */
-async function envLines(ragId: string): Promise<string[]> {
-  const [embed, llm] = await Promise.all([getRagEmbedKey(ragId), getRagLlmKey(ragId)]);
-  if (!embed) throw new Error("no embed key");
-  return [`OBOT_EMBED_KEY=${embed.key}`, ...(llm ? [`OBOT_LLM_KEY=${llm.key}`] : [])];
-}
-
-async function copyWhenReady(text: Promise<string>) {
-  // 옛 Firefox 에는 ClipboardItem 이 없다
-  if (!("ClipboardItem" in window)) return navigator.clipboard.writeText(await text);
-  // Safari 는 키를 받아 온 뒤에 쓰면 막는다: 누른 순간 write 를 부르고 내용은 나중에 채운다
-  const blob = text.then((t) => new Blob([t], { type: "text/plain" }));
-  return navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
-}
-
 const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as const;
 
-export function RagDetail({ rag }: { rag: Rag }) {
+/** llmKeyMasked: OBot LLM 키를 발급한 RAG 만 있다 */
+export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: string }) {
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
@@ -50,8 +37,6 @@ export function RagDetail({ rag }: { rag: Rag }) {
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null); // 삭제 · 재발급 확인 창 안의 실패 안내
   const [keyMasked, setKeyMasked] = useState(rag.embedKeyMasked);
-  const [copied, setCopied] = useState(false);
-  const [copying, setCopying] = useState(false);
 
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DocState | null>(null);
@@ -135,21 +120,6 @@ export function RagDetail({ rag }: { rag: Rag }) {
       setReissuing(false);
       setNewKey(key);
     }, "키를 발급하지 못했어요. 지금 키는 그대로예요.");
-  }
-
-  async function handleCopyKey() {
-    setCopying(true);
-    const lines = envLines(rag.id);
-    try {
-      await copyWhenReady(lines.then((l) => l.join("\n")));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-      setToast({ message: (await lines).length > 1 ? "임베딩 키와 LLM 키를 복사했어요" : "임베딩 키를 복사했어요" });
-    } catch {
-      setToast({ message: "키를 복사하지 못했어요. 잠시 뒤 다시 해 주세요.", tone: "error" });
-    } finally {
-      setCopying(false);
-    }
   }
 
   function sentSummary() {
@@ -291,31 +261,24 @@ export function RagDetail({ rag }: { rag: Rag }) {
           </div>
         )}
 
-        {rag.embedding === "obot" && (
+        {(rag.embedding === "obot" || llmKeyMasked) && (
           <>
             <p className="mt-[38px] mb-2.5 pl-[22.7px] text-[13.25px] text-app-muted">OBot 키</p>
             <div className="rounded-[19px] bg-app-surface">
-              <div className="flex items-center gap-[13.3px] border-b border-app-divider py-[15px] pr-[18.9px] pl-[22.7px]">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[17.03px] font-medium text-app-text">OBOT_EMBED_KEY</p>
-                  <p className="mt-[5px] truncate text-[13.25px] text-app-muted">{keyMasked}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyKey}
-                  disabled={copying}
-                  className="flex h-[35.95px] min-w-[56.77px] shrink-0 items-center justify-center rounded-full bg-app-mint-soft px-3 text-sm font-semibold text-app-purple"
-                >
-                  {copied ? "복사됨" : "복사"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReissuing(true)}
-                  className="flex h-[35.95px] w-[68.12px] shrink-0 items-center justify-center rounded-full bg-app-soft text-[13.25px] font-semibold text-app-strong"
-                >
-                  재발급
-                </button>
-              </div>
+              {rag.embedding === "obot" && (
+                <KeyRow name="OBOT_EMBED_KEY" masked={keyMasked} getKey={() => getRagEmbedKey(rag.id)} onToast={setToast}>
+                  <button
+                    type="button"
+                    onClick={() => setReissuing(true)}
+                    className="flex h-[35.95px] w-[68.12px] shrink-0 items-center justify-center rounded-full bg-app-soft text-[13.25px] font-semibold text-app-strong"
+                  >
+                    재발급
+                  </button>
+                </KeyRow>
+              )}
+              {llmKeyMasked && (
+                <KeyRow name="OBOT_LLM_KEY" masked={llmKeyMasked} getKey={() => getRagLlmKey(rag.id)} onToast={setToast} />
+              )}
               <div className="flex items-center justify-between px-[22.7px] py-[23px]">
                 <p className="text-[17.03px] font-medium text-app-text">사용량</p>
                 <p className="text-[13.25px] text-app-faint">곧 볼 수 있어요</p>

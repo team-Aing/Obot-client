@@ -146,22 +146,26 @@ describe("RagDetail 키 복사", () => {
 
   const clickCopy = () => {
     render(<RagDetail rag={mockRags[0]} />);
-    fireEvent.click(screen.getByRole("button", { name: "복사" }));
+    fireEvent.click(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" }));
   };
 
-  it("LLM 키가 없으면 가리지 않은 임베딩 키만 복사한다", async () => {
+  it("가리지 않은 임베딩 키를 복사하고, LLM 키가 없으면 그 줄은 없다", async () => {
     const copied = stubClipboard();
     clickCopy();
-    expect(await screen.findByText("임베딩 키를 복사했어요")).toBeInTheDocument();
+    expect(await screen.findByText("OBOT_EMBED_KEY를 복사했어요")).toBeInTheDocument();
     expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full"]);
+    expect(screen.queryByText("OBOT_LLM_KEY")).not.toBeInTheDocument();
   });
 
-  it("LLM 키를 발급했으면 함께 복사한다", async () => {
+  it.each(["obot", "user"] as const)("LLM 키를 발급했으면 따로 복사한다 (임베딩: %s)", async (embedding) => {
     vi.mocked(getRagLlmKey).mockResolvedValueOnce({ key: "obk_llm_full", masked: "obk_llm_••••" });
     const copied = stubClipboard();
-    clickCopy();
-    expect(await screen.findByText("임베딩 키와 LLM 키를 복사했어요")).toBeInTheDocument();
-    expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full\nOBOT_LLM_KEY=obk_llm_full"]);
+    render(<RagDetail rag={{ ...mockRags[0], embedding }} llmKeyMasked="obk_llm_••••" />);
+    expect(screen.getByText("obk_llm_••••")).toBeInTheDocument();
+    expect(screen.queryAllByText("OBOT_EMBED_KEY")).toHaveLength(embedding === "obot" ? 1 : 0);
+    fireEvent.click(screen.getByRole("button", { name: "OBOT_LLM_KEY 복사" }));
+    expect(await screen.findByText("OBOT_LLM_KEY를 복사했어요")).toBeInTheDocument();
+    expect(copied).toEqual(["OBOT_LLM_KEY=obk_llm_full"]);
   });
 
   it("키를 받기 전, 누른 순간에 클립보드 쓰기를 시작한다 (Safari)", () => {
@@ -170,14 +174,14 @@ describe("RagDetail 키 복사", () => {
     vi.mocked(getRagEmbedKey).mockReturnValueOnce(new Promise(() => {}));
     clickCopy();
     expect(write).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "복사" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" })).toBeDisabled();
   });
 
   it("ClipboardItem 이 없는 브라우저에서도 복사한다", async () => {
     const copied = stubClipboard();
     Reflect.deleteProperty(globalThis, "ClipboardItem");
     clickCopy();
-    expect(await screen.findByText("임베딩 키를 복사했어요")).toBeInTheDocument();
+    expect(await screen.findByText("OBOT_EMBED_KEY를 복사했어요")).toBeInTheDocument();
     expect(copied).toEqual(["OBOT_EMBED_KEY=obk_live_full"]);
   });
 
@@ -187,8 +191,8 @@ describe("RagDetail 키 복사", () => {
     render(<RagDetail rag={mockRags[0]} />);
     fireEvent.click(screen.getByRole("button", { name: "변경사항 PR 보내기" }));
     expect(await screen.findByRole("link", { name: "보기" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "복사" }));
-    await screen.findByText("임베딩 키를 복사했어요");
+    fireEvent.click(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" }));
+    await screen.findByText("OBOT_EMBED_KEY를 복사했어요");
     expect(screen.queryByRole("link", { name: "보기" })).not.toBeInTheDocument();
   });
 
@@ -198,7 +202,7 @@ describe("RagDetail 키 복사", () => {
     clickCopy();
     expect(await screen.findByRole("alert")).toHaveTextContent("키를 복사하지 못했어요");
     expect(copied).toEqual([]);
-    expect(screen.getByRole("button", { name: "복사" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "OBOT_EMBED_KEY 복사" })).toBeInTheDocument();
   });
 });
 
