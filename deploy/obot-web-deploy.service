@@ -1,0 +1,10 @@
+[Unit]
+Description=OBot web auto deploy (Obot-client main)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/obot/auto-deploy-web.sh
+TimeoutStartSec=20min
