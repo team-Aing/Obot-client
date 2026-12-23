@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -186,8 +186,8 @@ export function RepoStep({
             />
           </label>
 
-          <SectionLabel>내 레포</SectionLabel>
-          <ul role="radiogroup" aria-label="내 레포" className="rounded-[12.32px] bg-app-surface">
+          <SectionLabel>내 레포 · 하나를 눌러 골라 주세요</SectionLabel>
+          <ul role="radiogroup" aria-label="내 레포" className="overflow-hidden rounded-[12.32px] bg-app-surface">
             {shown.map((repo) => (
               <li key={repo.fullName} className="border-b-[0.88px] border-app-list-line last:border-b-0">
                 <button
@@ -195,8 +195,12 @@ export function RepoStep({
                   role="radio"
                   aria-checked={repo.fullName === draft.repo}
                   onClick={() => choose(repo)}
-                  className="flex min-h-[63.4px] w-full items-center gap-3 px-5 py-2 text-left"
+                  className={cn(
+                    "flex min-h-[63.4px] w-full items-center gap-3.5 px-5 py-2 text-left transition-colors",
+                    repo.fullName === draft.repo ? "bg-app-accent/10" : "hover:bg-app-search-bg",
+                  )}
                 >
+                  <PickMark on={repo.fullName === draft.repo} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-[15.84px] text-app-text">{repo.fullName}</span>
@@ -211,9 +215,6 @@ export function RepoStep({
                       <TimeAgo date={repo.pushedAt} /> 푸시
                     </span>
                   </span>
-                  {repo.fullName === draft.repo && (
-                    <Image unoptimized src="/icons/check-purple.svg" alt="" width={13.88} height={10.36} className="mr-[2px]" />
-                  )}
                 </button>
               </li>
             ))}
@@ -336,6 +337,9 @@ export function RepoStep({
         >
           계속
         </button>
+        {repos.length > 0 && !connectUrl && !selected && (
+          <p className="text-[13px] text-app-faint">PR 받을 레포를 먼저 골라 주세요</p>
+        )}
         {error && <ErrorText>{error}</ErrorText>}
       </div>
     </div>
@@ -365,6 +369,22 @@ function ConnectGithub({ href }: { href: string }) {
         GitHub 계정 연결하기
       </a>
     </section>
+  );
+}
+
+// 누르면 고를 수 있다는 표시: 고르기 전에는 빈 동그라미, 고르면 초록 체크
+function PickMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-testid="pick-mark"
+      className={cn(
+        "flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+        on ? "border-app-accent bg-app-accent text-app-surface" : "border-app-faint",
+      )}
+    >
+      {on && <Check size={14} strokeWidth={3} />}
+    </span>
   );
 }
 

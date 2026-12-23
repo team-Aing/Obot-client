@@ -51,6 +51,24 @@ describe("RepoStep", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  // 어디를 눌러야 하는지 모르겠다는 의견: 고르기 전에도 줄마다 빈 동그라미를 보여 준다
+  it("모든 레포 앞에 고르는 표시가 있고, 고른 레포에만 체크가 찬다", () => {
+    render(<RepoStep repos={repos} />);
+    const mark = (name: RegExp) => within(screen.getByRole("radio", { name })).getByTestId("pick-mark");
+    expect(mark(/acme\/shop-api/)).toBeEmptyDOMElement();
+    expect(mark(/acme\/other/)).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/other/ }));
+    expect(mark(/acme\/other/)).not.toBeEmptyDOMElement();
+    expect(mark(/acme\/shop-api/)).toBeEmptyDOMElement();
+  });
+
+  it("레포를 고르기 전에는 계속 버튼 아래에 무엇을 해야 하는지 알려 준다", () => {
+    render(<RepoStep repos={repos} />);
+    expect(screen.getByText("PR 받을 레포를 먼저 골라 주세요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /acme\/other/ }));
+    expect(screen.queryByText("PR 받을 레포를 먼저 골라 주세요")).not.toBeInTheDocument();
+  });
+
   it("언어도 FastAPI 앱도 모르는 레포는 푸시 시각 앞에 점을 남기지 않는다", () => {
     render(<RepoStep repos={[{ ...repos[1], language: "", hasApp: false }]} />);
     expect(screen.getByRole("radio").textContent).toMatch(/푸시$/);
