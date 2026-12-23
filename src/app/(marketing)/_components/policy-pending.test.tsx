@@ -7,6 +7,6 @@ describe("PolicyPending", () => {
     render(<PolicyPending title="이용약관" />);
     expect(screen.getByRole("heading", { name: "이용약관" })).toBeInTheDocument();
     expect(screen.getByText(/준비하고 있어요/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "처음으로" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "로그인으로 돌아가기" })).toHaveAttribute("href", "/login");
   });
 });
