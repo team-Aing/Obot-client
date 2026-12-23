@@ -716,12 +716,16 @@ describe("관리자", () => {
     await suspendUser("u_1", "도배");
     await unsuspendUser("u_1");
     await revokeAdminKey("key_1", "유출");
-    await deleteAdminContent("rag", "rag_1");
+    await deleteAdminContent("rag", "rag_1", false);
+    await deleteAdminContent("bot", "bot_1", false);
+    await deleteAdminContent("bot", "bot_2", true);
     expect(calls.filter((c) => c.path.startsWith("/admin")).map((c) => [c.method, c.path, c.body])).toEqual([
       ["POST", "/admin/users/u_1/suspend", { reason: "도배" }],
       ["POST", "/admin/users/u_1/unsuspend", undefined],
       ["POST", "/admin/keys/key_1/revoke", { reason: "유출" }],
       ["DELETE", "/admin/rags/rag_1", undefined],
+      ["DELETE", "/admin/bots/bot_1", undefined],
+      ["DELETE", "/admin/bots/bot_2?with_data=true", undefined],
     ]);
   });
 

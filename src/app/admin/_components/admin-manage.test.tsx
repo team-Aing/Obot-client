@@ -138,7 +138,7 @@ describe("AdminContents", () => {
     expect(dialog().getByRole("button", { name: "삭제" })).toBeDisabled();
     await userEvent.type(dialog().getByRole("textbox"), " 받기");
     await userEvent.click(dialog().getByRole("button", { name: "삭제" }));
-    expect(api.deleteAdminContent).toHaveBeenCalledWith("bot", "bot_coupon");
+    expect(api.deleteAdminContent).toHaveBeenCalledWith("bot", "bot_coupon", true);
     await waitFor(() => expect(screen.queryByText("무료 쿠폰 받기")).not.toBeInTheDocument());
     expect(screen.queryByText("쿠폰 목록")).not.toBeInTheDocument();
   });
@@ -163,7 +163,7 @@ describe("AdminContents", () => {
     expect(screen.getByRole("dialog", { name: "이름 없는 데이터를 삭제할까요?" })).toBeInTheDocument();
     await userEvent.type(dialog().getByRole("textbox"), "이름 없는 데이터");
     await userEvent.click(dialog().getByRole("button", { name: "삭제" }));
-    expect(api.deleteAdminContent).toHaveBeenCalledWith("rag", "rag_draft");
+    expect(api.deleteAdminContent).toHaveBeenCalledWith("rag", "rag_draft", false);
   });
 });
 
