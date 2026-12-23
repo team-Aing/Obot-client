@@ -199,7 +199,7 @@ src/
 
 ## Deploy
 
-`main`에 머지되고 CI를 통과하면 운영 서버가 2분 안에 새 커밋을 확인해 자동으로 빌드하고 배포합니다 (`deploy/auto-deploy-web.sh`).
+`main`에 머지되고 CI를 통과하면 운영 서버가 약 2분마다 새 커밋을 확인해 자동으로 빌드하고 배포합니다 (`deploy/auto-deploy-web.sh`).
 **`main` 머지는 곧 운영 배포입니다.** 컨테이너 구성은 [Obot-Server](https://github.com/team-Aing/Obot-Server)의 `docker-compose.yml`에 있습니다.
 
 <br/>
