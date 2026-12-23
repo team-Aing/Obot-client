@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Select } from "./select";
@@ -28,7 +28,8 @@ describe("Select", () => {
     render(<Select aria-label="임베딩" value="obot" options={OPTIONS} onChange={onChange} />);
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
-    await screen.findByRole("listbox");
+    // 목록이 뜬 뒤 고른 항목으로 포커스가 옮겨 가야 화살표가 먹는다 (느린 CI 에서는 조금 늦다)
+    await waitFor(() => expect(screen.getByRole("option", { name: "OBot 임베딩 (무료)" })).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(onChange).toHaveBeenCalledExactlyOnceWith("voyage");
   });
