@@ -18,6 +18,7 @@ import {
   sendRagChanges,
 } from "@/lib/api/rag";
 import { ACCEPT_DATA_FILES, inspectDataFile } from "@/lib/data-file";
+import { useOpenedFromDone } from "@/lib/rag-return";
 import { josa } from "@/lib/text";
 import type { Rag, RagDocument } from "@/lib/types";
 import { KeyRow } from "./key-row";
@@ -30,6 +31,7 @@ const EMBEDDING_LABEL = { obot: "OBot 임베딩", user: "내 임베딩" } as con
 /** llmKeyMasked: OBot LLM 키를 발급한 RAG 만 있다 */
 export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: string }) {
   const router = useRouter();
+  const fromDone = useOpenedFromDone(rag.id);
   const [removing, setRemoving] = useState(false);
   const [docs, setDocs] = useState<DocState[]>(rag.documents);
   const [deletedCount, setDeletedCount] = useState(0);
@@ -148,10 +150,17 @@ export function RagDetail({ rag, llmKeyMasked }: { rag: Rag; llmKeyMasked?: stri
       />
 
       <div className="px-4 pt-[44px] sm:px-[54px]">
-        <Link href="/rags" className="inline-flex items-center gap-2.5 text-[15.77px] text-app-back">
-          <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
-          나의 RAG
-        </Link>
+        {fromDone ? (
+          <button type="button" onClick={() => router.back()} className="inline-flex items-center gap-2.5 text-[15.77px] text-app-back">
+            <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
+            이전으로
+          </button>
+        ) : (
+          <Link href="/rags" className="inline-flex items-center gap-2.5 text-[15.77px] text-app-back">
+            <Image unoptimized src="/icons/chevron-left.svg" alt="" width={8} height={14} />
+            나의 RAG
+          </Link>
+        )}
       </div>
 
       <div className="mx-auto mt-[88px] w-full max-w-[885.4px] px-4">

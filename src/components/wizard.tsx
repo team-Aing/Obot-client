@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, Fragment, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createContext, Fragment, useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Modal, ModalActions, ModalButton } from "@/components/ui/modal";
@@ -27,6 +27,8 @@ type DraftContextValue<T> = {
   getDraft: () => T;
   /** 다 만들었을 때 부른다: 저장본을 지우고, 봇 만들기를 떠나면 다음엔 처음부터 시작한다 */
   finishDraft: () => void;
+  /** 다 만든 뒤 잠깐 다른 화면을 보러 갈 때 부른다: 이 화면으로 돌아오면 그대로 이어서 보여 준다 */
+  keepOnLeave: () => void;
 };
 
 const subscribeNothing = () => () => {};
@@ -83,16 +85,24 @@ export function Wizard<T extends object>({
   // Next 16 은 나간 화면을 숨겨 둔다(Activity). 숨겨질 때 확인 창을 닫아 두어야
   // 다시 들어왔을 때 "그만둘까요?" 창이 떠 있지 않다 (Next 문서 guides/preserving-ui-state).
   // 그만두거나 다 만든 뒤 떠날 때는 입력값을 비워서 다음 봇은 처음부터 만든다
+  const keptPath = useRef<string | null>(null); // keepOnLeave 를 부른 화면: 여기로 돌아올 때만 그대로 둔다
+  const startOver = useCallback(() => {
+    store.reset();
+    setRun((n) => n + 1); // 숨겨 둔 단계 화면에 지난 봇의 상태(PR 완료 화면 · 받은 키 등)가 남지 않게
+  }, [store]);
   useLayoutEffect(
     () => () => {
       setConfirmCancel(false);
-      if (store.finished()) {
-        store.reset();
-        setRun((n) => n + 1); // 숨겨 둔 단계 화면에 지난 봇의 상태(PR 완료 화면 · 받은 키 등)가 남지 않게
-      }
+      if (store.finished() && !keptPath.current) startOver();
     },
-    [store],
+    [store, startOver],
   );
+  // 남겨 둔 화면으로 돌아왔으면 그대로 보여 주고, 다른 단계로 들어왔으면(새 봇 만들기) 처음부터 시작한다
+  useLayoutEffect(() => {
+    if (!keptPath.current || !steps.some((s) => pathname.startsWith(s.href))) return;
+    if (keptPath.current !== pathname) startOver();
+    keptPath.current = null;
+  }, [pathname, steps, startOver]);
 
   function quit() {
     setConfirmCancel(false);
@@ -110,6 +120,10 @@ export function Wizard<T extends object>({
     [store],
   );
 
+  const keepOnLeave = useCallback(() => {
+    keptPath.current = pathname;
+  }, [pathname]);
+
   const index = Math.max(
     0,
     steps.findIndex((s) => pathname.startsWith(s.href)),
@@ -119,7 +133,7 @@ export function Wizard<T extends object>({
   const bot = variant === "bot";
 
   return (
-    <DraftContext.Provider value={{ draft, setDraft, getDraft: store.get, finishDraft: store.finish } as DraftContextValue<unknown>}>
+    <DraftContext.Provider value={{ draft, setDraft, getDraft: store.get, finishDraft: store.finish, keepOnLeave } as DraftContextValue<unknown>}>
       {/* 배경은 헤더 있는 화면과 같은 bg-canvas: 봇 만들기 6단계가 한 화면처럼 이어진다 */}
       <div className="relative min-h-dvh flex-1 bg-canvas pb-20 leading-[1.2]">
         {prev ? (
