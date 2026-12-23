@@ -246,7 +246,7 @@ export const mockAdminKeys: AdminKey[] = [
 
 export const mockAdminFailures: AdminFailure[] = [
   { failureId: "f_1", kind: "pull_request", user: "haneul-dev", target: "학교 급식 안내", code: "LLM_ERROR", message: "Claude 응답을 받지 못했어요", createdAt: minutesAgo(25) },
-  { failureId: "f_2", kind: "upload", user: "jun-school", target: "members.csv", code: "FILE_TOO_LARGE", message: "파일이 50MB를 넘어요", createdAt: minutesAgo(200) },
+  { failureId: "f_2", kind: "upload", user: "jun-school", target: "members.csv", code: "FILE_TOO_LARGE", message: "파일이 20MB를 넘어요", createdAt: minutesAgo(200) },
   { failureId: "f_3", kind: "embedding", user: "minji-lab", target: "논문 요약 모음", code: "EMBEDDING_ERROR", message: "임베딩 서버가 응답하지 않았어요", createdAt: days(1) },
   { failureId: "f_4", kind: "upload", user: "minji-lab", target: "notes.json", code: "INVALID_FILE", message: "JSON 형식이 올바르지 않아요", createdAt: days(1) },
 ];

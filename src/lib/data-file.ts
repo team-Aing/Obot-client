@@ -9,8 +9,9 @@ export interface DataFileInfo {
 
 export const ACCEPT_DATA_FILES = ".csv,.json,.jsonl";
 
-/** 파일 하나에 올릴 수 있는 최대 용량: 50MB */
-export const MAX_DATA_FILE_BYTES = 50 * 1024 * 1024;
+/** 파일 하나에 올릴 수 있는 최대 용량(MB). 운영 서버의 MAX_UPLOAD_MB 와 같아야 한다 */
+export const MAX_DATA_FILE_MB = 20;
+export const MAX_DATA_FILE_BYTES = MAX_DATA_FILE_MB * 1024 * 1024;
 
 // 따옴표 안의 쉼표 · 줄바꿈은 구분자가 아니다: 줄(레코드) 수와 첫 줄의 열 수를 센다
 function csvShape(text: string) {
@@ -90,7 +91,7 @@ export async function inspectDataFile(
     throw new Error("CSV · JSON · JSONL 파일만 올릴 수 있어요");
   }
   if (file.size > MAX_DATA_FILE_BYTES) {
-    throw new Error("파일이 50MB를 넘어요. 50MB 이하로 나눠서 올려 주세요");
+    throw new Error(`파일이 ${MAX_DATA_FILE_MB}MB를 넘어요. ${MAX_DATA_FILE_MB}MB 이하로 나눠서 올려 주세요`);
   }
   const text = (await readText(file, onProgress)).replace(/^\uFEFF/, "");
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");

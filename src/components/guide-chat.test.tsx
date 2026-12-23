@@ -32,7 +32,7 @@ describe("GuideChat", () => {
     const input = open();
     ask(input, "파일 크기 제한 있어?");
     expect(screen.getByText("파일 크기 제한 있어?")).toBeInTheDocument();
-    expect(await screen.findByText(/50MB/)).toBeInTheDocument();
+    expect(await screen.findByText(/20MB/)).toBeInTheDocument();
     expect(input).toHaveValue("");
   });
 
