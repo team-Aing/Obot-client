@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { PolicyPending } from "../_components/policy-pending";
+import { PolicyDocument } from "../_components/policy-document";
+import { TERMS } from "./content";
 
 export const metadata: Metadata = { title: "이용약관" };
 
 export default function TermsPage() {
-  return <PolicyPending title="이용약관" />;
+  return <PolicyDocument text={TERMS} />;
 }
