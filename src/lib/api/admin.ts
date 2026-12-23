@@ -150,4 +150,6 @@ async function change(path: string, method: "POST" | "DELETE", json?: unknown): 
 export const suspendUser = (userId: string, reason: string) => change(`/admin/users/${userId}/suspend`, "POST", { reason });
 export const unsuspendUser = (userId: string) => change(`/admin/users/${userId}/unsuspend`, "POST");
 export const revokeAdminKey = (keyId: string, reason: string) => change(`/admin/keys/${keyId}/revoke`, "POST", { reason });
-export const deleteAdminContent = (type: AdminContent["type"], id: string) => change(`/admin/${type}s/${id}`, "DELETE");
+/** withData: 마지막 봇이라 데이터까지 지운다고 알렸을 때만 true. 알리지 않은 마지막 봇은 서버가 409 로 막는다 */
+export const deleteAdminContent = (type: AdminContent["type"], id: string, withData: boolean) =>
+  change(`/admin/${type}s/${id}${withData ? "?with_data=true" : ""}`, "DELETE");

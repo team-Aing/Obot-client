@@ -45,7 +45,7 @@ export function AdminContents({ initial }: { initial: AdminPage<AdminContent> })
       action: "삭제",
       done: "삭제했어요",
       run: async () => {
-        await deleteAdminContent(item.type, item.id);
+        await deleteAdminContent(item.type, item.id, isBot && item.deletesData);
         await list.reload(); // 연결된 봇이나 데이터도 함께 지워질 수 있어 다시 받는다
       },
     });
