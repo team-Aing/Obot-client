@@ -73,11 +73,11 @@ describe("이용약관 내용", () => {
 });
 
 describe("개인정보 처리방침 내용", () => {
-  it("제1조부터 제12조까지 있고 표 3개를 그리며 서식 기호가 남지 않는다", () => {
+  it("제1조부터 제11조까지 있고 표 3개를 그리며 덜 정해진 곳이나 서식 기호가 남지 않는다", () => {
     const { container } = render(<PolicyDocument text={PRIVACY} />);
     const articles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.match(/^제(\d+)조/)?.[1]);
-    expect(articles).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(articles).toEqual(Array.from({ length: 11 }, (_, i) => String(i + 1)));
     expect(screen.getAllByRole("table")).toHaveLength(3);
-    expect(container.textContent).not.toMatch(/\*\*|\||\]\(|\\/);
+    expect(container.textContent).not.toMatch(/확인 필요|입력 필요|\*\*|\||\]\(|\\/);
   });
 });
