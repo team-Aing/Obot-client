@@ -8,7 +8,7 @@ vi.mock("@/lib/api/user", () => ({ getMe: vi.fn() }));
 
 // async 서버 컴포넌트라 직접 불러 돌려준 화면을 그린다
 async function renderAdminLink() {
-  render(<>{await AdminNavLink()}</>);
+  render(<>{await AdminNavLink({})}</>);
 }
 
 describe("AdminNavLink", () => {
@@ -30,8 +30,13 @@ describe("AdminNavLink", () => {
     expect(screen.queryByRole("link", { name: "관리자" })).not.toBeInTheDocument();
   });
 
+  it("메인 화면에서는 세션이 만료돼도 로그인으로 보내지 않고 링크만 숨긴다", async () => {
+    vi.mocked(getMe).mockImplementationOnce(async () => redirect("/login?expired"));
+    expect(await AdminNavLink({ stay: true })).toBeNull();
+  });
+
   it("세션 만료로 로그인 화면에 보내는 redirect 는 삼키지 않는다", async () => {
     vi.mocked(getMe).mockImplementationOnce(async () => redirect("/login?expired"));
-    await expect(AdminNavLink()).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    await expect(AdminNavLink({})).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
   });
 });

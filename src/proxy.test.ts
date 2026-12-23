@@ -10,11 +10,15 @@ function request(path: string, loggedIn: boolean) {
 }
 
 describe("proxy", () => {
-  // 봇을 먼저 만든다: 로그인 후 첫 화면은 봇 목록
-  it("로그인한 채로 메인이나 로그인 화면에 오면 봇 목록으로 보낸다", () => {
-    for (const path of ["/", "/login"]) {
-      expect(proxy(request(path, true)).headers.get("location")).toBe("http://localhost:3000/bots");
+  it("메인 화면은 로그인 여부와 상관없이 연다", () => {
+    for (const loggedIn of [true, false]) {
+      expect(proxy(request("/", loggedIn)).headers.get("location")).toBeNull();
     }
+  });
+
+  // 메인으로 보내면 만료된 쿠키를 가진 사람이 다시 로그인할 길이 없다: 봇 목록이 만료를 알아채고 로그인을 연다
+  it("로그인한 채로 로그인 화면에 오면 봇 목록으로 보낸다", () => {
+    expect(proxy(request("/login", true)).headers.get("location")).toBe("http://localhost:3000/bots");
   });
 
   it("로그인하지 않고 봇 화면에 오면 로그인 화면으로 보낸다", () => {

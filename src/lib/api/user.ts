@@ -8,7 +8,7 @@ export type OAuthProvider = "github";
 
 /**
  * OAuth 시작 URL. 목업은 /signup 에서 가짜 세션을 만든다.
- * 실제 API 는 콜백(/auth/{provider}/callback)이 세션 쿠키를 붙여 첫 가입이면 /welcome, 아니면 / 로 보낸다 (/ 는 proxy 가 /bots 로)
+ * 실제 API 는 콜백(/auth/{provider}/callback)이 세션 쿠키를 붙여 첫 가입이면 /welcome, 아니면 메인(/)으로 보낸다
  */
 export function getLoginUrl(provider: OAuthProvider): string {
   if (USE_MOCK) return "/signup";
