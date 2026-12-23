@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { PRIVACY } from "../privacy/content";
 import { TERMS } from "../terms/content";
 import { PolicyDocument } from "./policy-document";
 
@@ -43,6 +44,19 @@ describe("PolicyDocument", () => {
     expect(screen.getByText("KEY").tagName).toBe("CODE");
   });
 
+  it("표는 머리글과 칸으로 나누고 구분선 줄은 그리지 않는다", () => {
+    render(<PolicyDocument text={"| 기관 | 전화 |\n| --- | --- |\n| 신고센터 | **118** |"} />);
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["기관", "전화"]);
+    expect(screen.getAllByRole("cell").map((c) => c.textContent)).toEqual(["신고센터", "118"]);
+  });
+
+  it("링크는 새 탭으로 연다", () => {
+    render(<PolicyDocument text="[kopico.go.kr](https://www.kopico.go.kr)" />);
+    const link = screen.getByRole("link", { name: "kopico.go.kr" });
+    expect(link).toHaveAttribute("href", "https://www.kopico.go.kr");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("로그인으로 돌아가는 버튼이 있다", () => {
     render(<PolicyDocument text={SAMPLE} />);
     expect(screen.getByRole("link", { name: "로그인으로 돌아가기" })).toHaveAttribute("href", "/login");
@@ -55,5 +69,15 @@ describe("이용약관 내용", () => {
     const articles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent?.match(/^제(\d+)조/)?.[1]);
     expect(articles).toEqual(Array.from({ length: 22 }, (_, i) => String(i + 1)));
     expect(container.textContent).not.toMatch(/확인 필요|\*\*|`|\\|@|^#/m);
+  });
+});
+
+describe("개인정보 처리방침 내용", () => {
+  it("제1조부터 제12조까지 있고 표 3개를 그리며 서식 기호가 남지 않는다", () => {
+    const { container } = render(<PolicyDocument text={PRIVACY} />);
+    const articles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.match(/^제(\d+)조/)?.[1]);
+    expect(articles).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(screen.getAllByRole("table")).toHaveLength(3);
+    expect(container.textContent).not.toMatch(/\*\*|\||\]\(|\\/);
   });
 });

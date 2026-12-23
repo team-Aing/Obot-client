@@ -2,9 +2,9 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/site-header";
 
 type Item = { text: string; children: string[] };
-type Block = { type: "h1" | "h2" | "h3" | "p"; text: string } | { type: "ol" | "ul"; items: Item[] };
+type Block = { type: "h1" | "h2" | "h3" | "p"; text: string } | { type: "ol" | "ul"; items: Item[] } | { type: "table"; rows: string[][] };
 
-// 약관에 쓰는 서식만 읽는다: # 제목, "1." · "-" 목록, 들여 쓴 "-" 는 바로 위 항목에 속한다
+// 약관에 쓰는 서식만 읽는다: # 제목, "1." · "-" 목록, 들여 쓴 "-" 는 바로 위 항목에 속한다, | 표 | (첫 줄이 머리글)
 function parse(text: string): Block[] {
   const blocks: Block[] = [];
   for (const line of text.split("\n")) {
@@ -14,6 +14,11 @@ function parse(text: string): Block[] {
     const item = line.match(/^(\s*)(\d+\.|-) (.+)$/);
     if (heading) {
       blocks.push({ type: `h${heading[1].length}` as "h1" | "h2" | "h3", text: heading[2] });
+    } else if (line.startsWith("|")) {
+      const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+      if (cells.every((cell) => /^-+$/.test(cell))) continue;
+      if (last?.type === "table") last.rows.push(cells);
+      else blocks.push({ type: "table", rows: [cells] });
     } else if (item) {
       const [, indent, mark, body] = item;
       const type = mark === "-" ? "ul" : "ol";
@@ -63,6 +68,36 @@ function BlockView({ block }: { block: Block }) {
           <Inline text={block.text} />
         </p>
       );
+    case "table": {
+      const [head, ...rows] = block.rows;
+      return (
+        // 좁은 화면에서는 표만 옆으로 민다
+        <div className="my-4 overflow-x-auto rounded-[12px] border border-card-line" tabIndex={0} role="group" aria-label="표">
+          <table className="w-full text-left text-[13px] leading-[1.6]" style={{ minWidth: head.length * 130 }}>
+            <thead className="bg-canvas text-ink">
+              <tr>
+                {head.map((cell) => (
+                  <th key={cell} className="px-3.5 py-2.5 font-bold">
+                    {cell}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i} className="border-t border-card-line align-top">
+                  {row.map((cell, j) => (
+                    <td key={j} className="px-3.5 py-2.5">
+                      <Inline text={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
     default: {
       const List = block.type;
       return (
@@ -88,9 +123,11 @@ function BlockView({ block }: { block: Block }) {
 }
 
 function Inline({ text }: { text: string }) {
-  return text.split(/(\*\*.+?\*\*|`.+?`)/).map((part, i) => {
+  return text.split(/(\*\*.+?\*\*|`.+?`|\[.+?\]\(https:.+?\))/).map((part, i) => {
     if (part.startsWith("**")) return <strong key={i} className="font-bold text-ink">{part.slice(2, -2)}</strong>;
     if (part.startsWith("`")) return <code key={i} className="rounded-[4px] bg-canvas px-1.5 py-0.5 text-[13px]">{part.slice(1, -1)}</code>;
+    const link = part.match(/^\[(.+)\]\((.+)\)$/);
+    if (link) return <a key={i} href={link[2]} target="_blank" rel="noreferrer" className="underline underline-offset-2">{link[1]}</a>;
     return part;
   });
 }
