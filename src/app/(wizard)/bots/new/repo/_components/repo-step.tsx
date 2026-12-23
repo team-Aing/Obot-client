@@ -197,7 +197,7 @@ export function RepoStep({
                   onClick={() => choose(repo)}
                   className={cn(
                     "flex min-h-[63.4px] w-full items-center gap-3.5 px-5 py-2 text-left transition-colors",
-                    repo.fullName === draft.repo ? "bg-app-accent/10" : "hover:bg-app-search-bg",
+                    repo.fullName === draft.repo ? "bg-app-search-bg/60" : "hover:bg-app-search-bg/60",
                   )}
                 >
                   <PickMark on={repo.fullName === draft.repo} />
